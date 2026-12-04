@@ -340,6 +340,7 @@ function specHTML(s){
     case 'meal': { const r=MEAL_BY_NAME[s.name]; return r?mealCardHTML(r,{price:s.price!=null?Math.max(0,Math.min(9,+s.price||0)):r.cost}):''; }
     case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
     case 'ev': return EV_BY_ID[s.id] && CHAR[s.ch] ? evCardHTML(s.id, {ch:s.ch}) : '';
+    case 'abil': return ABIL[s.k] ? abilCardHTML(s.k) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';
     case 'char': return CHAR[s.id] ? charCardHTML(s.id, {color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:null, player: s.player?esc(String(s.player).slice(0,10)):''}) : '';
   }
