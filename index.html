@@ -38,7 +38,7 @@
 </svg>
 
 <header class="top">
-  <div class="brand"><span class="seal">台</span><div><h1>台灣道</h1><small>縱貫線旅圖・基隆 — 墾丁</small></div></div>
+  <div class="brand"><span class="seal">台</span><div><h1>台灣道</h1><small>縱貫線旅圖・基隆 — 墾丁</small></div><span class="netpill" id="netpill" hidden></span></div>
   <div class="hactions">
     <button class="btn ghost" id="btnSpeed" title="切換電腦速度">🐢 慢遊</button>
     <button class="btn ghost" id="btnRules">規則</button>
@@ -80,14 +80,31 @@
       <p>從基隆廟口出發，沿著縱貫線慢慢走到墾丁大街。<br>看風景、泡溫泉、拜拜、逛老街、吃遍夜市——<br>旅途最豐富的人獲勝。</p>
     </div>
     <div class="setup-card">
-      <h2>準備旅行</h2>
-      <div class="row"><label>旅人數</label><div class="segc" id="countSeg"></div></div>
-      <div id="slots"></div>
-      <div class="err" id="setupErr"></div>
-      <div class="acts">
-        <button class="btn red" id="startBtn">出發！</button>
-        <button class="btn ghost" id="resumeBtn" hidden>繼續上次旅程</button>
-        <button class="btn ghost" id="setupRules">遊戲規則</button>
+      <div class="modetabs" id="modeTabs"><button data-m="local" class="on">同一台裝置</button><button data-m="online">連線對戰</button></div>
+      <div id="paneLocal">
+        <h2>準備旅行</h2>
+        <div class="row"><label>旅人數</label><div class="segc" id="countSeg"></div></div>
+        <div id="slots"></div>
+        <div class="err" id="setupErr"></div>
+        <div class="acts">
+          <button class="btn red" id="startBtn">出發！</button>
+          <button class="btn ghost" id="resumeBtn" hidden>繼續上次旅程</button>
+          <button class="btn ghost" id="setupRules">遊戲規則</button>
+        </div>
+      </div>
+      <div id="paneOnline" hidden>
+        <div id="onlineForm">
+          <h2>連線對戰</h2>
+          <p class="sub">每個人用自己的手機加入同一個房間，輪到你時在自己的手機上做決定。</p>
+          <div class="field"><label for="onName">你的名字</label><input id="onName" maxlength="8" placeholder="旅人"></div>
+          <div class="field"><label>角色</label><button class="charbtn" id="onChar"></button></div>
+          <div class="acts"><button class="btn red" id="btnHost">建立房間</button></div>
+          <div class="orline"><span>或輸入代碼，加入朋友的房間</span></div>
+          <div class="joinrow"><input id="onCode" maxlength="5" placeholder="房間代碼" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn" id="btnJoin">加入</button></div>
+          <div class="err" id="onErr"></div>
+          <div class="credit">連線透過公開的 MQTT 中繼伺服器轉送訊息；遊戲由房主的手機運算，房主請保持畫面開著。房間代碼隨機產生，請只分享給一起玩的朋友。</div>
+        </div>
+        <div id="lobby" hidden></div>
       </div>
       <div class="credit">非官方同人作品。玩法靈感來自 Antoine Bauza 設計的桌遊《東海道》(Tokaido)；地圖、角色與卡牌插畫皆以台灣為主題重新原創。</div>
     </div>
@@ -100,5 +117,7 @@
 <script src="js/art3.js"></script>
 <script src="js/map.js"></script>
 <script src="js/game.js"></script>
+<script src="js/net.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>

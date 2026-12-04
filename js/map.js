@@ -43,7 +43,7 @@ function layoutNodes(){
   const N=BOARD.length, o=BOARD.map(b=>proj(b.lon,b.lat)), p=o.map(a=>a.slice());
   for(let it=0; it<520; it++){
     for(let i=0;i<N;i++) for(let j=i+1;j<N;j++){
-      const D = (BOARD[i].type==='inn'||BOARD[j].type==='inn') ? 44 : (Math.abs(i-j)===1?31:29);
+      const D = (BOARD[i].type==='inn'||BOARD[j].type==='inn') ? 44 : ((BOARD[i].next.includes(j)||BOARD[j].next.includes(i))?31:29);
       let dx=p[j][0]-p[i][0], dy=p[j][1]-p[i][1], d=Math.hypot(dx,dy);
       if(d<D){ if(d<.01){dx=.6;dy=.4;d=.72;} const m=(D-d)/d*.24; p[i][0]-=dx*m; p[i][1]-=dy*m; p[j][0]+=dx*m; p[j][1]+=dy*m; }
     }
@@ -56,8 +56,15 @@ function layoutNodes(){
   return p;
 }
 const NODE = layoutNodes();
-const ROUTE_D = smoothPath(NODE, false);
-const ROUTE_SAMPLES = (()=>{ const s=[], n=NODE.length, P=i=>NODE[Math.max(0,Math.min(n-1,i))]; for(let i=0;i<n-1;i++) for(let t=0;t<1;t+=.125) s.push(catmull(P(i-1),P(i),P(i+1),P(i+2),t)); s.push(NODE[n-1]); return s; })();
+const EDGES = []; BOARD.forEach(b=>b.next.forEach(n=>EDGES.push([b.i,n])));
+function edgeCtrl(a,b){
+  const A=BOARD[a], B=BOARD[b];
+  const p0 = NODE[A.prev.length ? A.prev[0] : a], p1=NODE[a], p2=NODE[b], p3=NODE[B.next.length ? B.next[0] : b];
+  return [p0,p1,p2,p3];
+}
+const ROUTE_D = EDGES.map(([a,b])=>{ const [p0,p1,p2,p3]=edgeCtrl(a,b);
+  return `M${f1(p1[0])} ${f1(p1[1])}C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`; }).join('');
+const ROUTE_SAMPLES = (()=>{ const s=[]; EDGES.forEach(([a,b])=>{ const [p0,p1,p2,p3]=edgeCtrl(a,b); for(let t=0;t<1;t+=.125) s.push(catmull(p0,p1,p2,p3,t)); }); s.push(NODE[LAST]); return s; })();
 const nodeR = i => BOARD[i].type==='inn' ? 13 : 9;
 const minDist = (pt, arr) => { let m=1e9; for(const q of arr){ const d=Math.hypot(pt[0]-q[0],pt[1]-q[1]); if(d<m) m=d; } return m; };
 
@@ -227,6 +234,16 @@ function fgSVG(nPlayers){
   s += `<g transform="translate(800,1140)"><circle r="22" fill="#fbf8f1" opacity=".75" stroke="#cbbf9f" stroke-width=".7"/><path d="M0 -18L4 0L0 18L-4 0Z" fill="#cbbf9f"/><path d="M0 -18L4 0H-4Z" fill="#b9493f"/><path d="M-18 0L0 -3L18 0L0 3Z" fill="#ddd2b8"/><text y="-24" text-anchor="middle" class="cart-s">北</text></g>`;
   // road
   s += `<path class="road-under" d="${ROUTE_D}"/><path class="road" d="${ROUTE_D}"/>`;
+  FORKS.forEach(f=>{
+    const from=NODE[f.from[0]];
+    const sides=Object.entries(f.sides), mids=sides.map(([,info])=>{ const to=NODE[info.first]; return [from[0]+(to[0]-from[0])*.55, from[1]+(to[1]-from[1])*.55]; });
+    sides.forEach(([side,info],k)=>{
+      let [mx,my]=mids[k]; const o=mids[1-k], dx=mx-o[0], dy=my-o[1], d=Math.hypot(dx,dy)||1;
+      if(d<34){ mx+=dx/d*(34-d)/2+dx/d*4; my+=dy/d*(34-d)/2+dy/d*4; }
+      const w=info.name.length*6.4+10;
+      s += `<g class="brsign" transform="translate(${f1(mx)},${f1(my)})"><rect x="${f1(-w/2)}" y="-6.4" width="${f1(w)}" height="12" rx="6" fill="${side==='A'?'#5f9472':'#4f88b5'}"/><text y="2.4">${info.name}</text></g>`;
+    });
+  });
   // nodes
   let nodes='';
   BOARD.forEach((b,i)=>{
