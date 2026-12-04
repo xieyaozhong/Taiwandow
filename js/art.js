@@ -100,7 +100,7 @@ function panoStripSVG(t, have){
 }
 function springCardHTML(c, v){
   return `<div class="tcard spring" style="--c:${TYPES.spring.color}"><div class="tc-band"><span>溫泉</span><span class="coin pts">+${v}</span></div>
-    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${SPRING_ART}</svg></div><div class="tc-name">${c.name}溫泉</div></div>`;
+    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${SPRING_ART}</svg></div><div class="tc-name${c.name.length>4?" small":""}">${esc(c.name)}</div></div>`;
 }
 function mealCardHTML(c, o={}){
   return `<div class="tcard meal ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.free?'data-free="1"':''} style="--c:#b9493f">

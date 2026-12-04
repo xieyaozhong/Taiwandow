@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v5', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v6', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -55,27 +55,43 @@ function occupants(i){ return state.players.filter(p=>p.pos===i).sort((a,b)=>a.t
 
 /* =================== setup / decks =================== */
 function makeDecks(){
-  return {
-    souv:  shuffle(SOUVENIRS.map((s,i)=>({id:i,cat:s[0],name:s[1],cost:s[2]}))),
-    meal:  shuffle(MEALS.map((m,i)=>({id:i,name:m[0],icon:m[1],cost:m[2]}))),
-    spring:shuffle(SPRINGS.map((s,i)=>({id:i,name:s[0],v:s[1]}))),
-    meet:  shuffle(ENC_DECK.map((k,i)=>({id:i,k}))),
-    bless: shuffle(BLESSINGS.map(b=>({id:b.id}))),
+  const d = {
+    spring:SPRINGS.map((s,i)=>({id:i,v:s[1]})),
+    meet:  ENC_DECK.map((k,i)=>({id:i,k})),
+    bless: BLESSINGS.map(b=>({id:b.id})),
   };
+  // 伴手禮依路段分牌堆、小吃依夜市分牌堆
+  SOUVENIRS.forEach((s,i)=>{ const k='souv.'+s[0]; (d[k]=d[k]||[]).push({id:i,cat:s[1],name:s[2],cost:s[3]}); });
+  MEALS.forEach((m,i)=>{ const k='meal.'+m[0]; (d[k]=d[k]||[]).push({id:i,name:m[1],icon:m[2],cost:m[3]}); });
+  for(const k in d) d[k]=shuffle(d[k]);
+  return d;
 }
 function draw(kind,n){
-  const out=[];
+  const D=state.decks, X=state.disc, out=[];
+  D[kind]=D[kind]||[]; X[kind]=X[kind]||[];
   for(let i=0;i<n;i++){
-    if(!state.decks[kind].length){ if(!state.disc[kind].length) break; state.decks[kind]=shuffle(state.disc[kind]); state.disc[kind]=[]; }
-    out.push(state.decks[kind].pop());
+    if(!D[kind].length){ if(!X[kind].length) break; D[kind]=shuffle(X[kind]); X[kind]=[]; }
+    out.push(D[kind].pop());
   }
   return out;
 }
+const souvKey = c => 'souv.'+((SOUV_BY_NAME[c.name]||{}).deck||'*');
+const mealKey = c => 'meal.'+((MEAL_BY_NAME[c.name]||{}).deck||'*');
+function discard(kind, c){ if(!c) return; const k = kind==='souv'?souvKey(c) : kind==='meal'?mealKey(c) : kind; (state.disc[k]=state.disc[k]||[]).push(c); }
+// 先抽當地，不夠再補全台的，最後才借別段的
+function drawLocal(kind, local, n){
+  const out = draw(kind+'.'+(local||'*'), n);
+  if(out.length<n) out.push(...draw(kind+'.*', n-out.length));
+  for(const k of Object.keys(state.decks)) if(out.length<n && k.startsWith(kind+'.')) out.push(...draw(k, n-out.length));
+  return out;
+}
+const marketOf = sp => sp.type==='inn' ? sp.name : (LEG_MARKET[legOf(sp.i)] || '*');
+const legOfSp = sp => legOf(sp.i) || '*';
 function newGame(cfg, routePref){
   const order = shuffle(cfg.map((_,i)=>i));
   state = {
     v:2, tick:0, over:false, current:null,
-    decks:makeDecks(), disc:{souv:[],meal:[],spring:[],meet:[],bless:[]},
+    decks:makeDecks(), disc:{},
     meal:{lvl:-1,by:{}}, panoAward:{mt:null,sea:null,field:null}, log:[],
     ...rollRoutes(routePref),
     players: cfg.map((c,i)=>{
@@ -239,12 +255,12 @@ async function moveTo(p, dest, my){
 /* =================== space actions =================== */
 function doFarm(p,sp){ p.coins+=3; p.farms++; floatText(p,'+3 元','#a39a52'); note(p, `${pn(p)} 在${esc(sp.full)}打工換宿，賺到 <b>3 元</b>`); }
 async function doSpring(p,sp){
-  const c=draw('spring',1)[0] || {name:'野溪',v:2};
+  const c=draw('spring',1)[0] || {v:2}, name=springName(sp.name);
   const v=c.v+(p.char==='grandpa'?1:0);
-  if(c.id!=null) state.disc.spring.push(c);
-  p.springs++; p.springList.push({name:c.name,v}); addPts(p,'spring',v);
+  if(c.id!=null) discard('spring',c);
+  p.springs++; p.springList.push({name,v}); addPts(p,'spring',v);
   addLog(p, `${pn(p)} 在${esc(sp.full)}泡湯，♨️ <b>+${v} 分</b>`);
-  await reveal(p, [{t:'spring', name:c.name, v}], `${pn(p)} 泡了${esc(c.name)}溫泉`, `+${v} 分`);
+  await reveal(p, [{t:'spring', name, v}], `${pn(p)} 泡了${esc(name)}`, `+${v} 分`);
 }
 async function doPanoSpace(p,sp){
   const g=gainPano(p,sp.type);
@@ -256,14 +272,14 @@ async function revealPano(p, g, cap){
   await reveal(p, [{t:'pano', pt:g.t, i:g.idx}], cap, `+${g.pts} 分${g.award?`　首位收齊 +${g.award}`:''}`, {t:g.t, have:p.pano[g.t]});
 }
 async function doShop(p,sp){
-  const cards=draw('souv',3);
+  const cards=drawLocal('souv', legOfSp(sp), 3);
   if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
   let pick = await decide(p, 'shop', {cards, sp:sp.i}, ()=>aiShop(p,cards));
   if(!Array.isArray(pick)) pick=[];
   const chosen=pick.map(i=>cards[i]), cost=shopPrice(p,chosen);
   p.coins-=cost;
   let pts=0; chosen.forEach(c=>pts+=addSouvenir(p,c));
-  cards.forEach((c,i)=>{ if(!pick.includes(i)) state.disc.souv.push(c); });
+  cards.forEach((c,i)=>{ if(!pick.includes(i)) discard('souv',c); });
   if(chosen.length){
     addLog(p, `${pn(p)} 在${esc(sp.full)}買了 ${chosen.map(c=>esc(c.name)).join('、')}（花 ${cost} 元），<b>+${pts} 分</b>`);
     await reveal(p, chosen.map(c=>({t:'souv', name:c.name})), `${pn(p)} 在${esc(sp.full)}買到伴手禮`, `花 ${cost} 元　+${pts} 分`);
@@ -293,7 +309,7 @@ async function drawBlessing(p, cap){
   let idx=0;
   if(cards.length>1){ idx = await decide(p, 'bless', {cards}, ()=>aiPickBless(p,cards)); if(!(idx>=0 && idx<cards.length)) idx=0; }
   const card=cards[idx];
-  cards.forEach((c,i)=>{ if(i!==idx) state.disc.bless.push(c); });
+  cards.forEach((c,i)=>{ if(i!==idx) discard('bless',c); });
   p.bless.push(card.id);
   const b=BLESS[card.id];
   addLog(p, `${pn(p)} 求到<b>${b.god}・${b.title}</b>籤（${b.desc}，+${b.pts}）`);
@@ -306,9 +322,9 @@ async function doMeet(p, sp){
   idx = await decide(p, 'enc', {cards, sp:sp.i}, ()=>cards.length>1 ? aiPickEnc(p,cards) : 0);
   if(!(idx>=0 && idx<cards.length)) idx=0;
   const card=cards[idx];
-  cards.forEach(c=>state.disc.meet.push(c));
+  cards.forEach(c=>discard('meet',c));
   p.meets++; p.encs.push(card.k);
-  const res = await applyEncounter(p, card);
+  const res = await applyEncounter(p, card, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; }
   addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
   const shown = (isMine(p) ? [] : [{t:'enc', k:card.k}]).concat(res.cards);
@@ -316,7 +332,7 @@ async function doMeet(p, sp){
   else gtoast(`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
   if(res.bless) await drawBlessing(p, `${pn(p)} 得到${ENC[card.k].name}的祝福`);
 }
-async function applyEncounter(p, card){
+async function applyEncounter(p, card, sp){
   const E=ENC[card.k], res={text:'', cards:[], strip:null};
   if(E.pano){
     let t=E.pano;
@@ -327,8 +343,8 @@ async function applyEncounter(p, card){
     }
     if(t){ const g=gainPano(p,t); res.text=`獲得${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`; res.cards.push({t:'pano', pt:t, i:g.idx}); res.strip={t, have:p.pano[t]}; }
   } else if(card.k==='grandma'){
-    const c=draw('souv',1)[0];
-    if(c){ const pts=addSouvenir(p,c); res.text=`收到${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='伴手禮沒了，改塞 1 元'; }
+    const c=drawLocal('souv', legOfSp(sp), 1)[0];
+    if(c){ const pts=addSouvenir(p,c); res.text=`收到${fromOf(c)}${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='伴手禮沒了，改塞 1 元'; }
   } else if(card.k==='boss'){ p.coins+=3; res.text='獲得 3 元'; }
   else if(card.k==='keeper'){ p.temple+=1; addPts(p,'temple',1); res.text='香油錢 +1，+1 分'; }
   else if(card.k==='dance'){ addPts(p,'meet',3); res.text='+3 分'; }
@@ -339,15 +355,17 @@ async function applyEncounter(p, card){
     else { p.coins+=2; res.text='風景都收集完了，改拿 2 元'; }
   }
   else if(card.k==='auntie'){
-    const m=draw('meal',1)[0];
-    if(m && !hasEaten(p,m)){ p.meals.push(m); addPts(p,'meal',6); state.disc.meal.push(m); res.text=`試吃${m.name}，+6 分`; res.cards.push({t:'meal', name:m.name, price:0}); }
-    else { if(m) state.disc.meal.push(m); p.coins+=1; res.text=m?`${m.name}已經吃過了，阿姨改塞 1 元`:'阿姨塞了 1 元'; }
+    const m=drawLocal('meal', marketOf(sp), 1)[0];
+    if(m && !hasEaten(p,m)){ p.meals.push(m); addPts(p,'meal',6); discard('meal',m); res.text=`試吃${fromOf(m)}${m.name}，+6 分`; res.cards.push({t:'meal', name:m.name, price:0}); }
+    else { discard('meal',m); p.coins+=1; res.text=m?`${m.name}已經吃過了，阿姨改塞 1 元`:'阿姨塞了 1 元'; }
   }
   else if(card.k==='teafarmer'){
-    let idx2=state.decks.souv.findIndex(c=>c.cat==='tea'), src='decks';
-    if(idx2<0){ idx2=state.disc.souv.findIndex(c=>c.cat==='tea'); src='disc'; }
-    const c = idx2>=0 ? state[src].souv.splice(idx2,1)[0] : draw('souv',1)[0];
-    if(c){ const pts=addSouvenir(p,c); res.text=`收到${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='茶葉沒了，改塞 1 元'; }
+    // 先找這一段的茶，沒有再找全台
+    const leg=legOfSp(sp), keys=['souv.'+leg, 'souv.*', ...Object.keys(state.decks).filter(k=>k.startsWith('souv.'))];
+    let c=null;
+    for(const k of keys){ for(const src of ['decks','disc']){ const arr=state[src][k]||[], j=arr.findIndex(x=>x.cat==='tea'); if(j>=0){ c=arr.splice(j,1)[0]; break; } } if(c) break; }
+    if(!c) c=drawLocal('souv', leg, 1)[0];
+    if(c){ const pts=addSouvenir(p,c); res.text=`收到${fromOf(c)}${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='茶葉沒了，改塞 1 元'; }
   }
   else if(card.k==='fortune'){ res.text='算命仙說你有貴人，抽一張祝福籤'; res.bless=true; }
   else if(card.k==='mazu'){ p.temple+=1; addPts(p,'temple',1); res.text='香油錢 +1（+1 分），抽一張祝福籤'; res.bless=true; }
@@ -356,12 +374,12 @@ async function applyEncounter(p, card){
 async function doInn(p, sp){
   const idx=sp.i;
   if(state.meal.lvl!==sp.prog){
-    Object.values(state.meal.by).forEach(cs=>state.disc.meal.push(...cs));
+    Object.values(state.meal.by).forEach(cs=>cs.forEach(c=>discard('meal',c)));
     state.meal={lvl:sp.prog, by:{}};
   }
   if(!state.meal.by[idx]){
     const first = !Object.keys(state.meal.by).length;
-    state.meal.by[idx] = draw('meal', first ? state.players.length+1 : 2);
+    state.meal.by[idx] = drawLocal('meal', sp.name, first ? state.players.length+1 : 2);
     addLog(null, `${esc(sp.full)}今天的攤位：${state.meal.by[idx].map(c=>c.icon+esc(c.name)).join('、')}`);
   }
   const stalls = state.meal.by[idx];
@@ -376,14 +394,14 @@ async function doInn(p, sp){
     if(p.char==='cyclist'){ p.coins+=2; floatText(p,'+2 元','#2f8fa0'); note(p, `${pn(p)} 一路騎來省下車資，<b>+2 元</b> 🚴`); }
   }
   let top=null;
-  if(p.char==='student') top=draw('meal',1)[0]||null;
+  if(p.char==='student') top=drawLocal('meal', sp.name, 1)[0]||null;
   const choice = await decide(p, 'meal', {display:stalls, top, sp:sp.i}, ()=>aiMeal(p, stalls, top));
   let eaten=null, paid=0;
   if(choice && choice.free && top && !hasEaten(p,top)){ eaten=top; top=null; }
   else if(choice && choice.idx!=null && stalls[choice.idx]){ eaten=stalls.splice(choice.idx,1)[0]; paid=mealPrice(p,eaten); p.coins-=paid; }
-  if(top) state.disc.meal.push(top);
+  if(top) discard('meal',top);
   if(eaten){
-    p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); state.disc.meal.push(eaten);
+    p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); discard('meal',eaten);
     addLog(p, `${pn(p)} 在${esc(sp.full)}吃了${eaten.icon}<b>${esc(eaten.name)}</b>（${paid?paid+' 元':'免費'}），<b>+6 分</b>`);
     if(!isMine(p)) await reveal(p, [{t:'meal', name:eaten.name, price:paid}], `${pn(p)} 在${esc(sp.full)}`, `${paid?paid+' 元':'免費'}　+6 分`);
     else { floatText(p,'+6','#b9493f'); gtoast(`${pn(p)} 吃了${eaten.icon}${esc(eaten.name)}，+6 分`, p.color); }
@@ -495,7 +513,7 @@ function askShop(p,cards,sp){
   return new Promise(res=>{
     const sel=new Set();
     const disc = p.char==='hipster'?'文青：買 2 件以上，最便宜的免費。' : p.char==='tycoon'?'台商：其中一件只要 1 元。' : '';
-    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">點選想買的伴手禮。同一組裡每多一種類別，分數 1 → 3 → 5 → 7。${disc}</p>
+    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">${LEG_NAME[legOfSp(sp)]}名產</small></h2><p class="sub">點選想買的伴手禮。同一組裡每多一種類別，分數 1 → 3 → 5 → 7。${disc}</p>
       <div class="cardrow">${cards.map((c,i)=>souvCardHTML(c,{i, cls:'pick', extra:`<div class="tc-hint">單買 +${simSouvPoints(p,[c])}</div>`})).join('')}</div>
       <div class="mysets"><b>你的行囊</b>${setsMini(p.sets)}</div>
       <div class="foot"><span class="note" id="shopNote"></span><button class="btn ghost" id="skip">不買</button><button class="btn red" id="buy">購買</button></div>`);
@@ -562,7 +580,7 @@ function askMeal(p,display,top,sp){
   return new Promise(res=>{
     const card=(c,i,free)=>{ const eaten=hasEaten(p,c), price=free?0:mealPrice(p,c), poor=price>p.coins;
       return mealCardHTML(c,{i, free, price, cls:(eaten||poor)?'dis':'pick', extra: eaten?'<div class="tc-hint bad">吃過了</div>':poor?'<div class="tc-hint bad">錢不夠</div>':(c.cost!==price&&!free?`<div class="tc-hint">原價 ${c.cost}</div>`:'')}); };
-    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">每道小吃 <b>+6 分</b>，同一道整趟只能吃一次。你身上有 ${p.coins} 元${p.char==='foodie'?'（美食部落客：每道少 1 元）':''}。</p>
+    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">在地小吃</small></h2><p class="sub">每道小吃 <b>+6 分</b>，同一道整趟只能吃一次。你身上有 ${p.coins} 元${p.char==='foodie'?'（美食部落客：每道少 1 元）':''}。</p>
       ${top?`<p class="sub">交換學生的好運：攤販請你吃這道</p><div class="cardrow">${card(top,-1,true)}</div><p class="sub">或是自己點：</p>`:''}
       <div class="cardrow">${display.length?display.map((c,i)=>card(c,i,false)).join(''):'<span class="empty">攤位都收了……</span>'}</div>
       <div class="foot"><button class="btn ghost" id="skip">不吃了</button></div>`);
@@ -799,13 +817,13 @@ function showRules(){
   <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
   <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
   <h3>地點</h3><ul>
-  <li>${I('shop')}<b>老街</b>：翻開 3 張伴手禮卡（零嘴／茶葉／工藝／生活），想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
+  <li>${I('shop')}<b>老街</b>：翻開 3 張<b>這一段路的在地伴手禮</b>（例如台中的太陽餅、東泉辣椒醬，宜蘭的鴨賞，台東的釋迦；卡片右上角標著產地），分零嘴／茶葉／工藝／生活四類，想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
   <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>
-  <li>${I('spring')}<b>溫泉</b>：抽溫泉卡，得 2 或 3 分。</li>
+  <li>${I('spring')}<b>溫泉</b>：泡當地的溫泉（北投、礁溪、知本……），得 2 或 3 分。</li>
   <li>${I('temple')}<b>廟宇</b>：添 0～3 元香油錢（每元 1 分），再<b>擲筊</b>：基本擲 1 次，每捐 1 元多擲 1 次，擲出聖筊（一正一反）就能抽一支<b>祝福籤</b>。</li>
-  <li>${I('meet')}<b>偶遇</b>：嚮導、阿嬤、台商、廟公、部落歌舞、運將……各有好處。</li>
+  <li>${I('meet')}<b>偶遇</b>：嚮導、阿嬤、台商、廟公、部落歌舞、運將……各有好處；阿嬤、採茶阿姨送的伴手禮和夜市阿姨請的小吃，都是當地的名產。</li>
   <li>${I('mt')}${I('sea')}${I('field')}<b>風景</b>：山景 4 張、海景 5 張、田景 3 張，拼成一幅完整的風景畫。第 n 張得 n 分；第一個收齊的人再 +3。</li>
-  <li>${I('inn')}<b>夜市</b>：第一位抵達者翻開「人數＋1」道小吃，每人依抵達順序點一道（1～3 元，<b>每道 6 分</b>），同一道菜整趟只能吃一次。</li></ul>
+  <li>${I('inn')}<b>夜市</b>：每座夜市賣自己的在地小吃（新竹貢丸湯、台中大麵羹、台南碗粿、花蓮扁食、台東米苔目、墾丁烤魷魚……）。第一位抵達者翻開「人數＋1」道，每人依抵達順序點一道（1～3 元，<b>每道 6 分</b>），同一道菜整趟只能吃一次。</li></ul>
   <h3>祝福籤</h3><p>每支籤都有一位神明和一個願望，例如媽祖「海景收集 3 張以上」、財神爺「結束時還有 5 元以上」、三太子「每種地點都停過」。旅程結束時達成條件，就能得到籤上的分數（+4～+6）。算命仙和遶境香客也會給你籤。</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>

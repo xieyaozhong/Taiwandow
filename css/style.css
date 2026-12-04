@@ -389,3 +389,10 @@ header.top{position:sticky;top:0;z-index:30;height:calc(var(--hdr) + env(safe-ar
 .brsign.off text{fill:#fff}
 .barrier{pointer-events:none}
 .lroute{margin-top:6px}
+
+/* ---------- origin tag on souvenir / snack cards ---------- */
+.tcard .tc-art{position:relative}
+.tc-from{position:absolute;right:4px;top:4px;display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 4px;border-radius:9px;background:rgba(255,253,247,.92);color:var(--c);font:800 10px/1.35 var(--sans);letter-spacing:.02em;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);white-space:nowrap}
+.cardrow.sm .tc-from{font-size:9px;padding:0 4px 0 3px;right:3px;top:3px}
+.mini .tc-from{display:none}
+h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em;vertical-align:middle}

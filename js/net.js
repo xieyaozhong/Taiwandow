@@ -150,7 +150,8 @@ function hostStart(){
   NET.started=true; publishLobby();
   startGame(cfg, owners);
 }
-function slimState(){ return {...state, log: state.log.slice(0,40)}; }
+// 牌堆是隱藏資訊，不用送給其他手機
+function slimState(){ const {decks, disc, ...rest} = state; return {...rest, decks:{}, disc:{}, log: state.log.slice(0,40)}; }
 function scheduleBroadcast(){ if(!isHost()||!state) return; clearTimeout(NET.bcastT); NET.bcastT=setTimeout(broadcastNow, 70); }
 function broadcastNow(){
   if(!isHost()||!state||!NET.mq) return;
@@ -331,10 +332,10 @@ function safeHTML(html){
 function specHTML(s){
   if(!s || typeof s!=='object') return '';
   switch(s.t){
-    case 'souv': { const r=SOUVENIRS.find(x=>x[1]===s.name); return r?souvCardHTML({cat:r[0],name:r[1],cost:r[2]}):''; }
+    case 'souv': { const r=SOUV_BY_NAME[s.name]; return r?souvCardHTML(r):''; }
     case 'pano': return PANO_KEYS.includes(s.pt) && s.i>=0 && s.i<PANOS[s.pt].n ? panoCardHTML(s.pt, s.i|0) : '';
-    case 'spring': { const r=SPRINGS.find(x=>x[0]===s.name); return r?springCardHTML({name:r[0]}, +s.v||r[1]):''; }
-    case 'meal': { const r=MEALS.find(x=>x[0]===s.name); return r?mealCardHTML({name:r[0],icon:r[1],cost:r[2]},{price:s.price!=null?+s.price:r[2]}):''; }
+    case 'spring': { const ok=BOARD.some(b=>b.type==='spring'&&springName(b.name)===s.name); return ok?springCardHTML({name:s.name}, Math.max(1,Math.min(9,+s.v||2))):''; }
+    case 'meal': { const r=MEAL_BY_NAME[s.name]; return r?mealCardHTML(r,{price:s.price!=null?Math.max(0,Math.min(9,+s.price||0)):r.cost}):''; }
     case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';
     case 'char': return CHAR[s.id] ? charCardHTML(s.id, {color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:null, player: s.player?esc(String(s.player).slice(0,10)):''}) : '';
