@@ -442,3 +442,12 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 
 .lname small.lch{display:block;margin-left:0}
 .lname b+small:not(.lch),.lname small+small:not(.lch){margin-left:4px}
+
+/* ---------- like / dislike ---------- */
+.tcard.rel.like{background:#fff6f7}
+.tcard.rel.hate{background:#f7f5fb}
+.tcard.rel .rel-ico{font-size:13px;letter-spacing:0}
+.tc-rel{display:flex;flex-wrap:wrap;gap:3px 6px;padding:0 8px 8px;font-size:10.5px;line-height:1.35;font-weight:700}
+.tc-rel .rl{color:#c0506a}
+.tc-rel .rh{color:#6f5f9a}
+.cardrow.sm .tc-rel{display:none}

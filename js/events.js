@@ -353,3 +353,94 @@ async function showAbil(p, k, sub){
   const s=abilMark(p,k);
   await reveal(p, [s], `${pn(p)}・${CHAR[p.char].title}的特性`, sub||ABIL[k].text, null, p.abil[k]===1 ? 2200 : 1300);
 }
+
+/* =================== 喜歡／討厭的角色 =================== */
+// 在路上遇到（同一格或隔壁格）時有一半機會發生；同一組每段路最多一次。
+// eff：pay 由喜歡的人出錢給對方（有多少出多少）、aPts/bPts 分數、aCoins/bCoins 金錢（扣到 0 為止）
+const YOUNG_WOMEN = ['foodie','hipster','student'];
+const RELS = [
+  {id:'photo_cat',      a:'photo',   to:['cat'],      like:true,  label:'旅行貓',   title:'貓咪寫真',   say:'阿光追著{b}拍了一整卷寫真', eff:{aPts:2}},
+  {id:'photo_cyc',      a:'photo',   to:['cyclist'],  like:false, label:'單車環島客', title:'衝進畫面', say:'{b}突然騎進鏡頭，照片全糊了', eff:{aPts:-1}},
+  {id:'courier_foodie', a:'courier', to:['foodie'],   like:true,  label:'美食部落客', title:'頭號粉絲', say:'小胖是{b}的粉絲，幫她排隊買了一份小吃', eff:{pay:1, bPts:1}},
+  {id:'courier_cat',    a:'courier', to:['cat'],      like:false, label:'旅行貓',   title:'偷吃訂單',   say:'{b}跳上機車偷吃訂單，小胖只好賠錢', eff:{aCoins:-1, bPts:1}},
+  {id:'foodie_busker',  a:'foodie',  to:['busker'],   like:true,  label:'街頭藝人', title:'幫拍影片',   say:'阿嬌幫{b}拍表演影片，順便打賞', eff:{aPts:1, bCoins:1}},
+  {id:'foodie_punk',    a:'foodie',  to:['punk'],     like:false, label:'8+9',      title:'被搭訕好煩', say:'{b}一直來搭訕，阿嬌翻了個白眼走掉', eff:{bPts:-1}},
+  {id:'chief_devotee',  a:'chief',   to:['devotee'],  like:true,  label:'師姐',     title:'地方好夥伴', say:'里長伯和{b}一起討論下個月的進香', eff:{aPts:1, bPts:1}},
+  {id:'chief_punk',     a:'chief',   to:['punk'],     like:false, label:'8+9',      title:'唸他太吵',   say:'里長伯嫌{b}的改裝車太吵，罰他去掃廟埕', eff:{bCoins:-1}},
+  {id:'grandpa_student',a:'grandpa', to:['student'],  like:true,  label:'交換學生', title:'好為人師',   say:'阿公忍不住幫{b}上了一堂台灣史', eff:{aPts:1, bPts:1}},
+  {id:'grandpa_courier',a:'grandpa', to:['courier'],  like:false, label:'外送員',   title:'騎太快了',   say:'{b}的機車從旁邊呼嘯而過，阿公嚇了一跳', eff:{aPts:-1}},
+  {id:'hipster_busker', a:'hipster', to:['busker'],   like:true,  label:'街頭藝人', title:'買獨立專輯', say:'小鹿跟{b}買了一張手工專輯', eff:{pay:1, aPts:1}},
+  {id:'hipster_tycoon', a:'hipster', to:['tycoon'],   like:false, label:'台商',     title:'受不了炫富', say:'{b}一直炫耀名錶，小鹿聽得好累', eff:{aPts:-1}},
+  {id:'devotee_migrant',a:'devotee', to:['migrant'],  like:true,  label:'逃逸移工', title:'當自己孩子', say:'慈心把{b}當自己孩子，塞了零用錢給他', eff:{pay:2}},
+  {id:'devotee_women',  a:'devotee', to:YOUNG_WOMEN,  like:false, label:'其他女生', title:'師姐的刁難', say:'慈心嫌{b}拜拜不懂規矩，硬要她多添香油錢', eff:{aPts:1, bCoins:-1}},
+  {id:'busker_hipster', a:'busker',  to:['hipster'],  like:true,  label:'文青',     title:'遇到知音',   say:'阿吉唱了一首新歌，{b}聽得好感動', eff:{aPts:1, bPts:1}},
+  {id:'busker_chief',   a:'busker',  to:['chief'],    like:false, label:'里長',     title:'又被趕了',   say:'{b}說這裡不能表演，阿吉只好收攤', eff:{aCoins:-1}},
+  {id:'tycoon_foodie',  a:'tycoon',  to:['foodie'],   like:true,  label:'美食部落客', title:'找她業配', say:'陳董找{b}幫公司的鳳梨酥業配', eff:{pay:2, aPts:1}},
+  {id:'tycoon_punk',    a:'tycoon',  to:['punk'],     like:false, label:'8+9',      title:'怕他刮車',   say:'陳董怕{b}刮到他的名車，繞了好遠的路', eff:{aPts:-1}},
+  {id:'student_cat',    a:'student', to:['cat'],      like:true,  label:'旅行貓',   title:'好可愛！',   say:'莉莉抱著{b}拍了一堆照片', eff:{aPts:1, bPts:1}},
+  {id:'student_tycoon', a:'student', to:['tycoon'],   like:false, label:'台商',     title:'一直被推銷', say:'{b}一直推銷投資，莉莉聽得頭好痛', eff:{aPts:-1}},
+  {id:'cat_grandpa',    a:'cat',     to:['grandpa'],  like:true,  label:'退休老師', title:'腿上午睡',   say:'阿奇跳上{b}的腿，睡了一個好覺', eff:{aPts:1, bPts:1}},
+  {id:'cat_cyclist',    a:'cat',     to:['cyclist'],  like:false, label:'單車環島客', title:'鈴聲嚇人', say:'{b}的車鈴一響，阿奇嚇得炸毛', eff:{aPts:-1}},
+  {id:'punk_girls',     a:'punk',    to:YOUNG_WOMEN,  like:true,  label:'年輕女生', title:'耍帥請客',   say:'阿至想在{b}面前耍帥，請她喝了一杯珍奶', eff:{pay:2, aPts:1}},
+  {id:'punk_chief',     a:'punk',    to:['chief'],    like:false, label:'里長',     title:'嗆里長',     say:'阿至嫌{b}愛管閒事，當街嗆了回去', eff:{bPts:-1}},
+  {id:'cyc_atayal',     a:'cyclist', to:['atayal'],   like:true,  label:'泰雅族嚮導', title:'聊山',     say:'阿風和{b}聊起哪條林道最美', eff:{aPts:1, bPts:1}},
+  {id:'cyc_courier',    a:'cyclist', to:['courier'],  like:false, label:'外送員',   title:'機車逼車',   say:'{b}的機車一直逼車，阿風只好下來牽車', eff:{aPts:-1}},
+  {id:'migrant_devotee',a:'migrant', to:['devotee'],  like:true,  label:'師姐',     title:'謝謝師姐',   say:'阿迪幫{b}提重物，師姐笑得好開心', eff:{aPts:1, bPts:1}},
+  {id:'migrant_chief',  a:'migrant', to:['chief'],    like:false, label:'里長',     title:'怕被通報',   say:'看到{b}在巡里，阿迪只好繞路', eff:{aPts:-1}},
+  {id:'atayal_student', a:'atayal',  to:['student'],  like:true,  label:'交換學生', title:'教泰雅語',   say:'瓦旦教{b}說「Lokah su?」（你好嗎）', eff:{aPts:1, bPts:1}},
+  {id:'atayal_tycoon',  a:'atayal',  to:['tycoon'],   like:false, label:'台商',     title:'不准亂開發', say:'{b}想在部落旁邊蓋飯店，被瓦旦和族人擋下', eff:{bPts:-1}},
+];
+const REL_BY_ID = Object.fromEntries(RELS.map(r=>[r.id,r]));
+const relsOf = ch => RELS.filter(r=>r.a===ch);
+
+function relCardHTML(id, a, b){
+  const R=REL_BY_ID[id]; if(!R || !PEOPLE[a] || !PEOPLE[b]) return '';
+  const col = R.like ? '#d0607a' : '#6f5f9a';
+  return `<div class="tcard rel ${R.like?'like':'hate'}" style="--c:${col}">
+    <div class="tc-band"><span>${R.like?'喜歡':'討厭'}</span><span class="rel-ico">${R.like?'♥':'⚡'}</span></div>
+    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${col}" opacity=".08"/>
+      <g transform="translate(-14,13) scale(.68)">${PEOPLE[a].art}</g><g transform="translate(40,15) scale(.62)">${PEOPLE[b].art}</g>
+      ${R.like ? `<path d="M40 22l3.4 -3.4a4.6 4.6 0 0 1 6.6 6.6l-10 10l-10 -10a4.6 4.6 0 0 1 6.6 -6.6z" fill="#e0607a" stroke="#fff" stroke-width="1.2" transform="translate(0,-8)"/>`
+               : `<path d="M44 4L35 21h6l-4 14l12 -18h-6l4 -13z" fill="#f2c14e" stroke="#7a5a1e" stroke-width=".8"/>`}</svg></div>
+    <div class="tc-name">${R.title}</div><div class="tc-text">${CHAR[a].name} ${R.like?'♥':'⚡'} ${CHAR[b].name}</div></div>`;
+}
+function relSummary(ch){
+  const rs=relsOf(ch); if(!rs.length) return '';
+  const l=rs.filter(r=>r.like).map(r=>r.label), h=rs.filter(r=>!r.like).map(r=>r.label);
+  return `${l.length?`<span class="rl">♥ ${l.join('、')}</span>`:''}${h.length?`<span class="rh">⚡ ${h.join('、')}</span>`:''}`;
+}
+async function applyRel(R, A, B){
+  const e=R.eff, sg=n=>(n>0?'+':'')+n, partsA=[], partsB=[];
+  if(e.pay){ const n=Math.min(e.pay, A.coins); if(n>0){ A.coins-=n; B.coins+=n; partsA.push(`-${n} 元`); partsB.push(`+${n} 元`); } }
+  if(e.aCoins){ const n=e.aCoins<0 ? -Math.min(-e.aCoins, A.coins) : e.aCoins; if(n){ A.coins+=n; partsA.push(`${sg(n)} 元`); } }
+  if(e.bCoins){ const n=e.bCoins<0 ? -Math.min(-e.bCoins, B.coins) : e.bCoins; if(n){ B.coins+=n; partsB.push(`${sg(n)} 元`); } }
+  if(e.aPts){ addPts(A,'rel',e.aPts); partsA.push(`${sg(e.aPts)} 分`); }
+  if(e.bPts){ addPts(B,'rel',e.bPts); partsB.push(`${sg(e.bPts)} 分`); }
+  const say = R.say.replace('{b}', esc(B.name));
+  const eff = [partsA.length?`${esc(A.name)} ${partsA.join(' ')}`:'', partsB.length?`${esc(B.name)} ${partsB.join(' ')}`:''].filter(Boolean).join('　') || '沒有影響';
+  A.rels=(A.rels||0)+1;
+  if(partsA.length) floatText(A, partsA.join(' '), R.like?'#d0607a':'#6f5f9a');
+  if(partsB.length) floatText(B, partsB.join(' '), R.like?'#d0607a':'#6f5f9a');
+  addLog(A, `${R.like?'♥':'⚡'} ${say}（${eff}）`);
+  await reveal(A, [{t:'rel', id:R.id, a:A.char, b:B.char}], `${pn(A)} ${R.like?'喜歡':'討厭'} ${pn(B)}・${R.title}`, `${say}<br>${eff}`, null, 2200);
+}
+async function checkRels(p){
+  if(!state || state.over || BOARD[p.pos].type==='inn') return;
+  const b=BOARD[p.pos], leg=Math.max(1, Math.ceil(progOf(p.pos)/14));
+  state.relDone = state.relDone || [];
+  for(const q of state.players){
+    if(q===p || q.pos>=LAST || BOARD[q.pos].type==='inn') continue;
+    if(!(q.pos===p.pos || b.next.includes(q.pos) || b.prev.includes(q.pos))) continue;
+    for(const [A,B] of [[p,q],[q,p]]){
+      for(const R of RELS){
+        if(R.a!==A.char || !R.to.includes(B.char)) continue;
+        const key=`${R.id}:${A.id}:${B.id}:${leg}`;
+        if(state.relDone.includes(key)) continue;
+        state.relDone.push(key);
+        if(Math.random()>=.5) continue;
+        await applyRel(R, A, B);
+        if(state.over) return;
+      }
+    }
+  }
+}

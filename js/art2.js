@@ -145,7 +145,7 @@ function charCardHTML(id, o={}){
   return `<div class="tcard char ${o.cls||''}" data-c="${id}" style="--c:${o.color||P.color}">
     <div class="tc-band"><span>${C.title}</span><span class="coin">${C.coins}</span></div>
     <div class="tc-art">${portraitSVG(id)}</div><div class="tc-name">${o.player?`<small class="tc-player" style="color:${o.color}">${o.player}</small>`:''}${C.name}</div>
-    <div class="tc-text">${C.ability}</div>${o.extra||''}</div>`;
+    <div class="tc-text">${C.ability}</div>${typeof relSummary==='function'?`<div class="tc-rel">${relSummary(id)}</div>`:''}${o.extra||''}</div>`;
 }
 
 /* ---------- snacks (viewBox 0 0 80 60) ---------- */

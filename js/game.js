@@ -99,7 +99,7 @@ function newGame(cfg, routePref){
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
         springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{},
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0}};
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0}};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -316,6 +316,7 @@ async function moveTo(p, dest, my){
   }
   if(my===RUN && p.char==='atayal' && isMountain(dest)) await tribeHelp(p, sp);
   if(my===RUN) await checkEvents(p, EVCTX);
+  if(my===RUN) await checkRels(p);
   updateAll();
 }
 
@@ -906,8 +907,9 @@ function showRules(){
   <li>${I('mt')}${I('sea')}${I('field')}<b>風景</b>：山景 4 張、海景 5 張、田景 3 張，拼成一幅完整的風景畫。第 n 張得 n 分；第一個收齊的人再 +3。</li>
   <li>${I('inn')}<b>夜市</b>：每座夜市賣自己的在地小吃（新竹貢丸湯、台中大麵羹、台南碗粿、花蓮扁食、台東米苔目、墾丁烤魷魚……）。第一位抵達者翻開「人數＋1」道，每人依抵達順序點一道（1～3 元，<b>每道 6 分</b>），同一道菜整趟只能吃一次。</li></ul>
   <h3>祝福籤</h3><p>每支籤都有一位神明和一個願望，例如媽祖「海景收集 3 張以上」、財神爺「結束時還有 5 元以上」、三太子「每種地點都停過」。旅程結束時達成條件，就能得到籤上的分數（+4～+6）。算命仙和遶境香客也會給你籤。</p>
-  <h3>角色事件卡</h3><p>每位角色都有自己的好事和壞事，條件達成時會拿到<b>專屬分數卡</b>（加分）或<b>扣分卡</b>（扣分），每張一局最多一次。在路上和特定角色停在同一格或隔壁格，會觸發雙人事件，兩個人各拿一張。另外，每次觸發角色本身的能力（像貓咪鑽縫、攝影師整理相簿、移工被拒絕），都會翻出一張<b>角色特性卡</b>，收進行囊當紀念，不計分。</p>
+  <h3>角色事件卡</h3><p>每位角色都有自己的好事和壞事，條件達成時會拿到<b>專屬分數卡</b>（加分）或<b>扣分卡</b>（扣分），每張一局最多一次。在路上和特定角色停在同一格或隔壁格，會觸發雙人事件，兩個人各拿一張。在路上遇到自己<b>喜歡或討厭的角色</b>（停在同一格或隔壁格）時，有一半機會發生小插曲：喜歡的可能請客、幫忙，討厭的可能刁難、嗆聲或繞路（每段路同一組最多一次，算在「人情」分數）。另外，每次觸發角色本身的能力（像貓咪鑽縫、攝影師整理相簿、移工被拒絕），都會翻出一張<b>角色特性卡</b>，收進行囊當紀念，不計分。</p>
   <ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${CHAR_EVENTS.filter(e=>e.ch===c.id).map(e=>`「${e.title}」${e.when}（${e.pts>0?'+':''}${e.pts}）`).join('；')}</li>`).join('')}</ul>
+  <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>

@@ -371,6 +371,7 @@ function specHTML(s){
     case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
     case 'ev': return EV_BY_ID[s.id] && CHAR[s.ch] ? evCardHTML(s.id, {ch:s.ch}) : '';
     case 'abil': return ABIL[s.k] ? abilCardHTML(s.k) : '';
+    case 'rel': return REL_BY_ID[s.id] && CHAR[s.a] && CHAR[s.b] ? relCardHTML(s.id, s.a, s.b) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';
     case 'char': return CHAR[s.id] ? charCardHTML(s.id, {color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:null, player: s.player?esc(String(s.player).slice(0,10)):''}) : '';
   }
