@@ -170,6 +170,7 @@ const VALIDATE = {
   meal:(p,pl,v)=>v===null || (v&&v.free===true&&pl.top&&!hasEaten(p,pl.top)) || (v&&Number.isInteger(v.idx)&&v.idx>=0&&v.idx<pl.display.length&&!hasEaten(p,pl.display[v.idx])&&mealPrice(p,pl.display[v.idx])<=p.coins),
   bless:(p,pl,v)=>Number.isInteger(v) && v>=0 && v<pl.cards.length,
   dash:(p,pl,v)=>v===true || v===false,
+  encopt:(p,pl,v)=>typeof v==='string' && pl.opts.includes(v) && (((optOf(pl.k,v)||{}).cost)||0)<=p.coins,
 };
 function remoteAsk(p, kind, pl, aiFn){
   return new Promise(resolve=>{
@@ -338,6 +339,7 @@ function specHTML(s){
     case 'spring': { const ok=BOARD.some(b=>b.type==='spring'&&springName(b.name)===s.name); return ok?springCardHTML({name:s.name}, Math.max(1,Math.min(9,+s.v||2))):''; }
     case 'meal': { const r=MEAL_BY_NAME[s.name]; return r?mealCardHTML(r,{price:s.price!=null?Math.max(0,Math.min(9,+s.price||0)):r.cost}):''; }
     case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
+    case 'ev': return EV_BY_ID[s.id] && CHAR[s.ch] ? evCardHTML(s.id, {ch:s.ch}) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';
     case 'char': return CHAR[s.id] ? charCardHTML(s.id, {color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:null, player: s.player?esc(String(s.player).slice(0,10)):''}) : '';
   }

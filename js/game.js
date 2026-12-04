@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v6', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v7', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -98,8 +98,8 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0,
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0}};
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[],
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0}};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -152,6 +152,7 @@ function gainPano(p, t){
   if(p.pano[t]>=PN.n) return null;
   p.pano[t]++; const idx=p.pano[t]-1, pts=p.pano[t]; addPts(p,'pano',pts);
   let award=0;
+  if(p.pano[t]===PN.n && typeof EVCTX!=='undefined' && EVCTX) EVCTX.panoDone=true;
   if(p.pano[t]===PN.n && state.panoAward[t]==null){
     state.panoAward[t]=p.id; p.ach.push(PN.name+'首位'); award=3+(p.char==='grandpa'?1:0); addPts(p,'ach',award);
     addLog(p, `${pn(p)} 第一個收齊「${PN.full}」！成就 +${award}`);
@@ -171,6 +172,7 @@ function localAsk(p, kind, pl){
     case 'meal':   return askMeal(p, pl.display, pl.top, BOARD[pl.sp]);
     case 'bless':  return askBless(p, pl.cards);
     case 'dash':   return askDash(p, BOARD[pl.sp], pl.next);
+    case 'encopt': return askEncChoice(p, pl.k, pl.opts, BOARD[pl.sp]);
   }
   return Promise.resolve(null);
 }
@@ -273,6 +275,7 @@ function setPawnAt(p, x, y, ms, ease='linear'){
 }
 async function moveTo(p, dest, my){
   const from=p.pos, steps=progOf(dest)-progOf(from), route=pathTo(from,dest,blockedFor(p));
+  EVCTX = {sp:BOARD[dest], steps};
   if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; gtoast(`${pn(p)} 鑽進了有人的地點 🐾`, p.color); }
   if(BOARD[dest].type==='inn'){ p.squeeze=1; p.dash=1; }
   const el=document.getElementById('pawn'+p.id);
@@ -284,6 +287,10 @@ async function moveTo(p, dest, my){
     await sleep(190); if(my!==RUN) return;
   }
   p.pos=dest; p.tick=++state.tick;
+  if(BOARD[dest].type==='inn'){
+    const others=state.players.filter(q=>q!==p), same=others.filter(q=>progOf(q.pos)===progOf(dest)).length;
+    EVCTX.innFirst = same===0; EVCTX.innLast = others.length>0 && same===others.length; EVCTX.innCoins = p.coins;
+  }
   if(el) el.classList.remove('walking');
   updateAll();
   await sleep(380);
@@ -301,6 +308,7 @@ async function moveTo(p, dest, my){
     case 'inn':    await doInn(p,sp); break;
   }
   if(my===RUN && p.char==='atayal' && isMountain(dest)) await tribeHelp(p, sp);
+  if(my===RUN) await checkEvents(p, EVCTX);
   updateAll();
 }
 
@@ -363,6 +371,7 @@ async function doShop(p,sp){
   const chosen=pick.map(i=>cards[i]), cost=shopPrice(p,chosen);
   p.coins-=cost;
   let pts=0; chosen.forEach(c=>pts+=addSouvenir(p,c));
+  if(EVCTX) EVCTX.bought=chosen.length;
   cards.forEach((c,i)=>{ if(!pick.includes(i)) discard('souv',c); });
   if(chosen.length){
     addLog(p, `${pn(p)} 在${esc(sp.full)}買了 ${chosen.map(c=>esc(c.name)).join('、')}（花 ${cost} 元），<b>+${pts} 分</b>`);
@@ -384,11 +393,12 @@ async function doTemple(p,sp){
   const got = results[results.length-1]==='holy';
   if(!p.ai) await decide(p, 'poe', {results, throws, sp:sp.i}, ()=>null);
   else if(isOnline()) fx({fx:'toast', html:`${pn(p)} 擲筊：${results.map(r=>POE_NAME[r]).join('、')}`, color:p.color});
+  if(EVCTX){ if(got) EVCTX.holy=true; else EVCTX.noHoly=true; }
   if(got) await drawBlessing(p, `${pn(p)} 在${esc(sp.full)}擲出聖筊，求到一支籤`);
   else note(p, `${pn(p)} 擲了 ${results.length} 次筊都沒有聖筊，神明說再等等`);
 }
-async function drawBlessing(p, cap){
-  const cards = draw('bless', p.char==='punk'?2:1);
+async function drawBlessing(p, cap, n){
+  const cards = draw('bless', Math.max(n||1, p.char==='punk'?2:1));
   if(!cards.length){ note(p, '籤筒裡的籤都被求光了'); return; }
   let idx=0;
   if(cards.length>1){ idx = await decide(p, 'bless', {cards}, ()=>aiPickBless(p,cards)); if(!(idx>=0 && idx<cards.length)) idx=0; }
@@ -404,57 +414,22 @@ async function doMeet(p, sp){
   const cards=draw('meet', p.char==='chief'?2:1);
   if(!cards.length) return;
   let idx=0;
-  idx = await decide(p, 'enc', {cards, sp:sp.i}, ()=>cards.length>1 ? aiPickEnc(p,cards) : 0);
-  if(!(idx>=0 && idx<cards.length)) idx=0;
+  if(cards.length>1){ idx = await decide(p, 'enc', {cards, sp:sp.i}, ()=>aiPickEnc(p,cards)); if(!(idx>=0 && idx<cards.length)) idx=0; }
   const card=cards[idx];
   cards.forEach(c=>discard('meet',c));
   p.meets++; p.encs.push(card.k);
-  const res = await applyEncounter(p, card, sp);
+  // 偶遇選擇題：不同角色看到的選項、得到的結果可能不同
+  const ids = encOptions(p, card.k).map(o=>o.id);
+  let oid = await decide(p, 'encopt', {k:card.k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, card.k, ids, sp));
+  const oo = optOf(card.k, oid);
+  if(!ids.includes(oid) || !oo || (oo.cost||0)>p.coins) oid = aiEncChoice(p, card.k, ids, sp);
+  const res = await applyEncChoice(p, card.k, oid, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; }
   addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
   const shown = (isMine(p) ? [] : [{t:'enc', k:card.k}]).concat(res.cards);
   if(shown.length) await reveal(p, shown, `${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
   else gtoast(`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
-  if(res.bless) await drawBlessing(p, `${pn(p)} 得到${ENC[card.k].name}的祝福`);
-}
-async function applyEncounter(p, card, sp){
-  const E=ENC[card.k], res={text:'', cards:[], strip:null};
-  if(E.pano){
-    let t=E.pano;
-    if(p.pano[t]>=PANOS[t].n){
-      const open=PANO_KEYS.filter(k=>p.pano[k]<PANOS[k].n);
-      if(!open.length){ p.coins+=2; res.text='風景都收集完了，改拿 2 元'; t=null; }
-      else { t = await decide(p, 'pano', {title:`${E.name}帶你去看別的風景：選一種`}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p); }
-    }
-    if(t){ const g=gainPano(p,t); res.text=`獲得${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`; res.cards.push({t:'pano', pt:t, i:g.idx}); res.strip={t, have:p.pano[t]}; }
-  } else if(card.k==='grandma'){
-    const c=drawLocal('souv', legOfSp(sp), 1)[0];
-    if(c){ const pts=addSouvenir(p,c); res.text=`收到${fromOf(c)}${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='伴手禮沒了，改塞 1 元'; }
-  } else if(card.k==='boss'){ p.coins+=3; res.text='獲得 3 元'; }
-  else if(card.k==='keeper'){ p.temple+=1; addPts(p,'temple',1); res.text='香油錢 +1，+1 分'; }
-  else if(card.k==='dance'){ addPts(p,'meet',3); res.text='+3 分'; }
-  else if(card.k==='taxi'){ p.coins+=1; addPts(p,'meet',2); res.text='+1 元、+2 分'; }
-  else if(card.k==='santaizi'){ p.coins+=1; addPts(p,'meet',2); res.text='+2 分、+1 元'; }
-  else if(card.k==='backpacker'){
-    if(PANO_KEYS.some(k=>p.pano[k]<PANOS[k].n)){ let t2 = await decide(p, 'pano', {title:'外國背包客跟你分享私房景點：選一種風景'}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t2)||p.pano[t2]>=PANOS[t2].n) t2=aiPickPano(p); const g=gainPano(p,t2); res.text=`獲得${PANOS[t2].name}（${p.pano[t2]}/${PANOS[t2].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`; res.cards.push({t:'pano', pt:t2, i:g.idx}); res.strip={t:t2, have:p.pano[t2]}; }
-    else { p.coins+=2; res.text='風景都收集完了，改拿 2 元'; }
-  }
-  else if(card.k==='auntie'){
-    const m=drawLocal('meal', marketOf(sp), 1)[0];
-    if(m && !hasEaten(p,m)){ p.meals.push(m); addPts(p,'meal',6); discard('meal',m); res.text=`試吃${fromOf(m)}${m.name}，+6 分`; res.cards.push({t:'meal', name:m.name, price:0}); }
-    else { discard('meal',m); p.coins+=1; res.text=m?`${m.name}已經吃過了，阿姨改塞 1 元`:'阿姨塞了 1 元'; }
-  }
-  else if(card.k==='teafarmer'){
-    // 先找這一段的茶，沒有再找全台
-    const leg=legOfSp(sp), keys=['souv.'+leg, 'souv.*', ...Object.keys(state.decks).filter(k=>k.startsWith('souv.'))];
-    let c=null;
-    for(const k of keys){ for(const src of ['decks','disc']){ const arr=state[src][k]||[], j=arr.findIndex(x=>x.cat==='tea'); if(j>=0){ c=arr.splice(j,1)[0]; break; } } if(c) break; }
-    if(!c) c=drawLocal('souv', leg, 1)[0];
-    if(c){ const pts=addSouvenir(p,c); res.text=`收到${fromOf(c)}${c.name}，+${pts} 分`; res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; res.text='茶葉沒了，改塞 1 元'; }
-  }
-  else if(card.k==='fortune'){ res.text='算命仙說你有貴人，抽一張祝福籤'; res.bless=true; }
-  else if(card.k==='mazu'){ p.temple+=1; addPts(p,'temple',1); res.text='香油錢 +1（+1 分），抽一張祝福籤'; res.bless=true; }
-  return res;
+  if(res.bless) await drawBlessing(p, `${pn(p)} 得到${ENC[card.k].name}的祝福`, res.bless);
 }
 async function doInn(p, sp){
   const idx=sp.i;
@@ -487,6 +462,7 @@ async function doInn(p, sp){
   if(top) discard('meal',top);
   if(eaten){
     p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); discard('meal',eaten);
+    if(EVCTX) EVCTX.mealCost=eaten.cost;
     addLog(p, `${pn(p)} 在${esc(sp.full)}吃了${eaten.icon}<b>${esc(eaten.name)}</b>（${paid?paid+' 元':'免費'}），<b>+6 分</b>`);
     if(!isMine(p)) await reveal(p, [{t:'meal', name:eaten.name, price:paid}], `${pn(p)} 在${esc(sp.full)}`, `${paid?paid+' 元':'免費'}　+6 分`);
     else { floatText(p,'+6','#b9493f'); gtoast(`${pn(p)} 吃了${eaten.icon}${esc(eaten.name)}，+6 分`, p.color); }
@@ -577,7 +553,7 @@ function aiPickBless(p,cards){
 }
 function aiPickPano(p){ let best=null,bv=-1; for(const t of PANO_KEYS){ const PN=PANOS[t],k=p.pano[t]; if(k>=PN.n) continue; const v=k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+Math.random()*.3; if(v>bv){bv=v;best=t;} } return best||'mt'; }
 function aiPickEnc(p,cards){
-  const val=c=>{ const E=ENC[c.k]; if(E.pano){ const k=p.pano[E.pano]; return k>=PANOS[E.pano].n?1.5:k+1+((k+1===PANOS[E.pano].n&&state.panoAward[E.pano]==null)?3:0); } return {grandma:3.4,boss:p.coins<4?4:2.4,keeper:1.6,dance:3,taxi:2.7,santaizi:2.7,backpacker:3.4,auntie:4.2,teafarmer:3.2,fortune:3.6,mazu:4}[c.k]||2; };
+  const val=c=>aiEncCardValue(p, c.k);
   return val(cards[0])>=val(cards[1])?0:1;
 }
 function aiMeal(p,display,top){
@@ -681,6 +657,7 @@ function openCollection(p){
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
+    <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
     <div class="foot"><button class="btn red" id="cOk">關閉</button></div>`, true);
   sh.querySelector('#cOk').onclick=closeModal;
@@ -907,10 +884,13 @@ function showRules(){
   <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>
   <li>${I('spring')}<b>溫泉</b>：泡當地的溫泉（北投、礁溪、知本……），得 2 或 3 分。</li>
   <li>${I('temple')}<b>廟宇</b>：添 0～3 元香油錢（每元 1 分），再<b>擲筊</b>：基本擲 1 次，每捐 1 元多擲 1 次，擲出聖筊（一正一反）就能抽一支<b>祝福籤</b>。</li>
-  <li>${I('meet')}<b>偶遇</b>：嚮導、阿嬤、台商、廟公、部落歌舞、運將……各有好處；阿嬤、採茶阿姨送的伴手禮和夜市阿姨請的小吃，都是當地的名產。</li>
+  <li>${I('meet')}<b>偶遇</b>：遇到嚮導、阿嬤、台商、廟公、部落歌舞、運將……時要<b>做選擇</b>。同一個選項，不同角色可能有不同結果（選項會標「✦ 你的角色會有不一樣的結果」），有些角色還會多出專屬選項。阿嬤、採茶阿姨送的伴手禮和夜市小吃都是當地名產。</li>
   <li>${I('mt')}${I('sea')}${I('field')}<b>風景</b>：山景 4 張、海景 5 張、田景 3 張，拼成一幅完整的風景畫。第 n 張得 n 分；第一個收齊的人再 +3。</li>
   <li>${I('inn')}<b>夜市</b>：每座夜市賣自己的在地小吃（新竹貢丸湯、台中大麵羹、台南碗粿、花蓮扁食、台東米苔目、墾丁烤魷魚……）。第一位抵達者翻開「人數＋1」道，每人依抵達順序點一道（1～3 元，<b>每道 6 分</b>），同一道菜整趟只能吃一次。</li></ul>
   <h3>祝福籤</h3><p>每支籤都有一位神明和一個願望，例如媽祖「海景收集 3 張以上」、財神爺「結束時還有 5 元以上」、三太子「每種地點都停過」。旅程結束時達成條件，就能得到籤上的分數（+4～+6）。算命仙和遶境香客也會給你籤。</p>
+  <h3>角色事件卡</h3><p>每位角色都有自己的好事和壞事，條件達成時會拿到<b>專屬分數卡</b>（加分）或<b>扣分卡</b>（扣分），每張一局最多一次。在路上和特定角色停在同一格或隔壁格，會觸發雙人事件，兩個人各拿一張。</p>
+  <ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${CHAR_EVENTS.filter(e=>e.ch===c.id).map(e=>`「${e.title}」${e.when}（${e.pts>0?'+':''}${e.pts}）`).join('；')}</li>`).join('')}</ul>
+  <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>
   <h3>角色</h3><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}・${c.name}</b>（起始 ${c.coins} 元）：${c.ability}</li>`).join('')}</ul>
