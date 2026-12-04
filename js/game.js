@@ -98,7 +98,7 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0,
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0,
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0}};
     }),
   };
@@ -187,6 +187,8 @@ async function gameLoop(){
   while(my===RUN){
     const p=nextPlayer();
     if(!p){ finishGame(); return; }
+    if(await omenCheck(p, my)) continue;
+    if(my!==RUN) return;
     state.current=p.id;
     store.set(SAVE_KEY,state);
     updateAll();
@@ -212,7 +214,7 @@ async function gameLoop(){
 async function chooseDest(p, my){
   if(p.ai){
     if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
-    await sleep(760);
+    await sleep(760); if(my!==RUN) return null;
     return aiChooseMove(p);
   }
   let dest=await decide(p, 'move', {legal:legalMoves(p)}, ()=>aiChooseMove(p));
@@ -298,7 +300,39 @@ async function moveTo(p, dest, my){
     case 'meet':   await doMeet(p,sp); break;
     case 'inn':    await doInn(p,sp); break;
   }
+  if(my===RUN && p.char==='atayal' && isMountain(dest)) await tribeHelp(p, sp);
   updateAll();
+}
+
+/* =================== 泰雅族嚮導 =================== */
+const isMountain = i => { const b=BOARD[i]; return b.type==='mt' || !!(b.br && /山|縱谷/.test(b.br.name)); };
+// 鳥占（sisil）：從夜市出發前聽繡眼畫眉，凶兆就讓其他人先走
+async function omenCheck(p, my){
+  if(p.char!=='atayal' || BOARD[p.pos].type!=='inn' || p.omenAt===p.pos) return false;
+  p.omenAt = p.pos;
+  const others = state.players.filter(q=>q!==p && q.pos<LAST && progOf(q.pos)===progOf(p.pos));
+  if(!others.length) return false;
+  if(Math.random()>=1/3){ floatText(p,'鳥占吉','#5f9472'); addLog(p, `${pn(p)} 出發前聽了繡眼畫眉的叫聲：吉兆，出發！`); return false; }
+  p.tick = Math.min(...state.players.map(q=>q.tick)) - 1;
+  floatText(p,'鳥占凶','#8a7f72');
+  note(p, `${pn(p)} 出發前聽了繡眼畫眉的叫聲：<b>凶兆</b>，先讓其他人出發 🐦`);
+  updateAll(); await sleep(700);
+  return my===RUN;
+}
+const TRIBE_HELP = [
+  {k:'millet', text:'族人分你一袋自家種的小米', eff:'+3 元'},
+  {k:'trail',  text:'族人帶你走獵徑，看見更多山景', eff:'獲得下一張山景'},
+  {k:'feast',  text:'部落長老請你吃竹筒飯和醃肉', eff:'+3 分'},
+];
+async function tribeHelp(p, sp){
+  if(Math.random()>=.5) return;
+  let h=TRIBE_HELP[Math.floor(Math.random()*TRIBE_HELP.length)];
+  if(h.k==='trail' && p.pano.mt>=PANOS.mt.n) h=TRIBE_HELP[0];
+  p.helped=(p.helped||0)+1;
+  if(h.k==='millet'){ p.coins+=3; floatText(p,'+3 元','#5f9472'); }
+  if(h.k==='feast'){ addPts(p,'meet',3); floatText(p,'+3','#5f9472'); }
+  note(p, `${pn(p)} 在${esc(sp.full)}遇到部落的朋友：${h.text}，<b>${h.eff}</b>`);
+  if(h.k==='trail'){ const g=gainPano(p,'mt'); await revealPano(p, g, `${pn(p)} 跟著族人走獵徑`); }
 }
 
 /* =================== space actions =================== */
@@ -512,6 +546,7 @@ function aiSpaceValue(p,i){
     default: { const PN=PANOS[t], k=p.pano[t]; v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
   }
   if(t==='farm' && progOf(nextInnIdx(p.pos,p))-progOf(i)<5 && p.coins<3) v+=1.5;
+  if(ch==='atayal' && isMountain(i)) v+=1.3;
   return v;
 }
 function aiBranchBonus(p,i){
@@ -866,7 +901,7 @@ function showRules(){
   const sh=openModal(`<div class="rules"><h2>台灣道・遊戲規則</h2>
   <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，走西部（新竹、台中、台南夜市）或東部（羅東、花蓮、台東夜市），最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
   <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
-  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li><b>逃逸移工</b>每段路可以連續行動一次：停下來之後，不等別人、馬上再走一步。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
+  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li><b>逃逸移工</b>每段路可以連續行動一次：停下來之後，不等別人、馬上再走一步。</li><li><b>泰雅族嚮導</b>停在山景或山區岔路（山線、山線・阿里山、山路、花東縱谷）時，有一半機會得到部落幫忙；從夜市出發前要看鳥占，凶兆就等其他人都先走。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
   <h3>地點</h3><ul>
   <li>${I('shop')}<b>老街</b>：翻開 3 張<b>這一段路的在地伴手禮</b>（例如台中的太陽餅、東泉辣椒醬，宜蘭的鴨賞，台東的釋迦；卡片右上角標著產地），分零嘴／茶葉／工藝／生活四類，想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
   <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>

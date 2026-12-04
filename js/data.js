@@ -260,6 +260,7 @@ const CHARS = [
   {id:'student', name:'莉莉',   title:'交換學生',   coins:2, emo:'🎒', ability:'每到夜市，可免費吃下牌堆頂的那道小吃（若沒吃過）。'},
   {id:'cat',     name:'阿奇',   title:'旅行貓',     coins:4, emo:'🐱', ability:'貓咪哪裡都鑽得進去：每段路（兩座夜市之間）可以停在已經有人的地點一次。'},
   {id:'punk',    name:'阿至',   title:'8+9',        coins:6, emo:'🤙', ability:'陣頭少年：到廟宇多擲一次筊，求籤時抽兩支選一支。'},
+  {id:'atayal',  name:'瓦旦',   title:'泰雅族嚮導', coins:5, emo:'⛰️', ability:'山裡有族人：停在山景或山區岔路時，一半機會得到部落幫忙。鳥占：離開夜市前若聽到凶兆（1/3），要等其他人先走。'},
   {id:'migrant', name:'阿迪',   title:'逃逸移工',   coins:6, emo:'🧢', ability:'沒有身分：停在老街或偶遇時，有 1/3 機會被拒絕，什麼都沒發生；很能拚：每段路（兩座夜市之間）可以連續行動一次。'},
   {id:'cyclist', name:'阿風',   title:'單車環島客', coins:5, emo:'🚴', ability:'環島騎士：可以騎進本局沒開放的路線（在那裡每次至少前進 2 格）；每抵達中途夜市 +2 元。'},
 ];

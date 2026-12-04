@@ -113,3 +113,17 @@ PEOPLE.migrant = {color:'#5a7a5a', art:person({skin:SK.t, shirt:'#4a5866', hc:'#
   collar:`<path d="M22 61Q23.4 47 31 42.6L40 47L49 42.6Q56.6 47 58 61Z" fill="#4a5866"/><path d="M23.6 52.4h32.8" stroke="#e2d24a" stroke-width="2.4"/><path d="M23.2 56.8h33.6" stroke="#c9ced2" stroke-width="1.2"/><path d="M31 42.6L40 47L49 42.6" stroke="#36424e" stroke-width="1.4" fill="none"/><path d="M29 43.6l1.6 17.4M51 43.6l-1.6 17.4" stroke="#8a6a3a" stroke-width="2.8"/><rect x="28.4" y="49" width="3.6" height="2.4" rx=".6" fill="#5e5038"/>`,
   front:`<path d="M26 19.6Q26.4 7.2 40 6.8Q53.6 7.2 54 19.6Q40 16.4 26 19.6Z" fill="#4f6b45"/><path d="M33 8.6q-2 4 -2.4 9.6M47 8.6q2 4 2.4 9.6" stroke="#3f5838" stroke-width=".8" fill="none"/><circle cx="40" cy="7.2" r="1.3" fill="#3f5838"/><path d="M40 17.4Q52 15.6 61 19.4Q57 22.6 50.6 21.4Q45 19.8 40 19.8Z" fill="#3f5838"/><rect x="35" y="11" width="10" height="4.6" rx="1" fill="#e9e2cf"/><path d="M37 13.4h6" stroke="#4f6b45" stroke-width=".9"/>
   <g transform="translate(58,41) rotate(-10)"><rect x="-5" y="-9" width="10" height="16" rx="1.8" fill="#2b2b33"/><rect x="-4" y="-7.6" width="8" height="12.4" rx=".9" fill="#bfe1e8"/><path d="M0 1.6l-2.6 -2.6a1.5 1.5 0 0 1 2.6 -2a1.5 1.5 0 0 1 2.6 2z" fill="#e86f7e"/><circle cx="-2" cy="-5.4" r=".6" fill="#7aa35a"/></g>${hand(56,47,SK.t)}`})};
+
+/* ---------- 泰雅族嚮導・瓦旦 ---------- */
+PEOPLE.atayal = {color:'#b8322a', art:(()=>{
+  const red='#c8302a', dk='#2b2420', wh='#fbf6ea';
+  const dia = (x,y,s=1.6,c=wh) => `<path d="M${x} ${y-s}l${s} ${s}l${-s} ${s}l${-s} ${-s}z" fill="${c}"/>`;
+  return person({skin:SK.t, shirt:'#efe8da', hc:dk, style:'short', mouth:'smile', browc:dk,
+    bg:`<path d="M2 46L14 32L22 39L34 24L46 37L58 27L78 44V60H2Z" fill="#8fb0a0" opacity=".35"/><path d="M34 24l-3 4l2 -.6l1 1.4l1 -1.4l2 .6z" fill="#fff" opacity=".7"/>`,
+    collar:`<path d="M22 61Q23.4 47 31 42.6L35.6 45.6L34 61Z" fill="${red}"/><path d="M58 61Q56.6 47 49 42.6L44.4 45.6L46 61Z" fill="${red}"/>
+      <path d="M24 50h10.6M23.4 56h11M45.4 50h10.6M45 56h11.6" stroke="${dk}" stroke-width="1.1"/>
+      ${dia(28.6,53,1.9)}${dia(51.4,53,1.9)}${dia(28.6,53,.8,dk)}${dia(51.4,53,.8,dk)}${dia(31.6,47.4,1.2)}${dia(48.4,47.4,1.2)}
+      <path d="M36 46l4 3.4l4 -3.4" stroke="#d8cfbd" stroke-width="1" fill="none"/>`,
+    front:`<path d="M26.2 17.4Q40 13.2 53.8 17.4L53.6 21.4Q40 17.2 26.4 21.4Z" fill="${red}"/><path d="M26.3 19.4Q40 15.2 53.7 19.4" stroke="${dk}" stroke-width=".5" fill="none"/>${[[31,18.2],[35.5,17.2],[40,16.8],[44.5,17.2],[49,18.2]].map(([x,y],k)=>dia(x,y,1.3,k%2?'#f2c14e':wh)).join('')}
+      <g transform="translate(59,39)"><path d="M3.6 1.2l6 3.4l-1 1.2l-6.4 -2.6z" fill="#6e5a40"/><ellipse cx="0" cy="1.4" rx="5.2" ry="3.6" fill="#9a8460"/><ellipse cx="-.6" cy="2.6" rx="3.4" ry="1.8" fill="#c9b48e"/><circle cx="-4.4" cy="-1.6" r="2.9" fill="#8a9096"/><circle cx="-5.2" cy="-1.8" r="1.2" fill="#fff"/><circle cx="-5.3" cy="-1.8" r=".6" fill="${dk}"/><path d="M-7.2 -1.2l-1.8 .5l1.8 .5z" fill="#6a5a4a"/><path d="M-1 4.6v2M1 4.6v2" stroke="#6a5a4a" stroke-width=".6"/></g>`});
+})()};
