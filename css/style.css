@@ -375,3 +375,17 @@ header.top{position:sticky;top:0;z-index:30;height:calc(var(--hdr) + env(safe-ar
 .joinrow input{width:0}
 .field input{width:100%;min-width:0}
 .joinrow .btn{flex:none}
+
+/* ---------- closed roads ---------- */
+.road-closed-under{fill:none;stroke:#efe9dc;stroke-width:5;stroke-linecap:round;opacity:.7}
+.road-closed{fill:none;stroke:#b8afa2;stroke-width:1.2;stroke-dasharray:3 3;stroke-linecap:round;opacity:.8}
+.node.closed{opacity:.42}
+.node.closed .ring{fill:#f4f0e8;stroke:#b8afa2}
+.node.closed .ico{filter:grayscale(.9)}
+.node.closed .lbl{fill:#9a9084}
+#mapFg.moving .node.closed.legal{opacity:.9}
+#mapFg.moving .node.closed.legal .ring{stroke-dasharray:4 2.4}
+#mapFg.moving .node.closed.legal .ico{filter:none}
+.brsign.off text{fill:#fff}
+.barrier{pointer-events:none}
+.lroute{margin-top:6px}

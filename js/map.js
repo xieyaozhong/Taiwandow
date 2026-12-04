@@ -62,8 +62,8 @@ function edgeCtrl(a,b){
   const p0 = NODE[A.prev.length ? A.prev[0] : a], p1=NODE[a], p2=NODE[b], p3=NODE[B.next.length ? B.next[0] : b];
   return [p0,p1,p2,p3];
 }
-const ROUTE_D = EDGES.map(([a,b])=>{ const [p0,p1,p2,p3]=edgeCtrl(a,b);
-  return `M${f1(p1[0])} ${f1(p1[1])}C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`; }).join('');
+const EDGE_D = EDGES.map(([a,b])=>{ const [p0,p1,p2,p3]=edgeCtrl(a,b);
+  return `M${f1(p1[0])} ${f1(p1[1])}C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`; });
 const ROUTE_SAMPLES = (()=>{ const s=[]; EDGES.forEach(([a,b])=>{ const [p0,p1,p2,p3]=edgeCtrl(a,b); for(let t=0;t<1;t+=.125) s.push(catmull(p0,p1,p2,p3,t)); }); s.push(NODE[LAST]); return s; })();
 const nodeR = i => BOARD[i].type==='inn' ? 13 : 9;
 const minDist = (pt, arr) => { let m=1e9; for(const q of arr){ const d=Math.hypot(pt[0]-q[0],pt[1]-q[1]); if(d<m) m=d; } return m; };
@@ -145,7 +145,8 @@ function bgSVG(){
 </svg>`;
 }
 
-function fgSVG(nPlayers){
+function fgSVG(nPlayers, closedList){
+  const closed = new Set(closedList||[]);
   const r = mulberry(21);
   const coast = smoothPath(COAST_J, true);
   const nearNode = (pt, d) => NODE.some(q=>Math.hypot(pt[0]-q[0],pt[1]-q[1])<d);
@@ -215,7 +216,6 @@ function fgSVG(nPlayers){
   const lm = [];
   const put = (lon,lat,svg,d=26)=>{ let pt=proj(lon,lat); for(let k=0;k<14 && (nearNode(pt,d)||nearLabel(pt,3)); k++){ pt=[pt[0]+(k%2?14:-10), pt[1]+(k%3?8:-6)]; } if(!nearNode(pt,d)) lm.push(`<g transform="translate(${f1(pt[0])},${f1(pt[1])})">${svg}</g>`); };
   put(121.60,25.02,`<path d="M-1.8 0L-1.4 -18H1.4L1.8 0Z" fill="#9fb0b8"/><path d="M-2.4 -6H2.4M-2.2 -10H2.2M-2 -14H2" stroke="#8394a0" stroke-width=".8"/><path d="M0 -18V-24" stroke="#8394a0" stroke-width=".7"/><text y="6" class="lm">台北101</text>`);
-  put(120.90,21.88,`<path d="M-2.4 0L-1.6 -12H1.6L2.4 0Z" fill="#fbfaf6" stroke="#c9c1b0" stroke-width=".5"/><rect x="-2" y="-15" width="4" height="3" fill="#c8453a"/><path d="M-2.4 -15L0 -17.4L2.4 -15Z" fill="#c8453a"/><text y="6" class="lm">鵝鑾鼻燈塔</text>`);
   put(120.33,22.64,`<path d="M-3 0V-10H-1V-14H1V-10H3V0Z" fill="#a8b3b9"/><path d="M-1 -14L0 -17L1 -14" fill="#a8b3b9"/><text y="6" class="lm">85大樓</text>`);
   const boat = `<path d="M-8 0H8L5.6 3H-5.6Z" fill="#b99a74"/><path d="M0 -10V0" stroke="#7a6248" stroke-width=".6"/><path d="M.5 -10Q6 -6 .5 -1.4Z" fill="#f3ead6" stroke="#c9b48c" stroke-width=".4"/>`;
   [[119.95,24.55],[119.75,22.75],[121.95,23.15],[120.05,21.95]].forEach(([a,b])=>{ const p=proj(a,b); lm.push(`<g transform="translate(${f1(p[0])},${f1(p[1])})">${boat}</g>`); });
@@ -226,24 +226,34 @@ function fgSVG(nPlayers){
   const vt = (lon,lat,txt,cls)=>{ const [x,y]=proj(lon,lat); return `<text class="${cls}" x="${f1(x)}" y="${f1(y)}">${[...txt].map((c,k)=>`<tspan x="${f1(x)}" dy="${k?'1.25em':0}">${c}</tspan>`).join('')}</text>`; };
   s += vt(119.78,24.25,'台灣海峽','sea-lbl') + vt(122.08,23.75,'太平洋','sea-lbl');
   { const [x,y]=proj(120.42,21.84); s += `<text class="sea-lbl" x="${f1(x)}" y="${f1(y)}" letter-spacing="6">巴士海峽</text>`; }
-  [['宜蘭',121.72,24.66],['花蓮',121.42,23.82],['台東',121.10,22.95],['南投',121.10,23.92]].forEach(([t,a,b])=>{ const [x,y]=proj(a,b); s+=`<text class="cty" x="${f1(x)}" y="${f1(y)}">${t}</text>`; });
+  [['南投',121.10,23.92]].forEach(([t,a,b])=>{ const [x,y]=proj(a,b); s+=`<text class="cty" x="${f1(x)}" y="${f1(y)}">${t}</text>`; });
   s += vt(121.30,24.12,'中央山脈','mtn-lbl');
   ISL.forEach(is=>{ if(is.name){ const xs=is.pts.map(p=>p[0]), ys=is.pts.map(p=>p[1]); s+=`<text class="isl-lbl" x="${f1(Math.max(...xs)+4)}" y="${f1((Math.min(...ys)+Math.max(...ys))/2+2)}">${is.name}</text>`; } });
   // cartouche & compass
-  s += `<g transform="translate(18,20)"><rect width="166" height="62" rx="4" fill="#fbf8f1" opacity=".9" stroke="#cbbf9f" stroke-width=".8"/><rect x="3" y="3" width="160" height="56" rx="3" fill="none" stroke="#e1d6bc" stroke-width=".6"/><rect x="12" y="13" width="26" height="26" rx="4" fill="#b9493f"/><text x="25" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" class="serif">台</text><text x="46" y="31" class="cart-t">台灣道</text><text x="46" y="48" class="cart-s">縱貫線旅圖・基隆 — 墾丁</text></g>`;
+  s += `<g transform="translate(18,20)"><rect width="166" height="62" rx="4" fill="#fbf8f1" opacity=".9" stroke="#cbbf9f" stroke-width=".8"/><rect x="3" y="3" width="160" height="56" rx="3" fill="none" stroke="#e1d6bc" stroke-width=".6"/><rect x="12" y="13" width="26" height="26" rx="4" fill="#b9493f"/><text x="25" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" class="serif">台</text><text x="46" y="31" class="cart-t">台灣道</text><text x="46" y="48" class="cart-s">西部縱貫線・東部花東線</text></g>`;
   s += `<g transform="translate(800,1140)"><circle r="22" fill="#fbf8f1" opacity=".75" stroke="#cbbf9f" stroke-width=".7"/><path d="M0 -18L4 0L0 18L-4 0Z" fill="#cbbf9f"/><path d="M0 -18L4 0H-4Z" fill="#b9493f"/><path d="M-18 0L0 -3L18 0L0 3Z" fill="#ddd2b8"/><text y="-24" text-anchor="middle" class="cart-s">北</text></g>`;
   // road
-  s += `<path class="road-under" d="${ROUTE_D}"/><path class="road" d="${ROUTE_D}"/>`;
-  FORKS.forEach(f=>{
-    const from=NODE[f.from[0]];
-    const sides=Object.entries(f.sides), mids=sides.map(([,info])=>{ const to=NODE[info.first]; return [from[0]+(to[0]-from[0])*.55, from[1]+(to[1]-from[1])*.55]; });
-    sides.forEach(([side,info],k)=>{
+  const isClosedEdge = k => closed.has(EDGES[k][0]) || closed.has(EDGES[k][1]);
+  const openD = EDGE_D.filter((_,k)=>!isClosedEdge(k)).join(''), closedD = EDGE_D.filter((_,k)=>isClosedEdge(k)).join('');
+  if(closedD) s += `<path class="road-closed-under" d="${closedD}"/><path class="road-closed" d="${closedD}"/>`;
+  s += `<path class="road-under" d="${openD}"/><path class="road" d="${openD}"/>`;
+  const sign = (mx,my,text,color,off) => { const w=text.length*6.4+10; return `<g class="brsign ${off?'off':''}" transform="translate(${f1(mx)},${f1(my)})"><rect x="${f1(-w/2)}" y="-6.4" width="${f1(w)}" height="12" rx="6" fill="${off?'#b8afa2':color}"/><text y="2.4">${text}</text></g>`; };
+  const barrier = (from,to) => { const x=from[0]+(to[0]-from[0])*.3, y=from[1]+(to[1]-from[1])*.3, a=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI+90;
+    return `<g class="barrier" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(a)})"><rect x="-7" y="-2" width="14" height="4" rx="1" fill="#fff" stroke="#c8453a" stroke-width=".6"/><path d="M-5 -2l-2 4M-1 -2l-2 4M3 -2l-2 4M7 -2l-2 4" stroke="#c8453a" stroke-width="1.3"/><path d="M-5.5 2v3.4M5.5 2v3.4" stroke="#8a7f72" stroke-width=".9"/></g>`; };
+  const signPair = (fromIdx, entries) => {
+    const from=NODE[fromIdx];
+    const mids=entries.map(e=>{ if(e.far){ const a=NODE[e.first], b=NODE[BOARD[e.first].next[0]]; return [(a[0]+b[0])/2, (a[1]+b[1])/2+(e.dy||0)]; }
+      const to=NODE[e.first]; return [from[0]+(to[0]-from[0])*.55, from[1]+(to[1]-from[1])*.55]; });
+    entries.forEach((e,k)=>{
       let [mx,my]=mids[k]; const o=mids[1-k], dx=mx-o[0], dy=my-o[1], d=Math.hypot(dx,dy)||1;
       if(d<34){ mx+=dx/d*(34-d)/2+dx/d*4; my+=dy/d*(34-d)/2+dy/d*4; }
-      const w=info.name.length*6.4+10;
-      s += `<g class="brsign" transform="translate(${f1(mx)},${f1(my)})"><rect x="${f1(-w/2)}" y="-6.4" width="${f1(w)}" height="12" rx="6" fill="${side==='A'?'#5f9472':'#4f88b5'}"/><text y="2.4">${info.name}</text></g>`;
+      const off = closed.has(e.first);
+      s += sign(mx, my, off && closed.size ? e.name+'・未開放' : e.name, e.color, off && closed.size);
+      if(off && closed.size && !closed.has(fromIdx)) s += barrier(from, NODE[e.first]);
     });
-  });
+  };
+  signPair(0, [{first:ROUTES.W.first, name:ROUTES.W.name, color:'#b9493f', far:1, dy:-24}, {first:ROUTES.E.first, name:ROUTES.E.name, color:'#3d86b8'}]);
+  FORKS.forEach(f=>signPair(f.from[0], Object.entries(f.sides).map(([side,info])=>({first:info.first, name:info.name, color:side==='A'?'#5f9472':'#4f88b5'}))));
   // nodes
   let nodes='';
   BOARD.forEach((b,i)=>{
@@ -251,13 +261,13 @@ function fgSVG(nPlayers){
     const lx = L.a==='middle'? L.x+L.w/2 : L.a==='start'? L.x : L.x+L.w;
     if(b.type==='inn'){
       const tag = i===0?'起點':i===LAST?'終點':'';
-      nodes += `<g class="node inn" data-i="${i}" style="--c:${T.color};color:#f0cd7a" transform="translate(${f1(x)},${f1(y)})">
+      nodes += `<g class="node inn ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:#f0cd7a" transform="translate(${f1(x)},${f1(y)})">
         <circle class="hit" r="20"/><circle class="halo" r="18"/><circle class="ring" r="13"/><g transform="scale(1.05)">${ICON.inn}</g>
-        ${tag?`<g transform="translate(0,-21)"><rect x="-10" y="-6" width="20" height="9" rx="2" fill="#b9493f"/><text class="tag" y="1.2">${tag}</text></g>`:''}
+        ${tag?`<g transform="translate(${i===0?'25,3':'0,-21'})"><rect x="-10" y="-6" width="20" height="9" rx="2" fill="#b9493f"/><text class="tag" y="1.2">${tag}</text></g>`:''}
         <text class="lbl big" x="${f1(lx-x)}" y="${f1(L.y-y+8)}" text-anchor="${L.a}">${b.name}</text><text class="lbl sub" x="${f1(lx-x)}" y="${f1(L.y-y+15)}" text-anchor="${L.a}">${b.full.replace(b.name,'')}</text></g>`;
     } else {
       const dbl = nPlayers>=4 && DOUBLE_TYPES.has(b.type), so = slot2Offset(i);
-      nodes += `<g class="node" data-i="${i}" style="--c:${T.color};color:${T.color}" transform="translate(${f1(x)},${f1(y)})">
+      nodes += `<g class="node ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:${T.color}" transform="translate(${f1(x)},${f1(y)})">
         <circle class="hit" r="15"/><circle class="halo" r="13"/>${dbl?`<circle class="slot2" cx="${so[0]}" cy="${so[1]}" r="5.6"/>`:''}
         <circle class="ring" r="9"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g>
         <text class="lbl" x="${f1(lx-x)}" y="${f1(L.y-y+6.2)}" text-anchor="${L.a}">${b.name}</text></g>`;
@@ -278,12 +288,13 @@ function renderMapBackground(){
   img.onerror = ()=>{ const holder=document.createElement('div'); holder.className='bgsvg'; holder.innerHTML=bgSVG(); cv.replaceWith(holder); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bgSVG());
 }
-function renderMapForeground(nPlayers){
+const mapKey = (n, closed) => n + '|' + (closed||[]).join(',');
+function renderMapForeground(nPlayers, closed){
   const svg = document.getElementById('mapFg');
   svg.setAttribute('viewBox', `0 0 ${MAP.W} ${MAP.H}`);
   svg.setAttribute('width', MAP.W); svg.setAttribute('height', MAP.H);
-  svg.innerHTML = fgSVG(nPlayers);
-  mapBuiltFor = nPlayers;
+  svg.innerHTML = fgSVG(nPlayers, closed);
+  mapBuiltFor = mapKey(nPlayers, closed);
 }
 
 /* ---------- camera ---------- */

@@ -135,7 +135,7 @@ async function hostCreate(name, char){
 }
 function publishLobby(){
   if(!isHost()) return;
-  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started}), true);
+  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute}), true);
   renderLobby();
 }
 function lobbyAddAI(){ if(NET.lobby.length>=5) return; NET.lobby.push({cid:'ai-'+Math.random().toString(36).slice(2,6), name:'', char:'random', ai:true}); publishLobby(); }
@@ -257,16 +257,16 @@ function onNetMessage(topic, payload){
     return;
   }
   if(!isClient()) return;
-  if(kind==='lobby'){ if(m.t==='lobby'){ NET.lobby=Array.isArray(m.players)?m.players:[]; NET.started=!!m.started; renderLobby(); } }
+  if(kind==='lobby'){ if(m.t==='lobby'){ NET.lobby=Array.isArray(m.players)?m.players:[]; NET.started=!!m.started; NET.route=['W','E','random'].includes(m.route)?m.route:'random'; renderLobby(); } }
   else if(kind==='state' && m.t==='state' && m.state){ if(typeof m.seq==='number' && m.seq<NET.lastSeq && m.seq>3) return; NET.lastSeq=m.seq; applyRemoteState(m.state, m.pending); }
   else if(kind==='fx' && m.t==='fx' && state) handleFx(m);
 }
 function applyRemoteState(s, pending){
-  const first = !state || !state.players || state.players.length!==s.players.length || mapBuiltFor!==s.players.length;
+  const first = !state || !state.players || state.players.length!==s.players.length || mapBuiltFor!==mapKey(s.players.length, s.closed);
   const prevCur = state ? state.current : null;
   state = s;
   if(document.getElementById('setup').classList.contains('open')) { document.getElementById('setup').classList.remove('open'); closeModal(); }
-  if(first){ renderMapForeground(state.players.length); buildPawns(); setFollow(true); if(state.current!=null) camCenter(...NODE[P(state.current).pos], sDefault(), 700); }
+  if(first){ renderMapForeground(state.players.length, state.closed); buildPawns(); setFollow(true); if(state.current!=null) camCenter(...NODE[P(state.current).pos], sDefault(), 700); }
   updateAll(); setNetStatus(NET.status||'online');
   if(state.current!==prevCur && state.current!=null && cam.follow && !(pending && state.owners[pending.pid]===NET.id && pending.kind==='move')) camCenter(...NODE[P(state.current).pos], Math.max(cam.s, sDefault()*.9), 520);
   // my decision?
@@ -361,6 +361,7 @@ function renderLobby(){
   box.innerHTML = `<div class="roomcode"><span>房間代碼</span><b>${NET.room}</b><button class="btn ghost sm" id="btnShare">分享連結</button></div>
     <p class="sub">${isHost()?(NET.started?'遊戲進行中。':'把代碼或連結傳給朋友，大家用自己的手機加入。'):(NET.started?'遊戲已開始，你在觀戰或等待重新連線。':'已加入！等待房主開始遊戲……')}</p>
     <ul class="lobbylist">${rows}</ul>
+    ${isHost()&&!NET.started?'<div class="row lroute"><label>路線</label><div class="segc" id="lobbyRoute"></div></div>':`<p class="sub">路線：${({random:'開局隨機',W:'西部縱貫線',E:'東部花東線'})[isHost()?setupRoute:(NET.route||'random')]}</p>`}
     <div class="acts">${isHost()&&!NET.started?`<button class="btn ghost" id="btnAddAI" ${NET.lobby.length>=5?'disabled':''}>＋ 加電腦</button><button class="btn red" id="btnStart">開始遊戲</button>`:''}
       ${!NET.started && isClient()?`<button class="btn ghost" id="btnMyChar">換角色</button>`:''}
       <button class="btn ghost" id="btnLeave">離開房間</button></div>`;
@@ -368,6 +369,7 @@ function renderLobby(){
   const q=id=>box.querySelector('#'+id);
   q('btnShare').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:'台灣道', text:`一起來玩台灣道！房間代碼 ${NET.room}`, url:link}); return; } }catch(_){}
     try{ await navigator.clipboard.writeText(link); toast('已複製邀請連結'); }catch(_){ toast(link); } };
+  if(q('lobbyRoute')) renderRouteSeg(q('lobbyRoute'), v=>{ setupRoute=v; store.set('taiwandow-route',v); publishLobby(); });
   if(q('btnAddAI')) q('btnAddAI').onclick=lobbyAddAI;
   if(q('btnStart')) q('btnStart').onclick=hostStart;
   if(q('btnMyChar')) q('btnMyChar').onclick=()=>pickCharOnline(c=>{ NET.char=c; store.set('taiwandow-online',{name:NET.name,char:c}); sendToHost({t:'pick', char:c}); });

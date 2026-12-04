@@ -19,19 +19,22 @@ const PANOS = {
 };
 const PANO_KEYS = ['mt','sea','field'];
 
-// 路線：[短名, 類型, 緯度, 經度, 全名]；fork 為並行路線（兩條長度相同，之後會合）
-const ROUTE_SPEC = [
-  {inn:['基隆','inn',25.128,121.743,'基隆廟口夜市']},
+// 路線：[短名, 類型, 緯度, 經度, 全名]；fork 為並行岔路（兩條長度相同，之後會合）
+// 西部縱貫線與東部花東線從基隆分開、在墾丁會合，兩邊的夜市位在同樣的進度上。
+const ROUTE_START = ['基隆','inn',25.128,121.743,'基隆廟口夜市'];
+const ROUTE_END   = ['墾丁','inn',21.945,120.795,'墾丁大街夜市'];
+const ROUTE_SPEC = {
+  W:{name:'西部縱貫線', short:'西部', segs:[
   {path:[
     ['和平島','sea',25.160,121.763,'和平島海角'],
-    ['九份老街','shop',25.109,121.845],
-    ['平溪','meet',25.026,121.739,'平溪天燈'],
+    ['野柳','meet',25.206,121.690,'野柳女王頭'],
     ['陽明山','mt',25.163,121.546],
     ['北投','spring',25.137,121.507,'北投溫泉'],
     ['淡水','sea',25.170,121.440,'淡水夕照'],
     ['迪化街','shop',25.056,121.510],
     ['西門町','meet',25.042,121.508],
     ['龍山寺','temple',25.037,121.500,'艋舺龍山寺'],
+    ['永康街','shop',25.032,121.529],
     ['坪林茶園','farm',24.936,121.711],
     ['烏來','spring',24.865,121.550,'烏來溫泉'],
     ['拉拉山','farm',24.700,121.430,'拉拉山水蜜桃園'],
@@ -126,33 +129,121 @@ const ROUTE_SPEC = [
   {path:[
     ['恆春古城','meet',22.003,120.745],
   ]},
-  {inn:['墾丁','inn',21.945,120.795,'墾丁大街夜市']},
-];
+  ]},
+  E:{name:'東部花東線', short:'東部', segs:[
+  {path:[
+    ['平溪','meet',25.026,121.739,'平溪天燈'],
+    ['九份老街','shop',25.109,121.845],
+    ['鼻頭角','sea',25.128,121.920,'鼻頭角步道'],
+    ['福隆便當','farm',25.020,121.944,'福隆便當店'],
+    ['三貂角','sea',25.007,122.000,'三貂角燈塔'],
+    ['草嶺古道','mt',24.970,121.910],
+    ['外澳','meet',24.880,121.845,'外澳衝浪'],
+    ['頭城老街','shop',24.858,121.822],
+    ['礁溪','spring',24.828,121.772,'礁溪溫泉'],
+    ['金棗園','farm',24.800,121.715,'員山金棗園'],
+    ['昭應宮','temple',24.757,121.754,'宜蘭昭應宮'],
+    ['三星蔥田','field',24.668,121.652],
+    ['清水地熱','spring',24.612,121.640],
+  ]},
+  {inn:['羅東','inn',24.677,121.772,'羅東夜市']},
+  {path:[
+    ['蘇澳冷泉','spring',24.596,121.851],
+    ['南方澳','shop',24.583,121.869,'南方澳漁港'],
+    ['粉鳥林','sea',24.520,121.835],
+    ['南澳農場','farm',24.470,121.770],
+    ['清水斷崖','sea',24.205,121.680],
+    ['太魯閣','mt',24.158,121.622,'太魯閣峽谷'],
+    ['布洛灣','meet',24.171,121.573,'布洛灣台地'],
+    ['天祥','temple',24.181,121.494,'天祥祥德寺'],
+    ['新城老街','shop',24.128,121.640],
+    ['七星潭','sea',24.030,121.627],
+    ['松園別館','meet',23.981,121.617],
+    ['慶修院','temple',23.948,121.588,'吉安慶修院'],
+    ['吉安稻田','field',23.960,121.550],
+  ]},
+  {inn:['花蓮','inn',23.975,121.607,'花蓮東大門夜市']},
+  {fork:{
+    A:{name:'花東縱谷', nodes:[
+      ['鯉魚潭','meet',23.927,121.505],
+      ['立川漁場','farm',23.860,121.520,'壽豐立川漁場'],
+      ['光復糖廠','shop',23.665,121.420],
+      ['瑞穗溫泉','spring',23.505,121.360],
+      ['赤科山','mt',23.265,121.370,'赤科山金針花'],
+      ['池上','field',23.100,121.220,'池上伯朗大道'],
+      ['關山','temple',23.045,121.165,'關山天后宮'],
+      ['鹿野高台','meet',22.915,121.125,'鹿野高台熱氣球'],
+      ['初鹿牧場','farm',22.820,121.080],
+    ]},
+    B:{name:'東海岸', nodes:[
+      ['牛山呼庭','sea',23.795,121.552],
+      ['北回歸線','meet',23.462,121.497,'靜浦北回歸線'],
+      ['八仙洞','temple',23.400,121.485],
+      ['金剛大道','field',23.330,121.430,'長濱金剛大道'],
+      ['三仙台','sea',23.122,121.410],
+      ['成功漁港','shop',23.098,121.380],
+      ['東河包子','farm',22.970,121.300,'東河包子店'],
+      ['都蘭','meet',22.875,121.230,'都蘭部落'],
+      ['小野柳','sea',22.790,121.200],
+    ]},
+  }},
+  {path:[
+    ['利吉惡地','mt',22.835,121.170],
+    ['卑南遺址','meet',22.792,121.110],
+    ['森林公園','field',22.770,121.170,'台東森林公園'],
+    ['鐵花村','shop',22.752,121.140,'鐵花村音樂聚落'],
+  ]},
+  {inn:['台東','inn',22.735,121.120,'台東觀光夜市']},
+  {path:[
+    ['知本溫泉','spring',22.695,121.000],
+    ['清覺寺','temple',22.705,121.040,'知本清覺寺'],
+    ['太麻里','sea',22.610,121.005,'太麻里曙光'],
+    ['金針山','field',22.555,120.935,'太麻里金針山'],
+    ['多良車站','meet',22.505,120.960],
+    ['大武漁港','shop',22.340,120.893],
+    ['南田','sea',22.265,120.880,'南田海岸'],
+    ['旭海','spring',22.200,120.878,'旭海溫泉'],
+    ['阿朗壹古道','mt',22.170,120.870],
+    ['牡丹部落','meet',22.140,120.805],
+    ['港口茶園','farm',22.040,120.845,'滿州港口茶園'],
+    ['佳樂水','sea',22.000,120.862],
+    ['龍磐草原','field',21.935,120.852],
+    ['鵝鑾鼻','meet',21.902,120.853,'鵝鑾鼻燈塔'],
+  ]},
+  ]},
+};
 const BOARD = [];
 const FORKS = [];
+const ROUTES = {};
 (function buildBoard(){
-  let tails=[], prog=0;
-  const add = (r, br) => {
-    const n = {i:BOARD.length, name:r[0], type:r[1], lat:r[2], lon:r[3], full:r[4]||r[0], prog, next:[], prev:[], br:br||null};
-    BOARD.push(n); return n;
-  };
-  const link = (from, to) => { from.forEach(f=>{ BOARD[f].next.push(to.i); to.prev.push(f); }); };
-  ROUTE_SPEC.forEach(seg=>{
-    if(seg.inn){ const n=add(seg.inn); link(tails,n); tails=[n.i]; prog++; }
-    else if(seg.path){ seg.path.forEach(r=>{ const n=add(r); link(tails,n); tails=[n.i]; prog++; }); }
-    else if(seg.fork){
-      const start=tails, base=prog, ends=[], f={from:start.slice(), sides:{}};
-      Object.entries(seg.fork).forEach(([side,b])=>{
-        prog=base; let t=start;
-        b.nodes.forEach((r,k)=>{ const n=add(r,{fork:FORKS.length, side, name:b.name, first:k===0}); link(t,n); t=[n.i]; prog++; });
-        ends.push(t[0]); f.sides[side]={name:b.name, first:BOARD.length-b.nodes.length};
-      });
-      FORKS.push(f); tails=ends;
-    }
+  const add = (r, prog, route, br) => { const n={i:BOARD.length, name:r[0], type:r[1], lat:r[2], lon:r[3], full:r[4]||r[0], prog, next:[], prev:[], route:route||null, br:br||null}; BOARD.push(n); return n; };
+  const link = (from, to) => from.forEach(f=>{ BOARD[f].next.push(to.i); to.prev.push(f); });
+  const start = add(ROUTE_START, 0);
+  const ends = []; let endProg = -1;
+  Object.entries(ROUTE_SPEC).forEach(([rk, R])=>{
+    let tails=[start.i], prog=1;
+    ROUTES[rk] = {name:R.name, short:R.short, first:BOARD.length};
+    R.segs.forEach(seg=>{
+      if(seg.inn){ const n=add(seg.inn, prog++, rk); link(tails,n); tails=[n.i]; }
+      else if(seg.path){ seg.path.forEach(r=>{ const n=add(r, prog++, rk); link(tails,n); tails=[n.i]; }); }
+      else if(seg.fork){
+        const from=tails, base=prog, fe=[], f={from:from.slice(), route:rk, sides:{}};
+        Object.entries(seg.fork).forEach(([side,b])=>{
+          prog=base; let t=from;
+          b.nodes.forEach((r,k)=>{ const n=add(r, prog++, rk, {fork:FORKS.length, side, name:b.name}); link(t,n); t=[n.i]; });
+          fe.push(t[0]); f.sides[side]={name:b.name, first:BOARD.length-b.nodes.length};
+        });
+        FORKS.push(f); tails=fe;
+      }
+    });
+    ends.push(...tails);
+    if(endProg>=0 && endProg!==prog) console.warn('route length mismatch', rk, prog, endProg);
+    endProg = prog;
   });
+  const end = add(ROUTE_END, endProg); link(ends, end);
 })();
 const LAST = BOARD.length-1;
-const INNS = BOARD.filter(b=>b.type==='inn').map(b=>b.i);
+const INNS = BOARD.filter(b=>b.type==='inn').map(b=>b.i).sort((a,b)=>BOARD[a].prog-BOARD[b].prog);
 const DOUBLE_TYPES = new Set(['shop','farm','meet','spring']);
 
 const CHARS = [
@@ -168,6 +259,7 @@ const CHARS = [
   {id:'student', name:'莉莉',   title:'交換學生',   coins:2, emo:'🎒', ability:'每到夜市，可免費吃下牌堆頂的那道小吃（若沒吃過）。'},
   {id:'cat',     name:'阿奇',   title:'旅行貓',     coins:4, emo:'🐱', ability:'貓咪哪裡都鑽得進去：每段路（兩座夜市之間）可以停在已經有人的地點一次。'},
   {id:'punk',    name:'阿至',   title:'8+9',        coins:6, emo:'🤙', ability:'陣頭少年：到廟宇多擲一次筊，求籤時抽兩支選一支。'},
+  {id:'cyclist', name:'阿風',   title:'單車環島客', coins:5, emo:'🚴', ability:'環島騎士：可以騎進本局沒開放的路線（在那裡每次至少前進 2 格）；每抵達中途夜市 +2 元。'},
 ];
 const CHAR = Object.fromEntries(CHARS.map(c=>[c.id,c]));
 const COLORS = ['#d65a4e','#3d86b8','#5a9e68','#dea23a','#8a67b5'];

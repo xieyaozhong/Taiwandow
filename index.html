@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>台灣道 Taiwandō — 從基隆到墾丁的縱貫線旅行桌遊</title>
+<title>台灣道 Taiwandō — 從基隆到墾丁的環島旅行桌遊</title>
 <meta name="description" content="台灣道：靈感來自桌遊《東海道》的網頁版旅行遊戲。在水彩風的台灣地圖上，從基隆廟口夜市一路走到墾丁大街，收集風景畫、伴手禮、溫泉與奇遇。2–5 人，可與電腦對戰。">
 <meta name="theme-color" content="#f8f4ec">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b9493f'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff' font-family='serif' font-weight='900'%3E台%3C/text%3E%3C/svg%3E">
@@ -38,7 +38,7 @@
 </svg>
 
 <header class="top">
-  <div class="brand"><span class="seal">台</span><div><h1>台灣道</h1><small>縱貫線旅圖・基隆 — 墾丁</small></div><span class="netpill" id="netpill" hidden></span></div>
+  <div class="brand"><span class="seal">台</span><div><h1>台灣道</h1><small>環島旅圖・基隆 — 墾丁</small></div><span class="netpill" id="netpill" hidden></span></div>
   <div class="hactions">
     <button class="btn ghost" id="btnSpeed" title="切換電腦速度">🐢 慢遊</button>
     <button class="btn ghost" id="btnRules">規則</button>
@@ -77,13 +77,14 @@
       <div class="hero-seal">台</div>
       <h1>台灣道</h1>
       <div class="en">Taiwandō</div>
-      <p>從基隆廟口出發，沿著縱貫線慢慢走到墾丁大街。<br>看風景、泡溫泉、拜拜、逛老街、吃遍夜市——<br>旅途最豐富的人獲勝。</p>
+      <p>從基隆廟口出發，走西部或東部，<br>一路慢慢玩到墾丁大街。<br>看風景、泡溫泉、拜拜、逛老街、吃遍夜市——<br>旅途最豐富的人獲勝。</p>
     </div>
     <div class="setup-card">
       <div class="modetabs" id="modeTabs"><button data-m="local" class="on">同一台裝置</button><button data-m="online">連線對戰</button></div>
       <div id="paneLocal">
         <h2>準備旅行</h2>
         <div class="row"><label>旅人數</label><div class="segc" id="countSeg"></div></div>
+        <div class="row"><label>路線</label><div class="segc" id="routeSeg"></div></div>
         <div id="slots"></div>
         <div class="err" id="setupErr"></div>
         <div class="acts">

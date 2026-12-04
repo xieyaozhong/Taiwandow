@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v4', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v5', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -21,18 +21,34 @@ let RUN = 0;
 const P = id => state.players[id];
 const pn = p => `<b class="pn" style="color:${p.color}">${esc(p.name)}</b>`;
 const initial = p => CHAR[p.char].name[0];
-function nextInnIdx(pos){ return INNS.find(i=>BOARD[i].prog>BOARD[pos].prog) ?? LAST; }
 const progOf = i => BOARD[i].prog;
-function reachable(from){
+const closedSet = () => new Set(state && state.closed ? state.closed : []);
+const canRideClosed = p => p && p.char==='cyclist';
+function blockedFor(p){ return canRideClosed(p) ? new Set() : closedSet(); }
+function reachable(from, blocked=new Set()){
   const out=[], seen=new Set([from]), q=[from];
-  while(q.length){ const c=q.shift(); for(const n of BOARD[c].next){ if(seen.has(n)) continue; seen.add(n); out.push(n); if(BOARD[n].type!=='inn') q.push(n); } }
+  while(q.length){ const c=q.shift(); for(const n of BOARD[c].next){ if(seen.has(n)||blocked.has(n)) continue; seen.add(n); out.push(n); if(BOARD[n].type!=='inn') q.push(n); } }
   return out.sort((a,b)=>progOf(a)-progOf(b)||a-b);
 }
-function pathTo(from, to){
+function pathTo(from, to, blocked=new Set()){
   const par=new Map([[from,-1]]), q=[from];
-  while(q.length){ const c=q.shift(); if(c===to) break; for(const n of BOARD[c].next) if(!par.has(n)){ par.set(n,c); q.push(n); } }
+  while(q.length){ const c=q.shift(); if(c===to) break; for(const n of BOARD[c].next) if(!par.has(n) && (!blocked.has(n)||n===to)){ par.set(n,c); q.push(n); } }
   const path=[]; let c=to; while(c!==-1 && c!==undefined){ path.unshift(c); c=par.get(c); }
   return path;
+}
+function nextInns(pos, p){ return reachable(pos, blockedFor(p)).filter(i=>BOARD[i].type==='inn'); }
+function nextInnIdx(pos, p){ return nextInns(pos, p)[0] ?? LAST; }
+/* 每局開放的路線：西部或東部，每個岔路只開一邊 */
+function rollRoutes(pref){
+  const route = (pref==='W'||pref==='E') ? pref : (Math.random()<.5 ? 'W' : 'E');
+  const forks = {}; FORKS.forEach((f,k)=>{ forks[k] = Math.random()<.5 ? 'A' : 'B'; });
+  const closed = BOARD.filter(b => (b.route && b.route!==route) || (b.br && forks[b.br.fork]!==b.br.side)).map(b=>b.i);
+  return {open:{route, forks}, closed};
+}
+function openRouteText(open){
+  const R=ROUTES[open.route];
+  const names=FORKS.map((f,k)=>f.route===open.route ? f.sides[open.forks[k]].name : null).filter(Boolean);
+  return `${R.name}${names.length?`（${names.join('、')}）`:''}`;
 }
 function capacity(i){ return BOARD[i].type==='inn' ? 99 : (DOUBLE_TYPES.has(BOARD[i].type) && state.players.length>=4 ? 2 : 1); }
 function occupants(i){ return state.players.filter(p=>p.pos===i).sort((a,b)=>a.tick-b.tick); }
@@ -55,12 +71,13 @@ function draw(kind,n){
   }
   return out;
 }
-function newGame(cfg){
+function newGame(cfg, routePref){
   const order = shuffle(cfg.map((_,i)=>i));
   state = {
     v:2, tick:0, over:false, current:null,
     decks:makeDecks(), disc:{souv:[],meal:[],spring:[],meet:[],bless:[]},
-    meal:{inn:-1,cards:[]}, panoAward:{mt:null,sea:null,field:null}, log:[],
+    meal:{lvl:-1,by:{}}, panoAward:{mt:null,sea:null,field:null}, log:[],
+    ...rollRoutes(routePref),
     players: cfg.map((c,i)=>{
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
@@ -69,7 +86,7 @@ function newGame(cfg){
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0}};
     }),
   };
-  addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。`);
+  addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
 }
 function addPts(p,cat,n){ p.score+=n; p.bd[cat]+=n; }
 function addLog(p, html){ state.log.unshift({c:p?p.color:'#c9b48c', h:html}); if(state.log.length>120) state.log.length=120; renderLog(); }
@@ -84,9 +101,11 @@ function nextPlayer(){
   return live[0];
 }
 function legalMoves(p){
-  return reachable(p.pos).filter(i=>{
+  const closed=closedSet(), here=p.pos;
+  return reachable(here, blockedFor(p)).filter(i=>{
     const t=BOARD[i].type;
     if(t==='inn') return true;
+    if((closed.has(i)||closed.has(here)) && progOf(i)-progOf(here)<2) return false;
     if(occupants(i).length>=capacity(i) && !(p.char==='cat' && p.squeeze>0)) return false;
     if(PANOS[t] && p.pano[t]>=PANOS[t].n) return false;
     return true;
@@ -186,7 +205,7 @@ function setPawnAt(p, x, y, ms, ease='linear'){
   el.style.transform=`translate(${x}px,${y}px)`;
 }
 async function moveTo(p, dest, my){
-  const from=p.pos, steps=progOf(dest)-progOf(from), route=pathTo(from,dest);
+  const from=p.pos, steps=progOf(dest)-progOf(from), route=pathTo(from,dest,blockedFor(p));
   if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; gtoast(`${pn(p)} 鑽進了有人的地點 🐾`, p.color); }
   if(BOARD[dest].type==='inn') p.squeeze=1;
   const el=document.getElementById('pawn'+p.id);
@@ -336,11 +355,16 @@ async function applyEncounter(p, card){
 }
 async function doInn(p, sp){
   const idx=sp.i;
-  if(state.meal.inn!==idx){
-    state.disc.meal.push(...state.meal.cards);
-    state.meal={inn:idx, cards:draw('meal', state.players.length+1)};
-    addLog(null, `${esc(sp.full)}今天的攤位：${state.meal.cards.map(c=>c.icon+esc(c.name)).join('、')}`);
+  if(state.meal.lvl!==sp.prog){
+    Object.values(state.meal.by).forEach(cs=>state.disc.meal.push(...cs));
+    state.meal={lvl:sp.prog, by:{}};
   }
+  if(!state.meal.by[idx]){
+    const first = !Object.keys(state.meal.by).length;
+    state.meal.by[idx] = draw('meal', first ? state.players.length+1 : 2);
+    addLog(null, `${esc(sp.full)}今天的攤位：${state.meal.by[idx].map(c=>c.icon+esc(c.name)).join('、')}`);
+  }
+  const stalls = state.meal.by[idx];
   if(idx!==LAST){
     if(p.char==='photo' && PANO_KEYS.some(k=>p.pano[k]<PANOS[k].n)){
       let t = await decide(p, 'pano', {title:'攝影師能力：在夜市整理相簿，選一張風景'}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p);
@@ -349,13 +373,14 @@ async function doInn(p, sp){
       await revealPano(p, g, `${pn(p)} 整理相簿`);
     }
     if(p.char==='courier') await doMeet(p, sp);
+    if(p.char==='cyclist'){ p.coins+=2; floatText(p,'+2 元','#2f8fa0'); note(p, `${pn(p)} 一路騎來省下車資，<b>+2 元</b> 🚴`); }
   }
   let top=null;
   if(p.char==='student') top=draw('meal',1)[0]||null;
-  const choice = await decide(p, 'meal', {display:state.meal.cards, top, sp:sp.i}, ()=>aiMeal(p, state.meal.cards, top));
+  const choice = await decide(p, 'meal', {display:stalls, top, sp:sp.i}, ()=>aiMeal(p, stalls, top));
   let eaten=null, paid=0;
   if(choice && choice.free && top && !hasEaten(p,top)){ eaten=top; top=null; }
-  else if(choice && choice.idx!=null){ eaten=state.meal.cards.splice(choice.idx,1)[0]; paid=mealPrice(p,eaten); p.coins-=paid; }
+  else if(choice && choice.idx!=null && stalls[choice.idx]){ eaten=stalls.splice(choice.idx,1)[0]; paid=mealPrice(p,eaten); p.coins-=paid; }
   if(top) state.disc.meal.push(top);
   if(eaten){
     p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); state.disc.meal.push(eaten);
@@ -417,7 +442,7 @@ function aiSpaceValue(p,i){
     case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); break;
     default: { const PN=PANOS[t], k=p.pano[t]; v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
   }
-  if(t==='farm' && progOf(nextInnIdx(p.pos))-progOf(i)<5 && p.coins<3) v+=1.5;
+  if(t==='farm' && progOf(nextInnIdx(p.pos,p))-progOf(i)<5 && p.coins<3) v+=1.5;
   return v;
 }
 function aiBranchBonus(p,i){
@@ -667,7 +692,7 @@ function updateBanner(){
   if(!p){ b.innerHTML='<span class="msg">…</span>'; return; }
   const who=`<span class="who">${pawnFigure(p.color,initial(p),30)}</span>`;
   if(ui.mode==='move'){
-    if(ui.sel==null) b.innerHTML=`${who}<span class="msg">輪到 ${pn(p)}：點選發亮的地點<small>不能越過下一站「${esc(BOARD[nextInnIdx(p.pos)].full)}」</small></span>`;
+    if(ui.sel==null) b.innerHTML=`${who}<span class="msg">輪到 ${pn(p)}：點選發亮的地點<small>不能越過下一站「${nextInns(p.pos,p).map(i=>esc(BOARD[i].full)).join('」或「')}」${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small></span>`;
     else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">前往 <b>${esc(sp.full)}</b>・${progOf(ui.sel)-progOf(p.pos)} 格<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
   } else { const waitRemote = !p.ai && !isMine(p) && isOnline(); b.innerHTML=`${who}<span class="msg">${pn(p)} ${p.ai?'正在旅行中…':waitRemote?'正在自己的手機上決定…':'行動中…'}<small>${esc(BOARD[p.pos].full)}</small></span>`; }
 }
@@ -681,6 +706,7 @@ function toast(html,color){
 
 /* =================== setup =================== */
 let setupCfg=null;
+let setupRoute = store.get('taiwandow-route') || 'random';
 const defaultCfg = () => [{name:'你',ai:false,char:'random'},{name:'',ai:true,char:'random'},{name:'',ai:true,char:'random'}];
 function showSetup(){
   RUN++; closeModal();
@@ -693,6 +719,7 @@ function showSetup(){
 function renderSetup(){
   $('#countSeg').innerHTML=[2,3,4,5].map(n=>`<button class="${setupCfg.length===n?'on':''}" data-n="${n}">${n}</button>`).join('');
   $('#countSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const n=+b.dataset.n; while(setupCfg.length<n) setupCfg.push({name:'',ai:true,char:'random'}); setupCfg.length=n; renderSetup(); });
+  renderRouteSeg($('#routeSeg'), v=>{ setupRoute=v; store.set('taiwandow-route',v); });
   $('#slots').innerHTML=setupCfg.map((c,i)=>{ const ch=c.char==='random'?null:CHAR[c.char];
     return `<div class="slot">${pawnFigure(COLORS[i],'',34)}
       <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':'旅人'+(i+1)}" value="${esc(c.name)}">
@@ -702,6 +729,12 @@ function renderSetup(){
   $('#slots').querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{ setupCfg[+b.dataset.i].ai=b.dataset.ai==='1'; renderSetup(); });
   $('#slots').querySelectorAll('.charbtn').forEach(b=>b.onclick=()=>pickChar(+b.dataset.i));
   $('#setupErr').textContent='';
+}
+function renderRouteSeg(el, onPick){
+  if(!el) return;
+  const cur = setupRoute;
+  el.innerHTML = [['random','🎲 隨機'],['W','西部'],['E','東部']].map(([v,l])=>`<button class="${cur===v?'on':''}" data-v="${v}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ onPick(b.dataset.v); el.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); });
 }
 function pickChar(i){
   const taken=setupCfg.map((c,k)=>k!==i?c.char:null).filter(c=>c&&c!=='random');
@@ -719,7 +752,7 @@ function startFromSetup(){
   store.set(CFG_KEY, cfg.map(c=>({name:c.rawName, ai:c.ai, charPref:c.charPref})));
   startGame(cfg);
 }
-function startGame(cfg, owners){
+function startGame(cfg, owners, routePref){
   if(cfg.some(c=>!c.char||!CHAR[c.char])){
     const picks=cfg.map(c=>c.charPref).filter(c=>c&&c!=='random');
     const pool=shuffle(CHARS.map(c=>c.id).filter(id=>!picks.includes(id)));
@@ -727,10 +760,10 @@ function startGame(cfg, owners){
   }
   closeModal(); $('#setup').classList.remove('open');
   ui={mode:null,legal:[],sel:null,resolve:null};
-  newGame(cfg);
+  newGame(cfg, routePref || setupRoute);
   state.owners = owners || null;
   if(isHost()) state.net={room:NET.room, broker:NET.broker, lobby:NET.lobby};
-  renderMapForeground(state.players.length);
+  renderMapForeground(state.players.length, state.closed);
   buildPawns();
   setFollow(true);
   camCenter(...NODE[0], sDefault(), 900);
@@ -738,7 +771,7 @@ function startGame(cfg, owners){
 }
 async function introThenLoop(){
   const my=RUN; NET.shownResults=false;
-  await reveal({ai:false,color:'#b9493f'}, state.players.map(p=>({t:'char', id:p.char, color:p.color, player:p.name===CHAR[p.char].name?'電腦':p.name})), '旅人們在基隆廟口集合，準備出發！', '落後最多的旅人先走', null, 4200);
+  await reveal({ai:false,color:'#b9493f'}, state.players.map(p=>({t:'char', id:p.char, color:p.color, player:p.name===CHAR[p.char].name?'電腦':p.name})), '旅人們在基隆廟口集合，準備出發！', `本局開放：${openRouteText(state.open)}`, null, 4200);
   if(my===RUN) gameLoop();
 }
 async function resumeGame(){
@@ -753,7 +786,7 @@ async function resumeGame(){
   }
   state=s; $('#setup').classList.remove('open');
   ui={mode:null,legal:[],sel:null,resolve:null};
-  renderMapForeground(state.players.length); buildPawns();
+  renderMapForeground(state.players.length, state.closed); buildPawns();
   addLog(null,'繼續上次的旅程。');
   setFollow(true);
   if(isHost()){ publishLobby(); broadcastNow(); }
@@ -762,9 +795,9 @@ async function resumeGame(){
 function showRules(){
   const I=(t)=>`<span class="ri" style="color:${TYPES[t].color}"><svg viewBox="-10 -10 20 20" width="20" height="20"><circle r="9" fill="#fffdf7" stroke="currentColor" stroke-width="1.6"/><g transform="scale(.78)">${ICON[t]}</g></svg></span>`;
   const sh=openModal(`<div class="rules"><h2>台灣道・遊戲規則</h2>
-  <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，沿縱貫線南下，途經新竹、台中、台南三座夜市，最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
+  <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，走西部（新竹、台中、台南夜市）或東部（羅東、花蓮、台東夜市），最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
   <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
-  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>岔路</b>：路線在三個地方分岔——新竹到台中的「山線／海線」、台中到台南的「山線・阿里山／平原線」、旗津到恆春的「山路／海路」。選了一條就不能換，兩條路會在下一段會合。山線風景多山、海線多海，看你在收集什麼。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
+  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
   <h3>地點</h3><ul>
   <li>${I('shop')}<b>老街</b>：翻開 3 張伴手禮卡（零嘴／茶葉／工藝／生活），想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
   <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>
