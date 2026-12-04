@@ -6,7 +6,7 @@ const TYPES = {
   shop:  {ch:'街', name:'老街',     color:'#d9774b', desc:'翻開 3 件伴手禮，想買幾件就買幾件。'},
   farm:  {ch:'工', name:'打工換宿', color:'#a39a52', desc:'幫忙採收、顧店，獲得 3 元。'},
   spring:{ch:'泉', name:'溫泉',     color:'#d9889a', desc:'泡個湯，抽一張溫泉卡，得 2 或 3 分。'},
-  temple:{ch:'廟', name:'廟宇',     color:'#b9493f', desc:'添 0～3 元香油錢，每元 1 分；終局依捐獻排名加分。'},
+  temple:{ch:'廟', name:'廟宇',     color:'#b9493f', desc:'添香油錢（每元 1 分）再擲筊：每捐 1 元多擲一次，擲出聖筊就能求一支祝福籤。'},
   meet:  {ch:'遇', name:'偶遇',     color:'#8d7bb8', desc:'路上遇到有趣的人，抽一張偶遇卡。'},
   mt:    {ch:'山', name:'山景',     color:'#5f9472', desc:'收集「玉山群峰」（共 4 張），第 n 張得 n 分。'},
   sea:   {ch:'海', name:'海景',     color:'#4f88b5', desc:'收集「藍色海岸」（共 5 張），第 n 張得 n 分。'},
@@ -95,6 +95,8 @@ const CHARS = [
   {id:'busker',  name:'阿吉',   title:'街頭藝人',   coins:5, emo:'🎸', ability:'每次偶遇，額外獲得 1 元與 1 分。'},
   {id:'tycoon',  name:'陳董',   title:'台商',       coins:6, emo:'💼', ability:'在老街時，可用 1 元買下其中一件伴手禮。'},
   {id:'student', name:'莉莉',   title:'交換學生',   coins:2, emo:'🎒', ability:'每到夜市，可免費吃下牌堆頂的那道小吃（若沒吃過）。'},
+  {id:'cat',     name:'阿奇',   title:'旅行貓',     coins:4, emo:'🐱', ability:'貓咪哪裡都鑽得進去：每段路（兩座夜市之間）可以停在已經有人的地點一次。'},
+  {id:'punk',    name:'阿至',   title:'8+9',        coins:6, emo:'🤙', ability:'陣頭少年：到廟宇多擲一次筊，求籤時抽兩支選一支。'},
 ];
 const CHAR = Object.fromEntries(CHARS.map(c=>[c.id,c]));
 const COLORS = ['#d65a4e','#3d86b8','#5a9e68','#dea23a','#8a67b5'];
@@ -114,6 +116,10 @@ const SOUVENIRS = [
   ['craft','竹編籃',1],['craft','藍染方巾',2],['craft','琉璃珠',2],['craft','檜木筷',1],
   ['daily','茄芷袋',1],['daily','藍白拖',1],['daily','平溪天燈',1],['daily','大同電鍋',3],
   ['daily','客家花布',2],['daily','台灣啤酒',1],['daily','金門菜刀',3],['daily','風景明信片',1],
+  ['snack','芋頭酥',2],['snack','花生糖',1],['snack','黑糖糕',2],
+  ['tea','梨山茶',3],['tea','蜜香紅茶',2],['tea','冬瓜茶磚',1],
+  ['craft','交趾陶',3],['craft','竹蜻蜓',1],['craft','鹿港香包',2],
+  ['daily','平安符',1],['daily','麻將',3],['daily','鐵路便當盒',2],
 ];
 const MEALS = [
   ['滷肉飯','🍚',1],['肉圓','🥟',1],['碗粿','🍮',1],['刈包','🥙',1],['地瓜球','🟠',1],
@@ -133,15 +139,43 @@ const ENC = {
   keeper:     {name:'廟公',     icon:'🧓', text:'順手幫你點了一盞光明燈。', eff:'公庫替你捐 1 元香油錢（+1 分）'},
   dance:      {name:'部落歌舞', icon:'🪘', text:'被熱情地拉進豐年祭的圍舞。', eff:'獲得 3 分'},
   taxi:       {name:'運將大哥', icon:'🚕', text:'一路跟你推薦私房小吃。', eff:'獲得 1 元、2 分'},
+  fortune:    {name:'算命仙',   icon:'🔮', text:'「少年仔，你最近有貴人喔！」', eff:'抽一張祝福籤'},
+  santaizi:   {name:'電音三太子', icon:'🕺', text:'跟著電音一起搖擺到天亮。', eff:'獲得 2 分、1 元'},
+  backpacker: {name:'外國背包客', icon:'🎒', text:'互相交換私房景點。', eff:'獲得任選一種的下一張風景'},
+  auntie:     {name:'夜市阿姨', icon:'🍢', text:'「來，這個給你試吃！」', eff:'翻一張小吃，沒吃過就免費吃（+6 分）'},
+  teafarmer:  {name:'採茶阿姨', icon:'🍃', text:'送你一包剛焙好的新茶。', eff:'獲得一件茶葉伴手禮'},
+  mazu:       {name:'遶境香客', icon:'🚩', text:'拉著你一起鑽轎腳求平安。', eff:'香油錢 +1（+1 分），並抽一張祝福籤'},
 };
-const ENC_DECK = ['guide_mt','guide_sea','guide_sea','guide_field','grandma','grandma','boss','boss','keeper','keeper','dance','dance','taxi','taxi'];
+const ENC_DECK = ['guide_mt','guide_sea','guide_sea','guide_field','grandma','grandma','boss','boss','keeper','keeper','dance','dance','taxi','taxi',
+  'fortune','fortune','santaizi','santaizi','backpacker','auntie','teafarmer','mazu'];
 const ACHS = [
   {id:'gourmet',  name:'美食家',   icon:'🍜', desc:'小吃總價最高', key:p=>p.mealSpent},
   {id:'collector',name:'伴手禮王', icon:'🎁', desc:'伴手禮最多',   key:p=>p.souvN},
   {id:'chatter',  name:'話題王',   icon:'💬', desc:'偶遇次數最多', key:p=>p.meets},
   {id:'bather',   name:'溫泉控',   icon:'♨️', desc:'泡湯次數最多', key:p=>p.springs},
 ];
-const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名'};
+const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名',bless:'祝福'};
+
+/* 祝福籤：旅程結束時達成條件即可加分 */
+const VISIT_KINDS = ['shop','farm','spring','temple','meet','pano'];
+const BLESSINGS = [
+  {id:'mazu',      god:'媽祖',     title:'海上平安', pts:5, desc:'海景收集 3 張以上',           sym:'wave',   prog:p=>[p.pano.sea,3]},
+  {id:'shan',      god:'山神',     title:'登高望遠', pts:5, desc:'山景收集 3 張以上',           sym:'mt',     prog:p=>[p.pano.mt,3]},
+  {id:'tudi',      god:'土地公',   title:'五穀豐收', pts:4, desc:'田景收集 2 張以上',           sym:'rice',   prog:p=>[p.pano.field,2]},
+  {id:'cai',       god:'財神爺',   title:'招財進寶', pts:5, desc:'旅程結束時身上還有 5 元以上',  sym:'ingot',  prog:p=>[p.coins,5]},
+  {id:'yuelao',    god:'月老',     title:'廣結善緣', pts:5, desc:'偶遇 4 次以上',               sym:'heart',  prog:p=>[p.meets,4]},
+  {id:'zao',       god:'灶君',     title:'吃飽吃好', pts:4, desc:'吃到 4 道以上小吃',           sym:'bowl',   prog:p=>[p.meals.length,4]},
+  {id:'wenchang',  god:'文昌帝君', title:'博學多聞', pts:6, desc:'有一組 4 種類別齊全的伴手禮',  sym:'brush',  prog:p=>[Math.max(0,...p.sets.map(s=>s.length)),4]},
+  {id:'guanyin',   god:'觀世音',   title:'慈悲為懷', pts:5, desc:'香油錢累計 6 元以上',         sym:'lotus',  prog:p=>[p.temple,6]},
+  {id:'zhusheng',  god:'註生娘娘', title:'滿載而歸', pts:5, desc:'伴手禮 7 件以上',             sym:'peach',  prog:p=>[p.souvN,7]},
+  {id:'baosheng',  god:'保生大帝', title:'身體健康', pts:5, desc:'泡溫泉 3 次以上',             sym:'gourd',  prog:p=>[p.springs,3]},
+  {id:'guangong',  god:'關聖帝君', title:'功德圓滿', pts:5, desc:'收齊任一幅風景畫',           sym:'blade',  prog:p=>[PANO_KEYS.some(t=>p.pano[t]>=PANOS[t].n)?1:0,1]},
+  {id:'fude',      god:'福德正神', title:'勤勞致富', pts:4, desc:'打工換宿 3 次以上',           sym:'coin',   prog:p=>[p.farms,3]},
+  {id:'chenghuang',god:'城隍爺',   title:'四方巡禮', pts:5, desc:'參拜 3 間以上廟宇',           sym:'abacus', prog:p=>[p.temples,3]},
+  {id:'taizi',     god:'三太子',   title:'樣樣都玩', pts:6, desc:'老街、打工、溫泉、廟宇、偶遇、風景都停過', sym:'wheel', prog:p=>[VISIT_KINDS.filter(k=>p.visited.includes(k)).length,6]},
+];
+const BLESS = Object.fromEntries(BLESSINGS.map(b=>[b.id,b]));
+const blessDone = (p,b) => { const [a,n]=b.prog(p); return a>=n; };
 
 /* ---------- geography ---------- */
 const TW_COAST = [[121.41,25.18],[121.47,25.25],[121.536,25.300],[121.58,25.29],[121.64,25.235],[121.69,25.21],[121.74,25.155],[121.77,25.16],[121.80,25.145],[121.86,25.13],[121.92,25.12],[121.97,25.06],[122.00,25.01],[121.94,25.02],[121.89,24.94],[121.84,24.86],[121.82,24.76],[121.83,24.70],[121.87,24.60],[121.85,24.53],[121.80,24.45],[121.76,24.32],[121.69,24.22],[121.63,24.14],[121.62,23.98],[121.56,23.85],[121.52,23.60],[121.51,23.48],[121.45,23.32],[121.38,23.10],[121.30,22.97],[121.16,22.76],[121.01,22.61],[120.90,22.34],[120.88,22.20],[120.88,22.05],[120.86,22.00],[120.857,21.902],[120.80,21.935],[120.76,21.96],[120.73,21.92],[120.70,22.00],[120.70,22.07],[120.68,22.19],[120.65,22.26],[120.59,22.37],[120.50,22.43],[120.45,22.46],[120.39,22.50],[120.33,22.55],[120.27,22.60],[120.27,22.69],[120.20,22.80],[120.15,22.99],[120.10,23.05],[120.035,23.10],[120.07,23.18],[120.11,23.27],[120.15,23.38],[120.15,23.46],[120.15,23.58],[120.23,23.78],[120.25,23.86],[120.31,23.93],[120.42,24.07],[120.44,24.13],[120.50,24.27],[120.56,24.37],[120.63,24.44],[120.67,24.49],[120.77,24.62],[120.85,24.70],[120.92,24.85],[120.98,24.92],[121.08,25.04],[121.17,25.10],[121.25,25.12],[121.33,25.14]];
