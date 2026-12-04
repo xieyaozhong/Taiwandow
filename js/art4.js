@@ -105,3 +105,11 @@ mealCardHTML = function(c, o={}){
     <div class="tc-band"><span>小吃 +6</span><span class="coin">${o.price!=null?o.price:c.cost}</span></div>
     <div class="tc-art">${mealArtSVG(c)}${fromTag(c.name)}</div><div class="tc-name${nameCls(c.name)}">${c.name}</div>${o.extra||''}</div>`;
 };
+
+/* ---------- 逃逸移工・阿迪 ---------- */
+PEOPLE.migrant = {color:'#5a7a5a', art:person({skin:SK.t, shirt:'#4a5866', hc:'#2b2420', style:'short', mouth:'smile', browc:'#2b2420',
+  bg:`<g fill="#f2c14e" opacity=".55"><circle cx="9" cy="14" r="1.2"/><circle cx="14" cy="9" r=".8"/><circle cx="70" cy="12" r="1"/></g><path d="M4 40h8v20M8 44v2M66 38h10v22M70 42v2M70 48v2" stroke="#c9c1b0" stroke-width="1.2" fill="none" opacity=".7"/>`,
+  back:`<path d="M19 33q-4 13 1 27h9l-1 -26z" fill="#7a6a4a"/><path d="M61 33q4 13 -1 27h-9l1 -26z" fill="#7a6a4a"/><path d="M20 38q3 -2 6 0" stroke="#5e5038" stroke-width="1" fill="none"/>`,
+  collar:`<path d="M22 61Q23.4 47 31 42.6L40 47L49 42.6Q56.6 47 58 61Z" fill="#4a5866"/><path d="M23.6 52.4h32.8" stroke="#e2d24a" stroke-width="2.4"/><path d="M23.2 56.8h33.6" stroke="#c9ced2" stroke-width="1.2"/><path d="M31 42.6L40 47L49 42.6" stroke="#36424e" stroke-width="1.4" fill="none"/><path d="M29 43.6l1.6 17.4M51 43.6l-1.6 17.4" stroke="#8a6a3a" stroke-width="2.8"/><rect x="28.4" y="49" width="3.6" height="2.4" rx=".6" fill="#5e5038"/>`,
+  front:`<path d="M26 19.6Q26.4 7.2 40 6.8Q53.6 7.2 54 19.6Q40 16.4 26 19.6Z" fill="#4f6b45"/><path d="M33 8.6q-2 4 -2.4 9.6M47 8.6q2 4 2.4 9.6" stroke="#3f5838" stroke-width=".8" fill="none"/><circle cx="40" cy="7.2" r="1.3" fill="#3f5838"/><path d="M40 17.4Q52 15.6 61 19.4Q57 22.6 50.6 21.4Q45 19.8 40 19.8Z" fill="#3f5838"/><rect x="35" y="11" width="10" height="4.6" rx="1" fill="#e9e2cf"/><path d="M37 13.4h6" stroke="#4f6b45" stroke-width=".9"/>
+  <g transform="translate(58,41) rotate(-10)"><rect x="-5" y="-9" width="10" height="16" rx="1.8" fill="#2b2b33"/><rect x="-4" y="-7.6" width="8" height="12.4" rx=".9" fill="#bfe1e8"/><path d="M0 1.6l-2.6 -2.6a1.5 1.5 0 0 1 2.6 -2a1.5 1.5 0 0 1 2.6 2z" fill="#e86f7e"/><circle cx="-2" cy="-5.4" r=".6" fill="#7aa35a"/></g>${hand(56,47,SK.t)}`})};

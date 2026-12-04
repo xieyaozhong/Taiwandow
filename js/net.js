@@ -169,6 +169,7 @@ const VALIDATE = {
   pano:(p,pl,v)=>PANO_KEYS.includes(v) && p.pano[v]<PANOS[v].n,
   meal:(p,pl,v)=>v===null || (v&&v.free===true&&pl.top&&!hasEaten(p,pl.top)) || (v&&Number.isInteger(v.idx)&&v.idx>=0&&v.idx<pl.display.length&&!hasEaten(p,pl.display[v.idx])&&mealPrice(p,pl.display[v.idx])<=p.coins),
   bless:(p,pl,v)=>Number.isInteger(v) && v>=0 && v<pl.cards.length,
+  dash:(p,pl,v)=>v===true || v===false,
 };
 function remoteAsk(p, kind, pl, aiFn){
   return new Promise(resolve=>{

@@ -98,7 +98,7 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1,
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0,
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0}};
     }),
   };
@@ -170,6 +170,7 @@ function localAsk(p, kind, pl){
     case 'pano':   return askPano(p, pl.title);
     case 'meal':   return askMeal(p, pl.display, pl.top, BOARD[pl.sp]);
     case 'bless':  return askBless(p, pl.cards);
+    case 'dash':   return askDash(p, BOARD[pl.sp], pl.next);
   }
   return Promise.resolve(null);
 }
@@ -189,20 +190,68 @@ async function gameLoop(){
     state.current=p.id;
     store.set(SAVE_KEY,state);
     updateAll();
-    let dest;
-    if(p.ai){
-      if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
-      await sleep(760); if(my!==RUN) return;
-      dest=aiChooseMove(p);
-    } else {
-      dest=await decide(p, 'move', {legal:legalMoves(p)}, ()=>aiChooseMove(p)); if(my!==RUN) return;
-      if(!legalMoves(p).includes(dest)) dest=aiChooseMove(p);
-    }
+    let dest=await chooseDest(p,my); if(my!==RUN) return;
     await moveTo(p,dest,my);
     if(my!==RUN) return;
+    // 逃逸移工：每段路可以連續行動一次
+    if(canDash(p)){
+      updateAll();
+      const go = await decide(p, 'dash', {sp:p.pos, next:nextPlayer().id}, ()=>aiDash(p)); if(my!==RUN) return;
+      if(go===true && canDash(p)){
+        p.dash=0; floatText(p,'⚡ 再走一次','#5a7a5a');
+        note(p, `${pn(p)} 不等別人，<b>連續行動</b>！⚡`);
+        updateAll(); await sleep(300); if(my!==RUN) return;
+        dest=await chooseDest(p,my); if(my!==RUN) return;
+        await moveTo(p,dest,my); if(my!==RUN) return;
+      }
+    }
     updateAll();
     await sleep(240);
   }
+}
+async function chooseDest(p, my){
+  if(p.ai){
+    if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
+    await sleep(760);
+    return aiChooseMove(p);
+  }
+  let dest=await decide(p, 'move', {legal:legalMoves(p)}, ()=>aiChooseMove(p));
+  if(my===RUN && !legalMoves(p).includes(dest)) dest=aiChooseMove(p);
+  return dest;
+}
+// 連續行動：只有在不是本來就輪到自己、而且還有路可走的時候才有意義
+function canDash(p){
+  if(!p || p.char!=='migrant' || !(p.dash>0) || state.over || BOARD[p.pos].type==='inn') return false;
+  const nx=nextPlayer();
+  return nx && nx.id!==p.id && legalMoves(p).length>0;
+}
+function aiDash(p){
+  const L=legalMoves(p); if(!L.length) return false;
+  const best=Math.max(...L.map(i=>aiSpaceValue(p,i)-.6*(progOf(i)-progOf(p.pos)-1)));
+  const left=progOf(nextInnIdx(p.pos,p))-progOf(p.pos);
+  return best>=3.2 || (left<=4 && best>=1.5);
+}
+// 逃逸移工：老街、偶遇有 1/3 機會因為身分被拒絕
+const REFUSE_TEXT = {
+  shop:['老闆要看證件，只好默默離開','門口剛好有警察在巡邏，不敢進去','店員一直盯著看，還是算了'],
+  meet:['對方問東問西起了疑心，只好先走','怕被認出來，低著頭走過去','對方說要幫忙「報警找人」，趕緊溜走'],
+};
+function refusedFor(p, sp, kind){
+  if(p.char!=='migrant' || Math.random()>=1/3) return false;
+  const t=REFUSE_TEXT[kind][Math.floor(Math.random()*REFUSE_TEXT[kind].length)];
+  p.refused=(p.refused||0)+1;
+  floatText(p,'被拒絕','#8a7f72');
+  note(p, `${pn(p)} 在${esc(sp.full)}：${t}（沒有身分，被拒絕）`);
+  return true;
+}
+function askDash(p, sp, nextId){
+  return new Promise(res=>{
+    const nx = state.players.find(q=>q.id===nextId);
+    const sh=openModal(`<h2>連續行動？</h2><p class="sub">你停在<b>${esc(sp.full)}</b>。現在本來輪到 <b style="color:${nx?nx.color:'inherit'}">${nx?esc(nx.name):'下一位'}</b>，要不要不等別人、馬上再走一次？<br>每段路（到下一座夜市前）只能用一次。</p>
+      <div class="foot"><button class="btn ghost" id="dNo">先不用</button><button class="btn red" id="dGo">⚡ 馬上再走</button></div>`);
+    sh.querySelector('#dGo').onclick=()=>{closeModal();res(true);};
+    sh.querySelector('#dNo').onclick=()=>{closeModal();res(false);};
+  });
 }
 function humanChooseMove(p, legal){
   return new Promise(res=>{
@@ -223,7 +272,7 @@ function setPawnAt(p, x, y, ms, ease='linear'){
 async function moveTo(p, dest, my){
   const from=p.pos, steps=progOf(dest)-progOf(from), route=pathTo(from,dest,blockedFor(p));
   if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; gtoast(`${pn(p)} 鑽進了有人的地點 🐾`, p.color); }
-  if(BOARD[dest].type==='inn') p.squeeze=1;
+  if(BOARD[dest].type==='inn'){ p.squeeze=1; p.dash=1; }
   const el=document.getElementById('pawn'+p.id);
   if(el){ el.classList.add('walking'); el.parentNode.appendChild(el); }
   fx({fx:'walk', pid:p.id, route});
@@ -272,6 +321,7 @@ async function revealPano(p, g, cap){
   await reveal(p, [{t:'pano', pt:g.t, i:g.idx}], cap, `+${g.pts} 分${g.award?`　首位收齊 +${g.award}`:''}`, {t:g.t, have:p.pano[g.t]});
 }
 async function doShop(p,sp){
+  if(refusedFor(p,sp,'shop')) return;
   const cards=drawLocal('souv', legOfSp(sp), 3);
   if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
   let pick = await decide(p, 'shop', {cards, sp:sp.i}, ()=>aiShop(p,cards));
@@ -316,6 +366,7 @@ async function drawBlessing(p, cap){
   await reveal(p, [{t:'bless', id:card.id, pid:p.id}], cap, `旅程結束時「${b.desc}」可得 +${b.pts} 分`);
 }
 async function doMeet(p, sp){
+  if(refusedFor(p,sp,'meet')) return;
   const cards=draw('meet', p.char==='chief'?2:1);
   if(!cards.length) return;
   let idx=0;
@@ -454,10 +505,10 @@ function aiSpaceValue(p,i){
   switch(t){
     case 'inn': v=.6; break;
     case 'farm': v = p.coins<2?5.5 : p.coins<5?3.6 : p.coins<8?2.3 : 1.1; break;
-    case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; break;
+    case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; if(ch==='migrant') v*=.67; break;
     case 'spring': v=2.6+(ch==='grandpa'?1.3:0); break;
     case 'temple': v = (p.coins>=6?2.6 : p.coins>=3?1.6 : p.coins>=1?.9 : .2) + 1.4; if(ch==='devotee'||ch==='punk') v+=1.3; break;
-    case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); break;
+    case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); if(ch==='migrant') v*=.67; break;
     default: { const PN=PANOS[t], k=p.pano[t]; v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
   }
   if(t==='farm' && progOf(nextInnIdx(p.pos,p))-progOf(i)<5 && p.coins<3) v+=1.5;
@@ -815,7 +866,7 @@ function showRules(){
   const sh=openModal(`<div class="rules"><h2>台灣道・遊戲規則</h2>
   <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，走西部（新竹、台中、台南夜市）或東部（羅東、花蓮、台東夜市），最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
   <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
-  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
+  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li><b>逃逸移工</b>每段路可以連續行動一次：停下來之後，不等別人、馬上再走一步。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
   <h3>地點</h3><ul>
   <li>${I('shop')}<b>老街</b>：翻開 3 張<b>這一段路的在地伴手禮</b>（例如台中的太陽餅、東泉辣椒醬，宜蘭的鴨賞，台東的釋迦；卡片右上角標著產地），分零嘴／茶葉／工藝／生活四類，想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
   <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>
