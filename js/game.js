@@ -90,7 +90,7 @@ const legOfSp = sp => legOf(sp.i) || '*';
 function newGame(cfg, routePref){
   const order = shuffle(cfg.map((_,i)=>i));
   state = {
-    v:2, tick:0, over:false, current:null,
+    v:2, gid:Math.random().toString(36).slice(2,8), tick:0, over:false, current:null,
     decks:makeDecks(), disc:{},
     meal:{lvl:-1,by:{}}, panoAward:{mt:null,sea:null,field:null}, log:[],
     ...rollRoutes(routePref),
@@ -515,11 +515,13 @@ function showResults(){
       ${p.ach.length?`<div class="chips2">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}</div>
       <div class="tot" style="color:${p.color}">${p.score}</div></div>`;
   });
-  html+= isClient() ? `<div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn red" id="rLeave">離開房間</button></div>`
-    : `<div class="foot"><button class="btn ghost" id="rClose">看看地圖</button>${isHost()?'':'<button class="btn ghost" id="rSetup">換人設定</button>'}<button class="btn red" id="rAgain">再玩一次</button></div>`;
+  html+= isClient() ? `<p class="sub" style="margin-top:10px">房主回到房間後，你就能重新選角色，再開一局。</p><div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rLeave">離開房間</button></div>`
+    : isHost() ? `<p class="sub" style="margin-top:10px">「回到房間」可以讓大家重新選角色、加減電腦人數；房間代碼不變，大家不用重新加入。</p><div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rAgain">同樣設定再玩</button><button class="btn red" id="rRoom">回到房間</button></div>`
+    : `<div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rSetup">換人設定</button><button class="btn red" id="rAgain">再玩一次</button></div>`;
   const sh=openModal(html,true);
   sh.querySelector('#rClose').onclick=closeModal;
   if(sh.querySelector('#rSetup')) sh.querySelector('#rSetup').onclick=()=>{closeModal();showSetup();};
+  if(sh.querySelector('#rRoom')) sh.querySelector('#rRoom').onclick=()=>{ closeModal(); hostBackToRoom(); };
   if(sh.querySelector('#rLeave')) sh.querySelector('#rLeave').onclick=()=>{closeModal(); leaveRoom(); showSetup();};
   if(sh.querySelector('#rAgain')) sh.querySelector('#rAgain').onclick=()=>{closeModal(); if(isHost()){ NET.started=false; hostStart(); return; } const cfg=store.get(CFG_KEY); if(cfg) startGame(cfg); else showSetup();};
 }
@@ -919,7 +921,7 @@ function showRules(){
 function applySpeed(){ $('#btnSpeed').innerHTML = SPEED<1?'🐇<span class="lbl"> 快速</span>':'🐢<span class="lbl"> 慢遊</span>'; }
 $('#btnSpeed').onclick=()=>{ SPEED=SPEED<1?1:.45; store.set(SPD_KEY,SPEED); applySpeed(); };
 $('#btnRules').onclick=showRules; $('#setupRules').onclick=showRules;
-$('#btnNew').onclick=()=>{ if(isOnline()){ if(!window.confirm(isHost()?'要結束這個連線房間嗎？其他玩家會被中斷。':'要離開這個連線房間嗎？')) return; leaveRoom(); state=null; showSetup(); return; } if(state&&!state.over&&!window.confirm('要放棄目前的旅程，重新開始嗎？')) return; showSetup(); };
+$('#btnNew').onclick=()=>{ if(isHost() && state && state.over){ hostBackToRoom(); return; } if(isOnline()){ if(!window.confirm(isHost()?'要結束這個連線房間嗎？其他玩家會被中斷。':'要離開這個連線房間嗎？')) return; leaveRoom(); state=null; showSetup(); return; } if(state&&!state.over&&!window.confirm('要放棄目前的旅程，重新開始嗎？')) return; showSetup(); };
 $('#startBtn').onclick=startFromSetup; $('#resumeBtn').onclick=resumeGame;
 $('#zMe').onclick=()=>{ setFollow(true); if(state){ const p=state.current!=null?P(state.current):state.players[0]; camCenter(...NODE[p.pos], Math.max(cam.s,sDefault()), 500); } };
 $('#modal').addEventListener('click', e=>{ if(e.target.id==='modal' && $('#sheet').dataset.dismiss==='1') closeModal(); });

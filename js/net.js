@@ -135,10 +135,26 @@ async function hostCreate(name, char){
 }
 function publishLobby(){
   if(!isHost()) return;
-  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute}), true);
+  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute, round:NET.round||0}), true);
   renderLobby();
 }
 function lobbyAddAI(){ if(NET.lobby.length>=5) return; NET.lobby.push({cid:'ai-'+Math.random().toString(36).slice(2,6), name:'', char:'random', ai:true}); publishLobby(); }
+// 一局結束後回到房間：大家可以重新選角色、房主可以加減電腦
+function hostBackToRoom(){
+  if(!isHost() || !NET.mq) return;
+  RUN++;
+  NET.started=false; NET.waiter=null; NET.pending=null; NET.round=(NET.round||0)+1;
+  NET.mq.publish(T('state'), '', true);   // 清掉上一局的保留狀態
+  publishLobby();
+  showSetup();
+  toast('回到房間了：大家可以重新選角色');
+}
+function lobbySetChar(cid, c){
+  const ex=NET.lobby.find(p=>p.cid===cid); if(!ex) return;
+  ex.char=c;
+  if(cid===NET.id){ NET.char=c; store.set('taiwandow-online',{name:NET.name,char:c}); }
+  if(isHost()) publishLobby(); else { sendToHost({t:'pick', char:c}); renderLobby(); }
+}
 function lobbyRemove(cid){ NET.lobby=NET.lobby.filter(p=>p.cid!==cid || p.cid===NET.id); publishLobby(); }
 function hostStart(){
   if(NET.lobby.length<2){ toast('至少要 2 位旅人（可以加電腦）'); return; }
@@ -154,7 +170,7 @@ function hostStart(){
 function slimState(){ const {decks, disc, ...rest} = state; return {...rest, decks:{}, disc:{}, log: state.log.slice(0,40)}; }
 function scheduleBroadcast(){ if(!isHost()||!state) return; clearTimeout(NET.bcastT); NET.bcastT=setTimeout(broadcastNow, 70); }
 function broadcastNow(){
-  if(!isHost()||!state||!NET.mq) return;
+  if(!isHost()||!state||!NET.mq||!NET.started) return;
   clearTimeout(NET.bcastT);
   state.net = {room:NET.room, broker:NET.broker, lobby:NET.lobby};
   NET.mq.publish(T('state'), JSON.stringify({t:'state', seq:++NET.seq, state:slimState(), pending:NET.pending}), true);
@@ -248,7 +264,7 @@ function onNetMessage(topic, payload){
       const ex=NET.lobby.find(p=>p.cid===from);
       if(ex){ if(!NET.started){ ex.name=name; ex.char=char; } }
       else if(!NET.started && NET.lobby.length<5) NET.lobby.push({cid:from, name, char, ai:false});
-      publishLobby(); if(state) broadcastNow();
+      publishLobby(); if(state && NET.started) broadcastNow();
     } else if(m.t==='pick' && !NET.started){ const ex=NET.lobby.find(p=>p.cid===from); if(ex && (CHAR[m.char]||m.char==='random')){ ex.char=m.char; publishLobby(); } }
     else if(m.t==='leave' && !NET.started){ NET.lobby=NET.lobby.filter(p=>p.cid!==from); publishLobby(); }
     else if(m.t==='ans' && NET.waiter && m.nonce===NET.waiter.nonce){
@@ -260,12 +276,26 @@ function onNetMessage(topic, payload){
     return;
   }
   if(!isClient()) return;
-  if(kind==='lobby'){ if(m.t==='lobby'){ NET.lobby=Array.isArray(m.players)?m.players:[]; NET.started=!!m.started; NET.route=['W','E','random'].includes(m.route)?m.route:'random'; renderLobby(); } }
+  if(kind==='lobby'){ if(m.t==='lobby'){
+    const wasStarted=NET.started, prevRound=NET.round;
+    NET.lobby=Array.isArray(m.players)?m.players:[]; NET.started=!!m.started; NET.route=['W','E','random'].includes(m.route)?m.route:'random';
+    NET.round = Number.isInteger(m.round) ? m.round : 0;
+    // 房主回到房間：關掉結算、打開房間畫面；中途觀戰的人也可以加入下一局
+    if(!NET.started && (wasStarted || (prevRound!=null && prevRound!==NET.round))){
+      NET.myPrompt=null; NET.shownResults=false;
+      if(ui.resolve){ ui.mode=null; ui.legal=[]; ui.sel=null; ui.resolve=null; }
+      if(!NET.lobby.some(p=>p.cid===NET.id)) sendToHost({t:'hello', name:NET.name, char:NET.char||'random'});
+      showSetup();
+    }
+    renderLobby();
+  } }
   else if(kind==='state' && m.t==='state' && m.state){ if(typeof m.seq==='number' && m.seq<NET.lastSeq && m.seq>3) return; NET.lastSeq=m.seq; applyRemoteState(m.state, m.pending); }
   else if(kind==='fx' && m.t==='fx' && state) handleFx(m);
 }
 function applyRemoteState(s, pending){
-  const first = !state || !state.players || state.players.length!==s.players.length || mapBuiltFor!==mapKey(s.players.length, s.closed);
+  const isNew = !state || state.gid!==s.gid;
+  if(isNew){ NET.shownResults=false; NET.myPrompt=null; if(state && state.over) closeModal(); }
+  const first = isNew || !state.players || state.players.length!==s.players.length || mapBuiltFor!==mapKey(s.players.length, s.closed);
   const prevCur = state ? state.current : null;
   state = s;
   if(document.getElementById('setup').classList.contains('open')) { document.getElementById('setup').classList.remove('open'); closeModal(); }
@@ -359,8 +389,9 @@ function renderLobby(){
     const ch = CHAR[pl.char];
     const online = pl.ai || pl.cid===(NET.lobby[0]&&NET.lobby[0].cid) || !isHost() || (now-(NET.seen[pl.cid]||0) < 25000);
     return `<li style="--pc:${COLORS[i]}">${ch?avatarHTML(ch.id,COLORS[i],38):`<span class="ce">${pl.ai?'🤖':'🎲'}</span>`}
-      <div class="lname"><b>${esc(pl.ai?(ch?ch.name:'電腦'):(pl.name||'旅人'))}</b>${pl.cid===NET.id?' <small>（你）</small>':''}${i===0?' <small>房主</small>':''}<small>${pl.ai&&ch?'電腦 ':''}${ch?`${ch.title}・${ch.name}`:'隨機角色'}</small></div>
+      <div class="lname"><b>${esc(pl.ai?(ch?ch.name:'電腦'):(pl.name||'旅人'))}</b>${pl.cid===NET.id?' <small>（你）</small>':''}${i===0?' <small>房主</small>':''}<small class="lch">${pl.ai&&ch?'電腦・':''}${ch?`${ch.title}・${ch.name}`:'隨機角色'}</small></div>
       <span class="ldot ${online?'on':''}"></span>
+      ${!NET.started && (pl.cid===NET.id || (isHost() && pl.ai)) ? `<button class="btn ghost sm" data-pick="${esc(pl.cid)}">換角色</button>`:''}
       ${isHost() && !NET.started && i>0 ? `<button class="btn ghost sm" data-rm="${esc(pl.cid)}">移除</button>`:''}</li>`;
   }).join('');
   box.innerHTML = `<div class="roomcode"><span>房間代碼</span><b>${NET.room}</b><button class="btn ghost sm" id="btnShare">分享連結</button></div>
@@ -368,16 +399,15 @@ function renderLobby(){
     <ul class="lobbylist">${rows}</ul>
     ${isHost()&&!NET.started?'<div class="row lroute"><label>路線</label><div class="segc" id="lobbyRoute"></div></div>':`<p class="sub">路線：${({random:'開局隨機',W:'西部縱貫線',E:'東部花東線'})[isHost()?setupRoute:(NET.route||'random')]}</p>`}
     <div class="acts">${isHost()&&!NET.started?`<button class="btn ghost" id="btnAddAI" ${NET.lobby.length>=5?'disabled':''}>＋ 加電腦</button><button class="btn red" id="btnStart">開始遊戲</button>`:''}
-      ${!NET.started && isClient()?`<button class="btn ghost" id="btnMyChar">換角色</button>`:''}
       <button class="btn ghost" id="btnLeave">離開房間</button></div>`;
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>lobbyRemove(b.dataset.rm));
+  box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ const cid=b.dataset.pick; pickCharOnline(c=>lobbySetChar(cid,c), cid); });
   const q=id=>box.querySelector('#'+id);
   q('btnShare').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:'台灣道', text:`一起來玩台灣道！房間代碼 ${NET.room}`, url:link}); return; } }catch(_){}
     try{ await navigator.clipboard.writeText(link); toast('已複製邀請連結'); }catch(_){ toast(link); } };
   if(q('lobbyRoute')) renderRouteSeg(q('lobbyRoute'), v=>{ setupRoute=v; store.set('taiwandow-route',v); publishLobby(); });
   if(q('btnAddAI')) q('btnAddAI').onclick=lobbyAddAI;
   if(q('btnStart')) q('btnStart').onclick=hostStart;
-  if(q('btnMyChar')) q('btnMyChar').onclick=()=>pickCharOnline(c=>{ NET.char=c; store.set('taiwandow-online',{name:NET.name,char:c}); sendToHost({t:'pick', char:c}); });
   q('btnLeave').onclick=()=>{ if(!confirm('要離開這個房間嗎？')) return; leaveRoom(); renderLobby(); };
 }
 
