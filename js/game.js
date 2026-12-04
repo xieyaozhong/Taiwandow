@@ -308,7 +308,7 @@ function showResults(){
   let html=`<h2>旅程結束</h2><p class="sub">全員抵達墾丁大街。誰的台灣之旅最精彩？</p>`;
   r.forEach((p,i)=>{
     const win = p.score===r[0].score && p.ach.length===r[0].ach.length;
-    html+=`<div class="rank ${win?'win':''}"><div class="no">${win?'👑':i+1}</div>${pawnFigure(p.color,initial(p),40)}
+    html+=`<div class="rank ${win?'win':''}"><div class="no">${win?'👑':i+1}</div>${avatarHTML(p.char,p.color,46)}
       <div style="min-width:0;flex:1"><b>${esc(p.name)}</b> <small class="muted">${CHAR[p.char].title}・${CHAR[p.char].name}</small>
       <div class="chips2">${Object.entries(p.bd).filter(([k,v])=>v).map(([k,v])=>`<span>${BD_LABEL[k]} ${v}</span>`).join('')}</div>
       ${p.ach.length?`<div class="chips2">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}</div>
@@ -428,18 +428,17 @@ function askMeal(p,display,top,sp){
 }
 function openCollection(p){
   const C=CHAR[p.char];
-  const sh=openModal(`<div class="colhead">${pawnFigure(p.color,initial(p),48)}<div><h2>${esc(p.name)}的行囊</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p></div></div>
+  const sh=openModal(`<div class="colhead">${charCardHTML(p.char,{color:p.color,cls:"mini-char"})}<div><h2>${esc(p.name)}的行囊</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p><p class="sub" style="margin-top:6px">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}</p></div></div>
     <h3 class="sec">風景</h3><div class="panos">${PANO_KEYS.map(t=>`<div class="panorow"><span>${PANOS[t].full} ${p.pano[t]}/${PANOS[t].n}</span><div style="max-width:${PANOS[t].n*66}px">${panoStripSVG(t,p.pano[t])}</div></div>`).join('')}</div>
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
-    <p class="sub" style="margin-top:12px">✦ ${C.ability}</p>
     <div class="foot"><button class="btn red" id="cOk">關閉</button></div>`, true);
   sh.querySelector('#cOk').onclick=closeModal;
 }
 
 /* reveal overlay: shows obtained cards */
-function reveal(p, cardsHTML, caption, sub, strip){
+function reveal(p, cardsHTML, caption, sub, strip, ms){
   return new Promise(res=>{
     const el=$('#reveal');
     el.innerHTML=`<div class="rv-box" style="--pc:${p.color}"><div class="rv-cap">${caption}</div><div class="rv-cards">${cardsHTML}</div>${sub?`<div class="rv-sub">${sub}</div>`:''}${strip?`<div class="rv-strip">${strip}</div>`:''}<div class="rv-tip">點一下繼續</div></div>`;
@@ -447,7 +446,7 @@ function reveal(p, cardsHTML, caption, sub, strip){
     let done=false;
     const fin=()=>{ if(done) return; done=true; el.onclick=null; el.classList.remove('show'); setTimeout(res, 180*SPEED); };
     el.onclick=fin;
-    setTimeout(fin, (p.ai?1500:2600)*SPEED);
+    setTimeout(fin, (ms||(p.ai?1500:2600))*SPEED);
   });
 }
 function floatText(p, txt, color){
@@ -507,12 +506,12 @@ function updatePlayers(){
   $('#players').innerHTML = state.players.map(p=>{
     const C=CHAR[p.char], active=state.current===p.id&&!state.over;
     return `<div class="pcard ${active?'active':''}" style="--pc:${p.color}">
-      <div class="phead">${pawnFigure(p.color,initial(p),38)}
+      <div class="phead"><span class="avwrap">${avatarHTML(p.char,p.color,44)}<span class="avpawn">${pawnFigure(p.color,initial(p),20)}</span></span>
         <div class="pname">${esc(p.name)}${p.ai?' <span class="ai">電腦</span>':''}<small>${C.emo} ${C.title}・${C.name}</small></div>
         <div class="pscore">${p.score}<small>分</small></div></div>
-      <div class="pstats"><span class="coins">🪙 <b>${p.coins}</b></span><span title="溫泉"><i class="dot" style="--c:${TYPES.spring.color}"></i>${p.springs}</span><span title="香油錢"><i class="dot" style="--c:${TYPES.temple.color}"></i>${p.temple} 元</span><span title="偶遇"><i class="dot" style="--c:${TYPES.meet.color}"></i>${p.meets}</span><span title="小吃">${p.meals.map(m=>m.icon).join('')||'<span class="empty">尚未用餐</span>'}</span></div>
+      <div class="pstats"><span class="coins">🪙 <b>${p.coins}</b></span><span title="溫泉"><i class="dot" style="--c:${TYPES.spring.color}"></i>${p.springs}</span><span title="香油錢"><i class="dot" style="--c:${TYPES.temple.color}"></i>${p.temple} 元</span><span title="偶遇"><i class="dot" style="--c:${TYPES.meet.color}"></i>${p.meets}</span></div>
       <div class="ppano">${PANO_KEYS.map(t=>panoStripSVG(t,p.pano[t])).join('')}</div>
-      <div class="psouv">${setsMini(p.sets)}</div>
+      <div class="psouv">${setsMini(p.sets)}</div><div class="psouv meals">${p.meals.length?p.meals.map(m=>`<span class="mini" style="--c:#b9493f" title="${esc(m.name)}">${mealArtSVG(m)}</span>`).join(''):'<span class="empty">尚未用餐</span>'}</div>
       ${p.ach.length?`<div class="pach">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}
       <div class="pfoot"><span class="ability">✦ ${C.ability}</span><button class="link" data-id="${p.id}">行囊 ›</button></div></div>`;
   }).join('');
@@ -544,7 +543,7 @@ function toast(html,color){
 let setupCfg=null;
 const defaultCfg = () => [{name:'你',ai:false,char:'random'},{name:'',ai:true,char:'random'},{name:'',ai:true,char:'random'}];
 function showSetup(){
-  closeModal();
+  RUN++; closeModal();
   setupCfg=(store.get(CFG_KEY)||defaultCfg()).map(c=>({name:c.name||'', ai:!!c.ai, char:c.charPref||c.char||'random'}));
   renderSetup();
   $('#resumeBtn').hidden=!store.get(SAVE_KEY);
@@ -557,7 +556,7 @@ function renderSetup(){
     return `<div class="slot">${pawnFigure(COLORS[i],'',34)}
       <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':'旅人'+(i+1)}" value="${esc(c.name)}">
       <div class="segc"><button data-i="${i}" data-ai="0" class="${!c.ai?'on':''}">玩家</button><button data-i="${i}" data-ai="1" class="${c.ai?'on':''}">電腦</button></div>
-      <button class="charbtn" data-i="${i}"><span class="ce">${ch?ch.emo:'🎲'}</span><span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
+      <button class="charbtn" data-i="${i}">${ch?avatarHTML(ch.id,COLORS[i],40):'<span class="ce">🎲</span>'}<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
   $('#slots').querySelectorAll('input.nm').forEach(el=>el.oninput=()=>{ setupCfg[+el.dataset.i].name=el.value.trim(); });
   $('#slots').querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{ setupCfg[+b.dataset.i].ai=b.dataset.ai==='1'; renderSetup(); });
   $('#slots').querySelectorAll('.charbtn').forEach(b=>b.onclick=()=>pickChar(+b.dataset.i));
@@ -565,10 +564,10 @@ function renderSetup(){
 }
 function pickChar(i){
   const taken=setupCfg.map((c,k)=>k!==i?c.char:null).filter(c=>c&&c!=='random');
-  const sh=openModal(`<h2>選擇角色</h2><p class="sub">每位旅人的起始金錢與特殊能力都不同。</p>
-    <div class="chargrid"><button class="charcard" data-c="random"><span class="ce">🎲</span><b>隨機</b><small>交給命運</small></button>
-    ${CHARS.map(c=>`<button class="charcard" data-c="${c.id}" ${taken.includes(c.id)?'disabled':''}><span class="ce">${c.emo}</span><b>${c.title}・${c.name}</b><span class="cc">🪙 ${c.coins}</span><small>${c.ability}</small></button>`).join('')}</div>`, true);
-  sh.querySelectorAll('.charcard').forEach(b=>b.onclick=()=>{ setupCfg[i].char=b.dataset.c; closeModal(); renderSetup(); });
+  const sh=openModal(`<h2>選擇角色</h2><p class="sub">每位旅人的起始金錢（右上角）與特殊能力都不同。</p>
+    <div class="cardrow chars"><div class="tcard char pick rand" data-c="random" style="--c:#8a7f72"><div class="tc-band"><span>隨機</span></div><div class="tc-art randart">🎲</div><div class="tc-name">交給命運</div><div class="tc-text">開局隨機分配一位還沒被選走的角色。</div></div>
+    ${CHARS.map(c=>charCardHTML(c.id,{cls: taken.includes(c.id)?'dis':(setupCfg[i].char===c.id?'pick sel':'pick')})).join('')}</div>`, true);
+  sh.querySelectorAll('.tcard.pick').forEach(b=>b.onclick=()=>{ setupCfg[i].char=b.dataset.c; closeModal(); renderSetup(); });
 }
 function startFromSetup(){
   const picks=setupCfg.map(c=>c.char).filter(c=>c!=='random');
@@ -592,7 +591,12 @@ function startGame(cfg){
   buildPawns();
   setFollow(true);
   camCenter(...NODE[0], sDefault(), 900);
-  gameLoop();
+  introThenLoop();
+}
+async function introThenLoop(){
+  const my=RUN;
+  await reveal({ai:false,color:'#b9493f'}, state.players.map(p=>charCardHTML(p.char,{color:p.color,player:p.name===CHAR[p.char].name?'電腦':esc(p.name)})).join(''), '旅人們在基隆廟口集合，準備出發！', '落後最多的旅人先走', null, 4200);
+  if(my===RUN) gameLoop();
 }
 function resumeGame(){
   const s=store.get(SAVE_KEY); if(!s) return;

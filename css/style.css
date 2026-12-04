@@ -278,3 +278,30 @@ header.top{position:sticky;top:0;z-index:30;height:calc(var(--hdr) + env(safe-ar
 .setup .acts .btn.red{flex:1;min-width:140px;padding:13px 18px;font-size:16px;letter-spacing:.2em}
 .credit{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6}
 .err{color:var(--red);font-size:13px;font-weight:700;margin-top:8px;min-height:1em}
+
+/* ---------- portraits & character cards ---------- */
+.avatar{display:inline-block;border-radius:50%;overflow:hidden;flex:none;background:#fffdf8;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ring),0 4px 10px -6px rgba(60,40,20,.5)}
+.avatar svg{display:block;width:100%;height:100%}
+.avwrap{position:relative;flex:none;display:inline-block;margin-right:4px}
+.avpawn{position:absolute;right:-9px;bottom:-6px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.tcard.char{width:150px}
+.tcard.char .tc-name small.tc-player{display:block;font-family:var(--sans);font-size:11px;font-weight:800;letter-spacing:.04em;margin-bottom:1px}
+.tcard.char .tc-text{color:#6f6558}
+.tcard .randart{aspect-ratio:4/3;display:grid;place-items:center;font-size:46px;background:radial-gradient(circle at 50% 50%,#f1e9da 0 38%,#fbf6ec 39%)}
+.cardrow.chars{gap:10px}
+.cardrow.chars .tcard.char{width:146px}
+.tcard.char.mini-char{width:124px;flex:none}
+.tcard.char.mini-char .tc-text{font-size:10.5px}
+.colhead{align-items:flex-start}
+.charbtn .avatar{width:40px;height:40px}
+.psouv.meals{margin-top:5px}
+.rv-box{max-height:92vh;max-height:92dvh;overflow:auto}
+.rv-cards .tcard.char{width:140px}
+@media (max-width:520px){
+  .rv-cards{gap:8px}
+  .rv-cards .tcard.char{width:104px}
+  .rv-cards .tcard.char .tc-text{font-size:10px;padding:0 5px 7px}
+  .rv-cards .tcard.char .tc-name{font-size:13px}
+  .cardrow.chars .tcard.char{width:46%}
+  .tcard.char.mini-char{width:104px}
+}
