@@ -1,0 +1,643 @@
+'use strict';
+/* 台灣道 — rules engine, AI, interface */
+
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random()*n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let SPEED = 1;
+const sleep = ms => new Promise(r=>setTimeout(r, ms*SPEED));
+const store = {
+  get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}},
+};
+const SAVE_KEY='taiwandow-save-v2', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+
+let state = null;
+let ui = {mode:null, legal:[], sel:null, resolve:null};
+let RUN = 0;
+
+const P = id => state.players[id];
+const pn = p => `<b class="pn" style="color:${p.color}">${esc(p.name)}</b>`;
+const initial = p => CHAR[p.char].name[0];
+function nextInnIdx(pos){ return INNS.find(i=>i>pos) ?? LAST; }
+function capacity(i){ return BOARD[i].type==='inn' ? 99 : (DOUBLE_TYPES.has(BOARD[i].type) && state.players.length>=4 ? 2 : 1); }
+function occupants(i){ return state.players.filter(p=>p.pos===i).sort((a,b)=>a.tick-b.tick); }
+
+/* =================== setup / decks =================== */
+function makeDecks(){
+  return {
+    souv:  shuffle(SOUVENIRS.map((s,i)=>({id:i,cat:s[0],name:s[1],cost:s[2]}))),
+    meal:  shuffle(MEALS.map((m,i)=>({id:i,name:m[0],icon:m[1],cost:m[2]}))),
+    spring:shuffle(SPRINGS.map((s,i)=>({id:i,name:s[0],v:s[1]}))),
+    meet:  shuffle(ENC_DECK.map((k,i)=>({id:i,k}))),
+  };
+}
+function draw(kind,n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    if(!state.decks[kind].length){ if(!state.disc[kind].length) break; state.decks[kind]=shuffle(state.disc[kind]); state.disc[kind]=[]; }
+    out.push(state.decks[kind].pop());
+  }
+  return out;
+}
+function newGame(cfg){
+  const order = shuffle(cfg.map((_,i)=>i));
+  state = {
+    v:2, tick:0, over:false, current:null,
+    decks:makeDecks(), disc:{souv:[],meal:[],spring:[],meet:[]},
+    meal:{inn:-1,cards:[]}, panoAward:{mt:null,sea:null,field:null}, log:[],
+    players: cfg.map((c,i)=>{
+      const ch = CHAR[c.char];
+      return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
+        pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[],
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0}};
+    }),
+  };
+  addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。`);
+}
+function addPts(p,cat,n){ p.score+=n; p.bd[cat]+=n; }
+function addLog(p, html){ state.log.unshift({c:p?p.color:'#c9b48c', h:html}); if(state.log.length>120) state.log.length=120; renderLog(); }
+function note(p, html){ addLog(p, html); toast(html, p?p.color:null); }
+
+/* =================== rules =================== */
+function nextPlayer(){
+  const live = state.players.filter(p=>p.pos<LAST);
+  if(!live.length) return null;
+  live.sort((a,b)=> a.pos-b.pos || b.tick-a.tick);
+  return live[0];
+}
+function legalMoves(p){
+  const end=nextInnIdx(p.pos), out=[];
+  for(let i=p.pos+1;i<=end;i++){
+    const t=BOARD[i].type;
+    if(t!=='inn'){
+      if(occupants(i).length>=capacity(i)) continue;
+      if(PANOS[t] && p.pano[t]>=PANOS[t].n) continue;
+    }
+    out.push(i);
+  }
+  return out;
+}
+function bestSetFor(sets, cat){ let best=-1,size=-1; sets.forEach((s,i)=>{ if(!s.some(c=>c.cat===cat)&&s.length>size){best=i;size=s.length;} }); return {best,size}; }
+function addSouvenir(p, card){
+  const {best,size}=bestSetFor(p.sets,card.cat); let pts;
+  if(best<0){ p.sets.push([card]); pts=1; } else { p.sets[best].push(card); pts=2*size+1; }
+  p.souvN++; addPts(p,'souv',pts); return pts;
+}
+function simSouvPoints(p, cards){
+  const sets=p.sets.map(s=>s.slice()); let pts=0;
+  for(const c of cards){ const {best,size}=bestSetFor(sets,c.cat); if(best<0){sets.push([c]);pts+=1;} else {sets[best].push(c);pts+=2*size+1;} }
+  return pts;
+}
+function shopPrice(p, cards){
+  if(!cards.length) return 0;
+  const costs=cards.map(c=>c.cost); let total=costs.reduce((a,b)=>a+b,0);
+  if(p.char==='hipster' && cards.length>=2) total-=Math.min(...costs);
+  if(p.char==='tycoon') total-=(Math.max(...costs)-1);
+  return Math.max(0,total);
+}
+const mealPrice = (p,c) => p.char==='foodie' ? Math.max(0,c.cost-1) : c.cost;
+const hasEaten = (p,c) => p.meals.some(m=>m.name===c.name);
+function gainPano(p, t){
+  const PN=PANOS[t];
+  if(p.pano[t]>=PN.n) return null;
+  p.pano[t]++; const idx=p.pano[t]-1, pts=p.pano[t]; addPts(p,'pano',pts);
+  let award=0;
+  if(p.pano[t]===PN.n && state.panoAward[t]==null){
+    state.panoAward[t]=p.id; p.ach.push(PN.name+'首位'); award=3+(p.char==='grandpa'?1:0); addPts(p,'ach',award);
+    addLog(p, `${pn(p)} 第一個收齊「${PN.full}」！成就 +${award}`);
+  }
+  return {t, idx, pts, award};
+}
+
+/* =================== loop =================== */
+async function gameLoop(){
+  const my=++RUN;
+  updateAll();
+  while(my===RUN){
+    const p=nextPlayer();
+    if(!p){ finishGame(); return; }
+    state.current=p.id;
+    store.set(SAVE_KEY,state);
+    updateAll();
+    let dest;
+    if(p.ai){
+      if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
+      await sleep(760); if(my!==RUN) return;
+      dest=aiChooseMove(p);
+    } else {
+      dest=await humanChooseMove(p); if(my!==RUN) return;
+    }
+    await moveTo(p,dest,my);
+    if(my!==RUN) return;
+    updateAll();
+    await sleep(240);
+  }
+}
+function humanChooseMove(p){
+  return new Promise(res=>{
+    ui.mode='move'; ui.legal=legalMoves(p); ui.sel=null;
+    ui.resolve = d=>{ ui.mode=null; ui.legal=[]; ui.sel=null; ui.resolve=null; res(d); };
+    updateAll();
+    setFollow(true);
+    const pts=[NODE[p.pos], ...ui.legal.map(i=>NODE[i])];
+    const sd=sDefault();
+    camFit(pts, 34, sd*.7, sd*1.15, 700);
+  });
+}
+function setPawnAt(p, x, y, ms, ease='linear'){
+  const el=document.getElementById('pawn'+p.id); if(!el) return;
+  el.style.transition=`transform ${Math.round(ms*SPEED)}ms ${ease}`;
+  el.style.transform=`translate(${x}px,${y}px)`;
+}
+async function moveTo(p, dest, my){
+  const from=p.pos, steps=dest-from;
+  const el=document.getElementById('pawn'+p.id);
+  if(el){ el.classList.add('walking'); el.parentNode.appendChild(el); }
+  if(cam.follow) camCenter(...NODE[dest], Math.max(cam.s, sDefault()*.85), 260+steps*190);
+  for(let i=from+1;i<dest;i++){
+    setPawnAt(p, NODE[i][0], NODE[i][1], 190);
+    await sleep(190); if(my!==RUN) return;
+  }
+  p.pos=dest; p.tick=++state.tick;
+  if(el) el.classList.remove('walking');
+  updateAll();
+  await sleep(380);
+  if(my!==RUN) return;
+  const sp=BOARD[dest];
+  addLog(p, `${pn(p)} 前進 ${steps} 格，抵達<b>${esc(sp.full)}</b>`);
+  switch(sp.type){
+    case 'farm':   doFarm(p,sp); break;
+    case 'spring': await doSpring(p,sp); break;
+    case 'mt': case 'sea': case 'field': await doPanoSpace(p,sp); break;
+    case 'shop':   await doShop(p,sp); break;
+    case 'temple': await doTemple(p,sp); break;
+    case 'meet':   await doMeet(p,sp); break;
+    case 'inn':    await doInn(p,sp); break;
+  }
+  updateAll();
+}
+
+/* =================== space actions =================== */
+function doFarm(p,sp){ p.coins+=3; floatText(p,'+3 元','#a39a52'); note(p, `${pn(p)} 在${esc(sp.full)}打工換宿，賺到 <b>3 元</b>`); }
+async function doSpring(p,sp){
+  const c=draw('spring',1)[0] || {name:'野溪',v:2};
+  const v=c.v+(p.char==='grandpa'?1:0);
+  if(c.id!=null) state.disc.spring.push(c);
+  p.springs++; p.springList.push({name:c.name,v}); addPts(p,'spring',v);
+  addLog(p, `${pn(p)} 在${esc(sp.full)}泡湯，♨️ <b>+${v} 分</b>`);
+  await reveal(p, springCardHTML(c,v), `${pn(p)} 泡了${esc(c.name)}溫泉`, `+${v} 分`);
+}
+async function doPanoSpace(p,sp){
+  const g=gainPano(p,sp.type);
+  addLog(p, `${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
+  await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景`);
+}
+async function revealPano(p, g, cap){
+  if(!g) return;
+  await reveal(p, panoCardHTML(g.t,g.idx), cap, `+${g.pts} 分${g.award?`　首位收齊 +${g.award}`:''}`, panoStripSVG(g.t, p.pano[g.t]));
+}
+async function doShop(p,sp){
+  const cards=draw('souv',3);
+  if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
+  const pick = p.ai ? aiShop(p,cards) : await askShop(p,cards,sp);
+  const chosen=pick.map(i=>cards[i]), cost=shopPrice(p,chosen);
+  p.coins-=cost;
+  let pts=0; chosen.forEach(c=>pts+=addSouvenir(p,c));
+  cards.forEach((c,i)=>{ if(!pick.includes(i)) state.disc.souv.push(c); });
+  if(chosen.length){
+    addLog(p, `${pn(p)} 在${esc(sp.full)}買了 ${chosen.map(c=>esc(c.name)).join('、')}（花 ${cost} 元），<b>+${pts} 分</b>`);
+    await reveal(p, chosen.map(c=>souvCardHTML(c)).join(''), `${pn(p)} 在${esc(sp.full)}買到伴手禮`, `花 ${cost} 元　+${pts} 分`);
+  } else note(p, `${pn(p)} 在${esc(sp.full)}逛逛，什麼都沒買`);
+}
+async function doTemple(p,sp){
+  const n = p.ai ? aiTemple(p) : await askTemple(p,sp);
+  p.coins-=n; p.temple+=n; addPts(p,'temple',n);
+  let extra=0; if(p.char==='devotee'){ p.temple++; addPts(p,'temple',1); extra=1; }
+  if(n+extra) floatText(p,`+${n+extra}`,TYPES.temple.color);
+  note(p, n+extra ? `${pn(p)} 在${esc(sp.full)}添了 ${n} 元香油錢${extra?'（師姐加捐 1 元）':''}，<b>+${n+extra} 分</b>` : `${pn(p)} 在${esc(sp.full)}合掌參拜`);
+}
+async function doMeet(p, sp){
+  const cards=draw('meet', p.char==='chief'?2:1);
+  if(!cards.length) return;
+  let idx=0;
+  if(p.ai) idx = cards.length>1 ? aiPickEnc(p,cards) : 0;
+  else idx = await askEncounter(p,cards,sp);
+  const card=cards[idx];
+  cards.forEach(c=>state.disc.meet.push(c));
+  p.meets++; p.encs.push(card.k);
+  const res = await applyEncounter(p, card);
+  if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; }
+  addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
+  const shown = (p.ai ? [encCardHTML(card.k)] : []).concat(res.cards);
+  if(shown.length) await reveal(p, shown.join(''), `${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
+  else toast(`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
+}
+async function applyEncounter(p, card){
+  const E=ENC[card.k], res={text:'', cards:[], strip:null};
+  if(E.pano){
+    let t=E.pano;
+    if(p.pano[t]>=PANOS[t].n){
+      const open=PANO_KEYS.filter(k=>p.pano[k]<PANOS[k].n);
+      if(!open.length){ p.coins+=2; res.text='風景都收集完了，改拿 2 元'; t=null; }
+      else t = p.ai ? aiPickPano(p) : await askPano(p, `${E.name}帶你去看別的風景：選一種`);
+    }
+    if(t){ const g=gainPano(p,t); res.text=`獲得${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`; res.cards.push(panoCardHTML(t,g.idx)); res.strip=panoStripSVG(t,p.pano[t]); }
+  } else if(card.k==='grandma'){
+    const c=draw('souv',1)[0];
+    if(c){ const pts=addSouvenir(p,c); res.text=`收到${c.name}，+${pts} 分`; res.cards.push(souvCardHTML(c)); } else { p.coins+=1; res.text='伴手禮沒了，改塞 1 元'; }
+  } else if(card.k==='boss'){ p.coins+=3; res.text='獲得 3 元'; }
+  else if(card.k==='keeper'){ p.temple+=1; addPts(p,'temple',1); res.text='香油錢 +1，+1 分'; }
+  else if(card.k==='dance'){ addPts(p,'meet',3); res.text='+3 分'; }
+  else if(card.k==='taxi'){ p.coins+=1; addPts(p,'meet',2); res.text='+1 元、+2 分'; }
+  return res;
+}
+async function doInn(p, sp){
+  const idx=sp.i;
+  if(state.meal.inn!==idx){
+    state.disc.meal.push(...state.meal.cards);
+    state.meal={inn:idx, cards:draw('meal', state.players.length+1)};
+    addLog(null, `${esc(sp.full)}今天的攤位：${state.meal.cards.map(c=>c.icon+esc(c.name)).join('、')}`);
+  }
+  if(idx!==LAST){
+    if(p.char==='photo' && PANO_KEYS.some(k=>p.pano[k]<PANOS[k].n)){
+      const t = p.ai ? aiPickPano(p) : await askPano(p, '攝影師能力：在夜市整理相簿，選一張風景');
+      const g=gainPano(p,t);
+      addLog(p, `${pn(p)} 整理相簿，獲得${PANOS[t].name} +${g.pts} 分`);
+      await revealPano(p, g, `${pn(p)} 整理相簿`);
+    }
+    if(p.char==='courier') await doMeet(p, sp);
+  }
+  let top=null;
+  if(p.char==='student') top=draw('meal',1)[0]||null;
+  const choice = p.ai ? aiMeal(p, state.meal.cards, top) : await askMeal(p, state.meal.cards, top, sp);
+  let eaten=null, paid=0;
+  if(choice && choice.free && top && !hasEaten(p,top)){ eaten=top; top=null; }
+  else if(choice && choice.idx!=null){ eaten=state.meal.cards.splice(choice.idx,1)[0]; paid=mealPrice(p,eaten); p.coins-=paid; }
+  if(top) state.disc.meal.push(top);
+  if(eaten){
+    p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); state.disc.meal.push(eaten);
+    addLog(p, `${pn(p)} 在${esc(sp.full)}吃了${eaten.icon}<b>${esc(eaten.name)}</b>（${paid?paid+' 元':'免費'}），<b>+6 分</b>`);
+    if(p.ai) await reveal(p, mealCardHTML(eaten,{price:paid}), `${pn(p)} 在${esc(sp.full)}`, `${paid?paid+' 元':'免費'}　+6 分`);
+    else { floatText(p,'+6','#b9493f'); toast(`${pn(p)} 吃了${eaten.icon}${esc(eaten.name)}，+6 分`, p.color); }
+  } else note(p, `${pn(p)} 在${esc(sp.full)}只逛不吃`);
+}
+
+/* =================== end =================== */
+function finishGame(){
+  if(state.over){ showResults(); return; }
+  state.over=true; state.current=null;
+  const ps=state.players;
+  const donors=ps.filter(p=>p.temple>0), vals=[...new Set(donors.map(p=>p.temple))].sort((a,b)=>b-a), prizes=[10,7,4];
+  donors.forEach(p=>{ const r=vals.indexOf(p.temple), b=r<3?prizes[r]:2; addPts(p,'bonus',b); addLog(p, `${pn(p)} 香油錢 ${p.temple} 元（第 ${r+1} 名），廟宇排名 <b>+${b}</b>`); });
+  ACHS.forEach(a=>{
+    const max=Math.max(...ps.map(a.key)); if(max<=0) return;
+    ps.filter(p=>a.key(p)===max).forEach(p=>{ const v=3+(p.char==='grandpa'?1:0); p.ach.push(a.name); addPts(p,'ach',v); addLog(p, `${pn(p)} 獲得成就 ${a.icon}<b>${a.name}</b>（${a.desc}）+${v}`); });
+  });
+  addLog(null,'<b>抵達墾丁，旅程結束！</b>');
+  store.del(SAVE_KEY); ui.mode=null;
+  updateAll();
+  setTimeout(showResults, 500*SPEED+200);
+}
+const ranking = () => state.players.slice().sort((a,b)=>b.score-a.score || b.ach.length-a.ach.length);
+function showResults(){
+  const r=ranking();
+  let html=`<h2>旅程結束</h2><p class="sub">全員抵達墾丁大街。誰的台灣之旅最精彩？</p>`;
+  r.forEach((p,i)=>{
+    const win = p.score===r[0].score && p.ach.length===r[0].ach.length;
+    html+=`<div class="rank ${win?'win':''}"><div class="no">${win?'👑':i+1}</div>${pawnFigure(p.color,initial(p),40)}
+      <div style="min-width:0;flex:1"><b>${esc(p.name)}</b> <small class="muted">${CHAR[p.char].title}・${CHAR[p.char].name}</small>
+      <div class="chips2">${Object.entries(p.bd).filter(([k,v])=>v).map(([k,v])=>`<span>${BD_LABEL[k]} ${v}</span>`).join('')}</div>
+      ${p.ach.length?`<div class="chips2">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}</div>
+      <div class="tot" style="color:${p.color}">${p.score}</div></div>`;
+  });
+  html+=`<div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rSetup">換人設定</button><button class="btn red" id="rAgain">再玩一次</button></div>`;
+  const sh=openModal(html,true);
+  sh.querySelector('#rClose').onclick=closeModal;
+  sh.querySelector('#rSetup').onclick=()=>{closeModal();showSetup();};
+  sh.querySelector('#rAgain').onclick=()=>{closeModal(); const cfg=store.get(CFG_KEY); if(cfg) startGame(cfg); else showSetup();};
+}
+
+/* =================== AI =================== */
+function aiValue(p,i){
+  const t=BOARD[i].type, d=i-p.pos, ch=p.char; let v=0;
+  switch(t){
+    case 'inn': v=.6; break;
+    case 'farm': v = p.coins<2?5.5 : p.coins<5?3.6 : p.coins<8?2.3 : 1.1; break;
+    case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; break;
+    case 'spring': v=2.6+(ch==='grandpa'?1.3:0); break;
+    case 'temple': v = p.coins>=6?2.6 : p.coins>=3?1.5 : p.coins>=1?.7 : 0; if(ch==='devotee') v+=1.3; break;
+    case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); break;
+    default: { const PN=PANOS[t], k=p.pano[t]; v=k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
+  }
+  if(t==='farm' && nextInnIdx(p.pos)-i<5 && p.coins<3) v+=1.5;
+  return v-.85*(d-1)+Math.random()*.7;
+}
+function aiChooseMove(p){ const L=legalMoves(p); let best=L[L.length-1], bv=-1e9; for(const i of L){ const v=aiValue(p,i); if(v>bv){bv=v;best=i;} } return best; }
+function aiShop(p,cards){
+  let best=[], bv=.01; const reserve=2;
+  for(let m=1;m<(1<<cards.length);m++){
+    const idx=[...cards.keys()].filter(i=>m&(1<<i)), sel=idx.map(i=>cards[i]), cost=shopPrice(p,sel);
+    if(cost>p.coins) continue;
+    const pts=simSouvPoints(p,sel), left=p.coins-cost, v=pts-cost*1.05-(left<reserve?(reserve-left)*1.6:0);
+    if(v>bv){bv=v;best=idx;}
+  }
+  return best;
+}
+const aiTemple = p => p.coins>=10?3 : p.coins>=6?2 : p.coins>=1?1 : 0;
+function aiPickPano(p){ let best=null,bv=-1; for(const t of PANO_KEYS){ const PN=PANOS[t],k=p.pano[t]; if(k>=PN.n) continue; const v=k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+Math.random()*.3; if(v>bv){bv=v;best=t;} } return best||'mt'; }
+function aiPickEnc(p,cards){
+  const val=c=>{ const E=ENC[c.k]; if(E.pano){ const k=p.pano[E.pano]; return k>=PANOS[E.pano].n?1.5:k+1+((k+1===PANOS[E.pano].n&&state.panoAward[E.pano]==null)?3:0); } return {grandma:3.4,boss:p.coins<4?4:2.4,keeper:1.6,dance:3,taxi:2.7}[c.k]; };
+  return val(cards[0])>=val(cards[1])?0:1;
+}
+function aiMeal(p,display,top){
+  if(top && !hasEaten(p,top)) return {free:true};
+  const opts=display.map((c,i)=>({c,i,price:mealPrice(p,c)})).filter(o=>!hasEaten(p,o.c)&&o.price<=p.coins);
+  if(!opts.length) return null;
+  opts.sort((a,b)=>a.price-b.price);
+  return {idx:(p.coins-opts[opts.length-1].price>=3 ? opts[opts.length-1] : opts[0]).i};
+}
+
+/* =================== dialogs =================== */
+function openModal(html, dismiss=false){ const sh=$('#sheet'); sh.innerHTML=html; sh.dataset.dismiss=dismiss?'1':''; $('#modal').classList.add('open'); sh.scrollTop=0; return sh; }
+function closeModal(){ $('#modal').classList.remove('open'); }
+function setsMini(sets){
+  if(!sets.length) return '<span class="empty">還沒有伴手禮</span>';
+  return sets.map(s=>`<span class="set">${s.map(c=>`<span class="mini" style="--c:${SOUV_CATS[c.cat].color}" title="${esc(c.name)}">${souvArtSVG(c)}</span>`).join('')}</span>`).join('');
+}
+function askShop(p,cards,sp){
+  return new Promise(res=>{
+    const sel=new Set();
+    const disc = p.char==='hipster'?'文青：買 2 件以上，最便宜的免費。' : p.char==='tycoon'?'台商：其中一件只要 1 元。' : '';
+    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">點選想買的伴手禮。同一組裡每多一種類別，分數 1 → 3 → 5 → 7。${disc}</p>
+      <div class="cardrow">${cards.map((c,i)=>souvCardHTML(c,{i, cls:'pick', extra:`<div class="tc-hint">單買 +${simSouvPoints(p,[c])}</div>`})).join('')}</div>
+      <div class="mysets"><b>你的行囊</b>${setsMini(p.sets)}</div>
+      <div class="foot"><span class="note" id="shopNote"></span><button class="btn ghost" id="skip">不買</button><button class="btn red" id="buy">購買</button></div>`);
+    const refresh=()=>{
+      const chosen=[...sel].map(i=>cards[i]), cost=shopPrice(p,chosen), pts=simSouvPoints(p,chosen);
+      sh.querySelectorAll('.tcard').forEach(el=>el.classList.toggle('sel', sel.has(+el.dataset.i)));
+      sh.querySelector('#shopNote').innerHTML = chosen.length ? `花 <b>${cost}</b> 元・得 <b>${pts}</b> 分・剩 ${p.coins-cost} 元` : `身上有 ${p.coins} 元`;
+      const b=sh.querySelector('#buy'); b.disabled=!chosen.length||cost>p.coins; b.textContent=cost>p.coins?'錢不夠':'購買';
+    };
+    sh.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{ const i=+el.dataset.i; sel.has(i)?sel.delete(i):sel.add(i); refresh(); });
+    sh.querySelector('#skip').onclick=()=>{closeModal();res([]);};
+    sh.querySelector('#buy').onclick=()=>{closeModal();res([...sel]);};
+    refresh();
+  });
+}
+function askTemple(p,sp){
+  return new Promise(res=>{
+    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">添香油錢：每 1 元得 1 分。旅程結束時捐最多的再加 10 / 7 / 4 分，其他有捐的 +2。<br>你有 ${p.coins} 元，目前已捐 ${p.temple} 元。${p.char==='devotee'?'師姐能力：公庫會再替你捐 1 元。':''}</p>
+      <div class="choices">${[0,1,2,3].map(n=>`<button class="choice" data-n="${n}" ${n>p.coins?'disabled':''}><b>${n}</b>${n?'元':'不捐'}</button>`).join('')}</div>`);
+    sh.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{closeModal();res(+b.dataset.n);});
+  });
+}
+function askEncounter(p,cards,sp){
+  return new Promise(res=>{
+    const two=cards.length>1;
+    const sh=openModal(`<h2>${esc(sp.full)}・偶遇</h2><p class="sub">${two?'里長伯人面廣：兩位都認識，選一位聊聊。':'旅途中遇見了……'}</p>
+      <div class="cardrow big">${cards.map((c,i)=>encCardHTML(c.k,{i, cls:two?'pick':''})).join('')}</div>
+      <div class="foot">${two?'':'<button class="btn red" id="ok">太好了</button>'}</div>`);
+    if(two) sh.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{closeModal();res(+el.dataset.i);});
+    else sh.querySelector('#ok').onclick=()=>{closeModal();res(0);};
+  });
+}
+function askPano(p,title){
+  return new Promise(res=>{
+    const sh=openModal(`<h2>選擇風景</h2><p class="sub">${esc(title)}</p>
+      <div class="cardrow">${PANO_KEYS.map(t=>{ const PN=PANOS[t], k=p.pano[t], done=k>=PN.n;
+        return done ? `<div class="tcard pano dis"><div class="tc-art done">已收齊</div><div class="tc-name small">${PN.full}</div></div>`
+          : panoCardHTML(t,k,{t:1, cls:'pick', extra:`<div class="tc-hint">+${k+1}${(k+1===PN.n&&state.panoAward[t]==null)?'，首位 +3':''}</div>`}); }).join('')}</div>`);
+    sh.querySelectorAll('.tcard.pick').forEach(el=>el.onclick=()=>{closeModal();res(el.dataset.t);});
+  });
+}
+function askMeal(p,display,top,sp){
+  return new Promise(res=>{
+    const card=(c,i,free)=>{ const eaten=hasEaten(p,c), price=free?0:mealPrice(p,c), poor=price>p.coins;
+      return mealCardHTML(c,{i, free, price, cls:(eaten||poor)?'dis':'pick', extra: eaten?'<div class="tc-hint bad">吃過了</div>':poor?'<div class="tc-hint bad">錢不夠</div>':(c.cost!==price&&!free?`<div class="tc-hint">原價 ${c.cost}</div>`:'')}); };
+    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">每道小吃 <b>+6 分</b>，同一道整趟只能吃一次。你身上有 ${p.coins} 元${p.char==='foodie'?'（美食部落客：每道少 1 元）':''}。</p>
+      ${top?`<p class="sub">交換學生的好運：攤販請你吃這道</p><div class="cardrow">${card(top,-1,true)}</div><p class="sub">或是自己點：</p>`:''}
+      <div class="cardrow">${display.length?display.map((c,i)=>card(c,i,false)).join(''):'<span class="empty">攤位都收了……</span>'}</div>
+      <div class="foot"><button class="btn ghost" id="skip">不吃了</button></div>`);
+    sh.querySelectorAll('.tcard.pick').forEach(el=>el.onclick=()=>{ closeModal(); res(el.dataset.free==='1'?{free:true}:{idx:+el.dataset.i}); });
+    sh.querySelector('#skip').onclick=()=>{closeModal();res(null);};
+  });
+}
+function openCollection(p){
+  const C=CHAR[p.char];
+  const sh=openModal(`<div class="colhead">${pawnFigure(p.color,initial(p),48)}<div><h2>${esc(p.name)}的行囊</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p></div></div>
+    <h3 class="sec">風景</h3><div class="panos">${PANO_KEYS.map(t=>`<div class="panorow"><span>${PANOS[t].full} ${p.pano[t]}/${PANOS[t].n}</span><div style="max-width:${PANOS[t].n*66}px">${panoStripSVG(t,p.pano[t])}</div></div>`).join('')}</div>
+    <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
+    <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
+    <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
+    <p class="sub" style="margin-top:12px">✦ ${C.ability}</p>
+    <div class="foot"><button class="btn red" id="cOk">關閉</button></div>`, true);
+  sh.querySelector('#cOk').onclick=closeModal;
+}
+
+/* reveal overlay: shows obtained cards */
+function reveal(p, cardsHTML, caption, sub, strip){
+  return new Promise(res=>{
+    const el=$('#reveal');
+    el.innerHTML=`<div class="rv-box" style="--pc:${p.color}"><div class="rv-cap">${caption}</div><div class="rv-cards">${cardsHTML}</div>${sub?`<div class="rv-sub">${sub}</div>`:''}${strip?`<div class="rv-strip">${strip}</div>`:''}<div class="rv-tip">點一下繼續</div></div>`;
+    el.classList.add('show');
+    let done=false;
+    const fin=()=>{ if(done) return; done=true; el.onclick=null; el.classList.remove('show'); setTimeout(res, 180*SPEED); };
+    el.onclick=fin;
+    setTimeout(fin, (p.ai?1500:2600)*SPEED);
+  });
+}
+function floatText(p, txt, color){
+  const g=document.getElementById('pawns'); if(!g) return;
+  const [x,y]=NODE[p.pos];
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('class','float'); t.setAttribute('x',x); t.setAttribute('y',y-24); t.setAttribute('fill',color); t.textContent=txt;
+  g.appendChild(t); setTimeout(()=>t.remove(), 1500);
+}
+
+/* =================== rendering =================== */
+function buildPawns(){
+  const g=document.getElementById('pawns'); if(!g||!state) return;
+  g.innerHTML = state.players.map(p=>`<g class="pawn" id="pawn${p.id}"><g class="bob"><ellipse class="shadow" cy=".6" rx="6.6" ry="2.1"/><circle class="mark" r="11" cy="-8" stroke="${p.color}"/><path d="M-5 0C-5.6 -6 -4 -10.5 0 -10.5C4 -10.5 5.6 -6 5 0Z" fill="${p.color}" stroke="#fff" stroke-width=".6"/><circle cy="-12.6" r="3" fill="#f6e6d2" stroke="#00000026" stroke-width=".4"/><path d="M-7 -13.2L0 -18.8L7 -13.2Q0 -11.6 -7 -13.2Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".5"/><text y="-3.8">${initial(p)}</text></g></g>`).join('');
+  state.players.forEach(p=>{ const el=document.getElementById('pawn'+p.id); el.style.transition='none'; const [x,y]=pawnXY(p); el.style.transform=`translate(${x}px,${y}px)`; });
+  g.getBoundingClientRect();
+}
+function pawnXY(p){
+  const [x,y]=NODE[p.pos], here=occupants(p.pos), k=here.indexOf(p);
+  if(BOARD[p.pos].type==='inn'){ const n=here.length; return [x+(k-(n-1)/2)*9, y+4]; }
+  if(k<=0) return [x, y+4];
+  const o=slot2Offset(p.pos); return [x+o[0], y+o[1]+4];
+}
+function updateBoard(){
+  if(!state) return;
+  const svg=$('#mapFg');
+  svg.classList.toggle('moving', ui.mode==='move');
+  svg.querySelectorAll('.node').forEach(n=>{ const i=+n.dataset.i; n.classList.toggle('legal', ui.mode==='move'&&ui.legal.includes(i)); n.classList.toggle('sel', ui.sel===i); });
+  state.players.forEach(p=>{
+    const el=document.getElementById('pawn'+p.id); if(!el) return;
+    if(el.classList.contains('walking')) return;
+    const [x,y]=pawnXY(p);
+    el.style.transition=`transform ${Math.round(360*SPEED)}ms cubic-bezier(.3,.75,.35,1.15)`;
+    el.style.transform=`translate(${x}px,${y}px)`;
+    el.classList.toggle('active', state.current===p.id && !state.over);
+  });
+  const cur = state.current!=null && document.getElementById('pawn'+state.current);
+  if(cur && cur.parentNode.lastElementChild!==cur) cur.parentNode.appendChild(cur);
+}
+function onNodeTap(i){
+  if(!state) return;
+  const b=BOARD[i], T=TYPES[b.type];
+  if(ui.mode==='move' && ui.legal.includes(i)){
+    if(ui.sel===i){ ui.resolve(i); return; }
+    ui.sel=i; updateBoard(); updateBanner(); return;
+  }
+  const occ=occupants(i).map(pn).join('、');
+  toast(`<b>${esc(b.full)}</b>｜${T.name}：${T.desc}${occ?`<br>在這裡：${occ}`:''}`);
+}
+function updateChips(){
+  if(!state){ $('#chips').innerHTML=''; return; }
+  $('#chips').innerHTML = state.players.map(p=>`<button class="chip ${state.current===p.id&&!state.over?'on':''}" data-id="${p.id}" style="--pc:${p.color}">${pawnFigure(p.color,initial(p),24)}<b>${p.score}</b><small>🪙${p.coins}</small></button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>openCollection(P(+b.dataset.id)));
+}
+function updatePlayers(){
+  if(!state) return;
+  $('#players').innerHTML = state.players.map(p=>{
+    const C=CHAR[p.char], active=state.current===p.id&&!state.over;
+    return `<div class="pcard ${active?'active':''}" style="--pc:${p.color}">
+      <div class="phead">${pawnFigure(p.color,initial(p),38)}
+        <div class="pname">${esc(p.name)}${p.ai?' <span class="ai">電腦</span>':''}<small>${C.emo} ${C.title}・${C.name}</small></div>
+        <div class="pscore">${p.score}<small>分</small></div></div>
+      <div class="pstats"><span class="coins">🪙 <b>${p.coins}</b></span><span title="溫泉"><i class="dot" style="--c:${TYPES.spring.color}"></i>${p.springs}</span><span title="香油錢"><i class="dot" style="--c:${TYPES.temple.color}"></i>${p.temple} 元</span><span title="偶遇"><i class="dot" style="--c:${TYPES.meet.color}"></i>${p.meets}</span><span title="小吃">${p.meals.map(m=>m.icon).join('')||'<span class="empty">尚未用餐</span>'}</span></div>
+      <div class="ppano">${PANO_KEYS.map(t=>panoStripSVG(t,p.pano[t])).join('')}</div>
+      <div class="psouv">${setsMini(p.sets)}</div>
+      ${p.ach.length?`<div class="pach">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}
+      <div class="pfoot"><span class="ability">✦ ${C.ability}</span><button class="link" data-id="${p.id}">行囊 ›</button></div></div>`;
+  }).join('');
+  $('#players').querySelectorAll('.link').forEach(b=>b.onclick=()=>openCollection(P(+b.dataset.id)));
+}
+function renderLog(){ if(!state) return; $('#log').innerHTML=state.log.slice(0,80).map(l=>`<li><i style="background:${l.c}"></i><span>${l.h}</span></li>`).join(''); }
+function updateBanner(){
+  const b=$('#banner');
+  if(!state){ b.innerHTML=''; b.classList.remove('show'); return; }
+  b.classList.add('show');
+  if(state.over){ const r=ranking()[0]; b.innerHTML=`<span class="msg">旅程結束！${pn(r)} 以 <b>${r.score}</b> 分獲勝</span><button class="btn sm red" id="bRes">看結果</button>`; $('#bRes').onclick=showResults; return; }
+  const p=state.current!=null?P(state.current):null;
+  if(!p){ b.innerHTML='<span class="msg">…</span>'; return; }
+  const who=`<span class="who">${pawnFigure(p.color,initial(p),30)}</span>`;
+  if(ui.mode==='move'){
+    if(ui.sel==null) b.innerHTML=`${who}<span class="msg">輪到 ${pn(p)}：點選發亮的地點<small>不能越過下一站「${esc(BOARD[nextInnIdx(p.pos)].full)}」</small></span>`;
+    else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">前往 <b>${esc(sp.full)}</b>・${ui.sel-p.pos} 格<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
+  } else b.innerHTML=`${who}<span class="msg">${pn(p)} ${p.ai?'正在旅行中…':'行動中…'}<small>${esc(BOARD[p.pos].full)}</small></span>`;
+}
+function updateAll(){ updateBoard(); updatePlayers(); updateChips(); updateBanner(); renderLog(); }
+function toast(html,color){
+  const box=$('#toasts'), t=document.createElement('div'); t.className='toast';
+  t.innerHTML=(color?`<i style="background:${color}"></i>`:'')+`<span>${html}</span>`;
+  box.appendChild(t); while(box.children.length>3) box.firstChild.remove();
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),400); }, 2600);
+}
+
+/* =================== setup =================== */
+let setupCfg=null;
+const defaultCfg = () => [{name:'你',ai:false,char:'random'},{name:'',ai:true,char:'random'},{name:'',ai:true,char:'random'}];
+function showSetup(){
+  closeModal();
+  setupCfg=(store.get(CFG_KEY)||defaultCfg()).map(c=>({name:c.name||'', ai:!!c.ai, char:c.charPref||c.char||'random'}));
+  renderSetup();
+  $('#resumeBtn').hidden=!store.get(SAVE_KEY);
+  $('#setup').classList.add('open');
+}
+function renderSetup(){
+  $('#countSeg').innerHTML=[2,3,4,5].map(n=>`<button class="${setupCfg.length===n?'on':''}" data-n="${n}">${n}</button>`).join('');
+  $('#countSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const n=+b.dataset.n; while(setupCfg.length<n) setupCfg.push({name:'',ai:true,char:'random'}); setupCfg.length=n; renderSetup(); });
+  $('#slots').innerHTML=setupCfg.map((c,i)=>{ const ch=c.char==='random'?null:CHAR[c.char];
+    return `<div class="slot">${pawnFigure(COLORS[i],'',34)}
+      <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':'旅人'+(i+1)}" value="${esc(c.name)}">
+      <div class="segc"><button data-i="${i}" data-ai="0" class="${!c.ai?'on':''}">玩家</button><button data-i="${i}" data-ai="1" class="${c.ai?'on':''}">電腦</button></div>
+      <button class="charbtn" data-i="${i}"><span class="ce">${ch?ch.emo:'🎲'}</span><span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
+  $('#slots').querySelectorAll('input.nm').forEach(el=>el.oninput=()=>{ setupCfg[+el.dataset.i].name=el.value.trim(); });
+  $('#slots').querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{ setupCfg[+b.dataset.i].ai=b.dataset.ai==='1'; renderSetup(); });
+  $('#slots').querySelectorAll('.charbtn').forEach(b=>b.onclick=()=>pickChar(+b.dataset.i));
+  $('#setupErr').textContent='';
+}
+function pickChar(i){
+  const taken=setupCfg.map((c,k)=>k!==i?c.char:null).filter(c=>c&&c!=='random');
+  const sh=openModal(`<h2>選擇角色</h2><p class="sub">每位旅人的起始金錢與特殊能力都不同。</p>
+    <div class="chargrid"><button class="charcard" data-c="random"><span class="ce">🎲</span><b>隨機</b><small>交給命運</small></button>
+    ${CHARS.map(c=>`<button class="charcard" data-c="${c.id}" ${taken.includes(c.id)?'disabled':''}><span class="ce">${c.emo}</span><b>${c.title}・${c.name}</b><span class="cc">🪙 ${c.coins}</span><small>${c.ability}</small></button>`).join('')}</div>`, true);
+  sh.querySelectorAll('.charcard').forEach(b=>b.onclick=()=>{ setupCfg[i].char=b.dataset.c; closeModal(); renderSetup(); });
+}
+function startFromSetup(){
+  const picks=setupCfg.map(c=>c.char).filter(c=>c!=='random');
+  if(new Set(picks).size!==picks.length){ $('#setupErr').textContent='每位旅人要選不同的角色喔！'; return; }
+  const pool=shuffle(CHARS.map(c=>c.id).filter(id=>!picks.includes(id)));
+  const cfg=setupCfg.map((c,i)=>{ const ch=c.char==='random'?pool.pop():c.char; return {name:c.name||(c.ai?CHAR[ch].name:'旅人'+(i+1)), ai:c.ai, char:ch, charPref:c.char, rawName:c.name}; });
+  const seen={}; cfg.forEach(c=>{ if(seen[c.name]) c.name+=(++seen[c.name]); else seen[c.name]=1; });
+  store.set(CFG_KEY, cfg.map(c=>({name:c.rawName, ai:c.ai, charPref:c.charPref})));
+  startGame(cfg);
+}
+function startGame(cfg){
+  if(cfg.some(c=>!c.char||!CHAR[c.char])){
+    const picks=cfg.map(c=>c.charPref).filter(c=>c&&c!=='random');
+    const pool=shuffle(CHARS.map(c=>c.id).filter(id=>!picks.includes(id)));
+    cfg=cfg.map((c,i)=>{ const ch=(c.charPref&&c.charPref!=='random')?c.charPref:pool.pop(); return {name:c.name||(c.ai?CHAR[ch].name:'旅人'+(i+1)), ai:c.ai, char:ch}; });
+  }
+  closeModal(); $('#setup').classList.remove('open');
+  ui={mode:null,legal:[],sel:null,resolve:null};
+  newGame(cfg);
+  renderMapForeground(state.players.length);
+  buildPawns();
+  setFollow(true);
+  camCenter(...NODE[0], sDefault(), 900);
+  gameLoop();
+}
+function resumeGame(){
+  const s=store.get(SAVE_KEY); if(!s) return;
+  state=s; $('#setup').classList.remove('open');
+  ui={mode:null,legal:[],sel:null,resolve:null};
+  renderMapForeground(state.players.length); buildPawns();
+  addLog(null,'繼續上次的旅程。');
+  setFollow(true);
+  gameLoop();
+}
+function showRules(){
+  const I=(t)=>`<span class="ri" style="color:${TYPES[t].color}"><svg viewBox="-10 -10 20 20" width="20" height="20"><circle r="9" fill="#fffdf7" stroke="currentColor" stroke-width="1.6"/><g transform="scale(.78)">${ICON[t]}</g></svg></span>`;
+  const sh=openModal(`<div class="rules"><h2>台灣道・遊戲規則</h2>
+  <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，沿縱貫線南下，途經新竹、台中、台南三座夜市，最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
+  <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
+  <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
+  <h3>地點</h3><ul>
+  <li>${I('shop')}<b>老街</b>：翻開 3 張伴手禮卡（零嘴／茶葉／工藝／生活），想買幾張買幾張。同一組裡每多一種類別，分數依序 1、3、5、7。</li>
+  <li>${I('farm')}<b>打工換宿</b>：獲得 3 元。</li>
+  <li>${I('spring')}<b>溫泉</b>：抽溫泉卡，得 2 或 3 分。</li>
+  <li>${I('temple')}<b>廟宇</b>：添 0～3 元香油錢，每元 1 分。</li>
+  <li>${I('meet')}<b>偶遇</b>：嚮導、阿嬤、台商、廟公、部落歌舞、運將……各有好處。</li>
+  <li>${I('mt')}${I('sea')}${I('field')}<b>風景</b>：山景 4 張、海景 5 張、田景 3 張，拼成一幅完整的風景畫。第 n 張得 n 分；第一個收齊的人再 +3。</li>
+  <li>${I('inn')}<b>夜市</b>：第一位抵達者翻開「人數＋1」道小吃，每人依抵達順序點一道（1～3 元，<b>每道 6 分</b>），同一道菜整趟只能吃一次。</li></ul>
+  <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
+  <h3>角色</h3><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}・${c.name}</b>（起始 ${c.coins} 元）：${c.ability}</li>`).join('')}</ul>
+  <p class="sub" style="margin-top:12px">非官方同人作品，玩法靈感來自 Antoine Bauza 的《東海道》，地圖、卡牌插畫皆為原創。進度會自動存在這台裝置的瀏覽器裡。</p></div>
+  <div class="foot"><button class="btn red" id="rOk">了解！</button></div>`, true);
+  sh.querySelector('#rOk').onclick=closeModal;
+}
+
+/* =================== boot =================== */
+function applySpeed(){ $('#btnSpeed').textContent = SPEED<1?'🐇 快速':'🐢 慢遊'; }
+$('#btnSpeed').onclick=()=>{ SPEED=SPEED<1?1:.45; store.set(SPD_KEY,SPEED); applySpeed(); };
+$('#btnRules').onclick=showRules; $('#setupRules').onclick=showRules;
+$('#btnNew').onclick=()=>{ if(state&&!state.over&&!window.confirm('要放棄目前的旅程，重新開始嗎？')) return; showSetup(); };
+$('#startBtn').onclick=startFromSetup; $('#resumeBtn').onclick=resumeGame;
+$('#zMe').onclick=()=>{ setFollow(true); if(state){ const p=state.current!=null?P(state.current):state.players[0]; camCenter(...NODE[p.pos], Math.max(cam.s,sDefault()), 500); } };
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal' && $('#sheet').dataset.dismiss==='1') closeModal(); });
+$('#legend').innerHTML=Object.entries(TYPES).map(([k,T])=>`<span><svg viewBox="-10 -10 20 20" width="20" height="20" style="color:${k==='inn'?'#f0cd7a':T.color}"><circle r="9" fill="${k==='inn'?T.color:'#fffdf7'}" stroke="${k==='inn'?'#d8b26a':T.color}" stroke-width="1.6"/><g transform="scale(.78)">${ICON[k]}</g></svg>${T.name}</span>`).join('');
+(function boot(){
+  const sp=store.get(SPD_KEY); if(sp) SPEED=sp; applySpeed();
+  renderMapBackground();
+  renderMapForeground(3);
+  initCamera(onNodeTap);
+  const s=sFit(), {w,h}=vpSize(); setCam((w-MAP.W*s)/2,(h-MAP.H*s)/2,s);
+  showSetup();
+})();
