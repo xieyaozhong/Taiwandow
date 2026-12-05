@@ -574,12 +574,16 @@ async function checkWeird(p, sp){
   p.weirdAt.push(key);
   const card=draw('weird',1)[0]; if(!card) return;
   discard('weird',card);
-  const k=card.k, ids=encOptions(p,k).map(o=>o.id);
+  await weirdMeet(p, sp, card.k);
+}
+async function weirdMeet(p, sp, k){
+  const ids=encOptions(p,k).map(o=>o.id);
   addLog(p, `${pn(p)} 在${esc(sp.full)}遇到怪人：<b>${WEIRD[k].name}</b>`);
   let oid = await decide(p, 'encopt', {k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, k, ids, sp));
   const oo=optOf(k,oid);
   if(!ids.includes(oid) || !oo || optCost(p,oo)>p.coins) oid=aiEncChoice(p, k, ids, sp);
   if(state.over) return;
+  ttMark({k, opt:oid});
   const res = await applyEncChoice(p, k, oid, sp);
   addLog(p, `${pn(p)} 應付${WEIRD[k].name}：${res.text}`);
   const shown = (isMine(p) ? [] : [{t:'weird', k}]).concat(res.cards);

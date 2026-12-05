@@ -265,6 +265,7 @@ const CHARS = [
   {id:'migrant', name:'阿迪',   title:'逃逸移工',   coins:6, emo:'🧢', ability:'沒有身分：停在老街或偶遇時，有 1/3 機會被拒絕，什麼都沒發生；很能拚：每段路（兩座夜市之間）可以連續行動一次。'},
   {id:'ranger',  name:'阿樹',   title:'動物保育員', coins:4, emo:'🐾', ability:'專業巡守：在保育區自行探索一定看得到動物，請導遊不用錢。'},
   {id:'volcano', name:'屯哥',   title:'火山大總統', coins:12, emo:'🌋', ability:'智商很高：看運氣的選項一定拿到好結果。但有時不受控制自己往附近亂走（1/6），離開夜市前常覺得大屯火山要爆發（1/3），那一步至少要走 3 格。'},
+  {id:'consort', name:'琳妃',   title:'穿越者王妃', coins:6, emo:'👑', ability:'時光倒流：每到夜市，可以穿越回這段路上的某個時刻，把當時的決定重來一次（老街、廟宇、偶遇、保育區、怪人），每座夜市最多 2 次。走過的路不會變，結果也可能跟著運氣改變。'},
   {id:'cyclist', name:'阿風',   title:'單車環島客', coins:5, emo:'🚴', ability:'環島騎士：可以騎進本局沒開放的路線（在那裡每次至少前進 2 格）；每抵達中途夜市 +2 元。'},
 ];
 const CHAR = Object.fromEntries(CHARS.map(c=>[c.id,c]));
@@ -346,7 +347,7 @@ const ACHS = [
   {id:'chatter',  name:'話題王',   icon:'💬', desc:'偶遇次數最多', key:p=>p.meets},
   {id:'bather',   name:'溫泉控',   icon:'♨️', desc:'泡湯次數最多', key:p=>p.springs},
 ];
-const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名',bless:'祝福',event:'事件卡',rel:'人情',weird:'怪人',eco:'野生動物'};
+const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名',bless:'祝福',event:'事件卡',rel:'人情',weird:'怪人',eco:'野生動物',clash:'動物爭執'};
 
 /* 祝福籤：旅程結束時達成條件即可加分 */
 const VISIT_KINDS = ['shop','farm','spring','temple','meet','pano'];

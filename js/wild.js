@@ -125,8 +125,10 @@ async function doEco(p, sp){
   if(!left.length){
     addPts(p,'eco',1); floatText(p,'+1','#2f8a6a');
     addLog(p, `${pn(p)} 在${esc(sp.full)}散步，動物都看過了，森林浴 <b>+1 分</b>`);
+    await checkClash(p, sp, []);
     return;
   }
+  ttMark({how});
   if(how==='guide'){
     if(cost) p.coins-=cost;
     const ids=[]; const pool=left.slice();
@@ -137,6 +139,7 @@ async function doEco(p, sp){
     const ab = p.char==='ranger' ? [abilMark(p,'ranger_guide')] : [];
     addLog(p, `${pn(p)} 在${esc(sp.full)}請導遊帶路${cost?`（${cost} 元）`:''}，看到了<b>${ANIMALS[id].name}</b>，<b>+${pts} 分</b>`);
     await reveal(p, [{t:'ani', id}, ...ab], `${pn(p)} 在${esc(sp.full)}看到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分`);
+    await checkClash(p, sp, ids);
     return;
   }
   const id=pickWeighted(left), seen = p.char==='ranger' || Math.random()<SPOT[ANIMALS[id].pts];
@@ -144,12 +147,14 @@ async function doEco(p, sp){
     addPts(p,'eco',1); floatText(p,'+1','#2f8a6a');
     addLog(p, `${pn(p)} 在${esc(sp.full)}找了半天，只看到${ANIMALS[id].name}的腳印……森林浴 <b>+1 分</b>`);
     gtoast(`${pn(p)} 只看到${ANIMALS[id].name}的腳印，森林浴 +1`, p.color);
+    await checkClash(p, sp, []);
     return;
   }
   const pts=addAnimal(p,id);
   const ab = p.char==='ranger' && SPOT[ANIMALS[id].pts]<1 ? [abilMark(p,'ranger_spot')] : [];
   addLog(p, `${pn(p)} 在${esc(sp.full)}自己探索，遇到了<b>${ANIMALS[id].name}</b>！<b>+${pts} 分</b>`);
   await reveal(p, [{t:'ani', id}, ...ab], `${pn(p)} 在${esc(sp.full)}遇到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分`);
+  await checkClash(p, sp, [id]);
 }
 function ecoSpaceValue(p, i){
   const sp=BOARD[i], left=ecoLeft(p,sp); if(!left.length) return .9;

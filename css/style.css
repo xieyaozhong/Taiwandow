@@ -519,3 +519,31 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 .hudtop>*{pointer-events:auto}
 .hudtop .banner{position:static;transform:none;width:100%}
 .hudtop .lastact{position:static;transform:none;max-width:100%}
+
+/* ---- 結算：點頭像看卡片與計分 ---- */
+.rank.tap{cursor:pointer;transition:transform .15s, box-shadow .15s}
+.rank.tap:hover,.rank.tap:focus-visible{transform:translateY(-1px);box-shadow:0 6px 16px rgba(59,42,26,.12);outline:none}
+.rank.tap:active{transform:scale(.99)}
+.rank .tot{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.rank .seecards{font-family:var(--sans,inherit);font-size:10.5px;font-weight:700;color:#9a8f82;margin-top:4px;white-space:nowrap}
+.tapnote{text-align:center;margin:2px 0 4px}
+.scoretbl{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:6px}
+.scoretbl .sr{display:grid;grid-template-columns:5.6em 1fr auto;gap:8px;align-items:baseline;padding:7px 10px;border-top:1px dashed var(--line);font-size:13px}
+.scoretbl .sr:first-child{border-top:0}
+.scoretbl .sr b{font-weight:800;color:#3b342c;white-space:nowrap}
+.scoretbl .sr span{color:#7a6f62;font-size:12px;line-height:1.45;min-width:0}
+.scoretbl .sr em{font-style:normal;font-family:var(--serif);font-weight:900;font-size:16px;color:#4f8a5c;text-align:right}
+.scoretbl .sr em.neg{color:#b9493f}
+.scoretbl .sr.tot{background:#f7f1e3;border-top:1px solid var(--line)}
+.scoretbl .sr.tot em{color:#3b342c;font-size:19px}
+
+/* ---- 動物爭執卡 ---- */
+.tcard.clash{background:#fff8f1}
+.tcard.clash .rel-ico{font-size:13px;letter-spacing:0}
+.tcard.clash .tc-art{position:relative}
+.tcard.clash .cl-res{position:absolute;right:4px;bottom:4px;font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:8px;color:#fff;background:#b9493f;letter-spacing:.05em}
+.tcard.clash.win .cl-res{background:#4f8a5c}
+
+/* ---- 時光倒流 ---- */
+.encopts.tt .encopt b{color:#7a3a7a}
+.encopts.tt .encopt .bad{color:#b9493f}

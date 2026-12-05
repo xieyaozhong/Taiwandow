@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v8', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v9', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -100,7 +100,7 @@ function newGame(cfg, routePref){
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
         springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0}};
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0}, clashes:[]};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -181,6 +181,7 @@ function localAsk(p, kind, pl){
     case 'encopt': return askEncChoice(p, pl.k, pl.opts, BOARD[pl.sp]);
     case 'eco':    return askEco(p, BOARD[pl.sp]);
     case 'ecopick':return askEcoPick(p, pl.ids);
+    case 'rewind': return askRewind(p, pl.opts, pl.left, BOARD[pl.sp]);
   }
   return Promise.resolve(null);
 }
@@ -316,6 +317,7 @@ async function moveTo(p, dest, my){
   if(my!==RUN) return;
   addLog(p, `${pn(p)} 前進 ${steps} 格，抵達<b>${esc(sp.full)}</b>`);
   { const kind = PANOS[sp.type] ? 'pano' : sp.type; if(kind!=='inn' && !p.visited.includes(kind)) p.visited.push(kind); }
+  const ttr = ttBegin(p, sp);
   switch(sp.type){
     case 'farm':   doFarm(p,sp); break;
     case 'eco':    await doEco(p,sp); break;
@@ -326,10 +328,11 @@ async function moveTo(p, dest, my){
     case 'meet':   await doMeet(p,sp); break;
     case 'inn':    await doInn(p,sp); break;
   }
+  ttEnd(p, ttr);
   if(my===RUN && p.char==='atayal' && isMountain(dest)) await tribeHelp(p, sp);
   if(my===RUN) await checkEvents(p, EVCTX);
   if(my===RUN) await checkRels(p);
-  if(my===RUN) await checkWeird(p, sp);
+  if(my===RUN){ const ttw=ttBegin(p, sp, 'weird'); await checkWeird(p, sp); ttEnd(p, ttw); }
   updateAll();
 }
 
@@ -379,15 +382,17 @@ async function doPanoSpace(p,sp){
   const g=gainPano(p,sp.type);
   addLog(p, `${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
   await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景`);
+  if(sp.type==='mt') await checkClash(p, sp, []);
 }
 async function revealPano(p, g, cap, extra=[]){
   if(!g) return;
   await reveal(p, [{t:'pano', pt:g.t, i:g.idx}, ...extra], cap, `+${g.pts} 分${g.award?`　首位收齊 +${g.award}`:''}`, {t:g.t, have:p.pano[g.t]});
 }
-async function doShop(p,sp){
-  if(await refusedFor(p,sp,'shop')) return;
-  const cards=drawLocal('souv', legOfSp(sp), 3);
+async function doShop(p,sp,preset){
+  if(!preset && await refusedFor(p,sp,'shop')) return;
+  const cards=preset||drawLocal('souv', legOfSp(sp), 3);
   if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
+  ttMark({cards:cards.map(c=>({...c}))});
   let pick = await decide(p, 'shop', {cards, sp:sp.i}, ()=>aiShop(p,cards));
   if(!Array.isArray(pick)) pick=[];
   const chosen=pick.map(i=>cards[i]), cost=shopPrice(p,chosen);
@@ -404,7 +409,7 @@ async function doShop(p,sp){
   } else note(p, `${pn(p)} 在${esc(sp.full)}逛逛，什麼都沒買`);
 }
 async function doTemple(p,sp){
-  p.temples++;
+  p.temples++; ttMark({});
   let n = await decide(p, 'temple', {sp:sp.i}, ()=>aiTemple(p));
   if(!Number.isInteger(n) || n<0 || n>3 || n>p.coins) n=aiTemple(p);
   p.coins-=n; p.temple+=n; addPts(p,'temple',n);
@@ -435,20 +440,21 @@ async function drawBlessing(p, cap, n){
   addLog(p, `${pn(p)} 求到<b>${b.god}・${b.title}</b>籤（${b.desc}，+${b.pts}）`);
   await reveal(p, [{t:'bless', id:card.id, pid:p.id}, ...(p.char==='punk'&&cards.length>1?[abilMark(p,'punk_bless')]:[])], cap, `旅程結束時「${b.desc}」可得 +${b.pts} 分`);
 }
-async function doMeet(p, sp){
-  if(await refusedFor(p,sp,'meet')) return;
-  const cards=draw('meet', p.char==='chief'?2:1);
+async function doMeet(p, sp, presetK){
+  if(!presetK && await refusedFor(p,sp,'meet')) return;
+  const cards = presetK ? [{k:presetK}] : draw('meet', p.char==='chief'?2:1);
   if(!cards.length) return;
   let idx=0;
   if(cards.length>1){ await showAbil(p,'chief_two'); idx = await decide(p, 'enc', {cards, sp:sp.i}, ()=>aiPickEnc(p,cards)); if(!(idx>=0 && idx<cards.length)) idx=0; }
   const card=cards[idx];
-  cards.forEach(c=>discard('meet',c));
+  if(!presetK) cards.forEach(c=>discard('meet',c));
   p.meets++; p.encs.push(card.k);
   // 偶遇選擇題：不同角色看到的選項、得到的結果可能不同
   const ids = encOptions(p, card.k).map(o=>o.id);
   let oid = await decide(p, 'encopt', {k:card.k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, card.k, ids, sp));
   const oo = optOf(card.k, oid);
   if(!ids.includes(oid) || !oo || optCost(p,oo)>p.coins) oid = aiEncChoice(p, card.k, ids, sp);
+  ttMark({k:card.k, opt:oid});
   const res = await applyEncChoice(p, card.k, oid, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; res.cards.push(abilMark(p,'busker_tip')); }
   addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
@@ -459,6 +465,7 @@ async function doMeet(p, sp){
 }
 async function doInn(p, sp){
   const idx=sp.i;
+  if(p.char==='consort' && idx!==0) await consortRewind(p, sp);
   if(state.meal.lvl!==sp.prog){
     Object.values(state.meal.by).forEach(cs=>cs.forEach(c=>discard('meal',c)));
     state.meal={lvl:sp.prog, by:{}};
@@ -524,16 +531,18 @@ function showResults(){
   let html=`<h2>旅程結束</h2><p class="sub">全員抵達墾丁大街。誰的台灣之旅最精彩？</p>`;
   r.forEach((p,i)=>{
     const win = p.score===r[0].score && p.ach.length===r[0].ach.length;
-    html+=`<div class="rank ${win?'win':''}"><div class="no">${win?'👑':i+1}</div>${avatarHTML(p.char,p.color,46)}
+    html+=`<div class="rank tap ${win?'win':''}" data-pid="${p.id}" role="button" tabindex="0"><div class="no">${win?'👑':i+1}</div>${avatarHTML(p.char,p.color,46)}
       <div style="min-width:0;flex:1"><b>${esc(p.name)}</b> <small class="muted">${CHAR[p.char].title}・${CHAR[p.char].name}</small>
       <div class="chips2">${Object.entries(p.bd).filter(([k,v])=>v).map(([k,v])=>`<span>${BD_LABEL[k]} ${v}</span>`).join('')}</div>
       ${p.ach.length?`<div class="chips2">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}</div>
-      <div class="tot" style="color:${p.color}">${p.score}</div></div>`;
+      <div class="tot" style="color:${p.color}">${p.score}<small class="seecards">卡片・計分 ›</small></div></div>`;
   });
+  html+=`<p class="sub tapnote">👆 點頭像，看每個人拿到的卡片和分數怎麼算</p>`;
   html+= isClient() ? `<p class="sub" style="margin-top:10px">房主回到房間後，你就能重新選角色，再開一局。</p><div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rLeave">離開房間</button></div>`
     : isHost() ? `<p class="sub" style="margin-top:10px">「回到房間」可以讓大家重新選角色、加減電腦人數；房間代碼不變，大家不用重新加入。</p><div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rAgain">同樣設定再玩</button><button class="btn red" id="rRoom">回到房間</button></div>`
     : `<div class="foot"><button class="btn ghost" id="rClose">看看地圖</button><button class="btn ghost" id="rSetup">換人設定</button><button class="btn red" id="rAgain">再玩一次</button></div>`;
   const sh=openModal(html,true);
+  sh.querySelectorAll('.rank.tap').forEach(el=>el.onclick=()=>{ const q=state.players.find(x=>x.id===+el.dataset.pid); if(q) openCollection(q, {back:true}); });
   sh.querySelector('#rClose').onclick=closeModal;
   if(sh.querySelector('#rSetup')) sh.querySelector('#rSetup').onclick=()=>{closeModal();showSetup();};
   if(sh.querySelector('#rRoom')) sh.querySelector('#rRoom').onclick=()=>{ closeModal(); hostBackToRoom(); };
@@ -683,19 +692,53 @@ function askMeal(p,display,top,sp){
     sh.querySelector('#skip').onclick=()=>{closeModal();res(null);};
   });
 }
-function openCollection(p){
+// 分數怎麼來的：每一類的明細
+function scoreRows(p){
+  const ps=state.players, rows=[], sg=n=>(n>0?'+':'')+n;
+  const tri=n=>Array.from({length:n},(_,k)=>k+1).join('+');
+  const D = {
+    pano: PANO_KEYS.filter(t=>p.pano[t]).map(t=>`${PANOS[t].name} ${p.pano[t]} 張（${tri(p.pano[t])}）`).join('、'),
+    souv: p.sets.length ? `${p.souvN} 件分成 ${p.sets.length} 組：${p.sets.map(s=>`${s.length} 種 ${s.length*s.length} 分`).join('＋')}` : '',
+    meal: `${p.meals.length} 道小吃 × 6 分`,
+    spring: p.springList.map(x=>`${x.name} ${x.v}`).join('、'),
+    temple: `香油錢 ${p.temple} 元，每元 1 分`,
+    meet: `${p.meets} 次偶遇的結果${p.char==='busker'?'（含藝人打賞）':''}${p.char==='atayal'&&p.helped?'（含部落請客）':''}`,
+    ach: p.ach.join('、'),
+    event: `${(p.evs||[]).length} 張事件卡`,
+    rel: '路上遇到喜歡／討厭的人',
+    weird: '應付怪人的結果',
+    eco: `${(p.animals||[]).length} 種動物＋森林浴`,
+    clash: `${(p.clashes||[]).length} 次和動物起爭執`,
+  };
+  if(state.over){
+    const donors=ps.filter(q=>q.temple>0), vals=[...new Set(donors.map(q=>q.temple))].sort((a,b)=>b-a), r=vals.indexOf(p.temple);
+    if(p.temple>0) D.bonus = `香油錢第 ${r+1} 名${r<3?'':'（有捐就 +2）'}`;
+    const mx=Math.max(0,...ps.map(q=>(q.animals||[]).length));
+    if(mx>0 && (p.animals||[]).length===mx) D.eco += '，收集最多 +4';
+    D.bless = p.bless.map(id=>{ const b=BLESS[id]; return `${b.god}・${b.title}${blessDone(p,b)?` ✓+${b.pts}`:' ✗'}`; }).join('、');
+  } else {
+    D.bless = p.bless.length ? `${p.bless.length} 支籤，旅程結束時才算` : '';
+  }
+  Object.keys(BD_LABEL).forEach(k=>{ const v=p.bd[k]||0; if(v || (k==='bless' && p.bless.length)) rows.push({k, v, d:D[k]||''}); });
+  return `<div class="scoretbl">${rows.map(r=>`<div class="sr"><b>${BD_LABEL[r.k]}</b><span>${r.d}</span><em class="${r.v<0?'neg':''}">${sg(r.v)}</em></div>`).join('')||'<p class="empty">還沒有得分</p>'}
+    <div class="sr tot"><b>合計</b><span>${state.over?'終局加分已算進去':'終局還會加：香油排名、四項成就、祝福籤、動物最多'}</span><em>${p.score}</em></div></div>`;
+}
+function openCollection(p, o={}){
   const C=CHAR[p.char];
   const sh=openModal(`<div class="colhead">${charCardHTML(p.char,{color:p.color,cls:"mini-char"})}<div><h2>${esc(p.name)}的行囊</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p><p class="sub" style="margin-top:6px">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}</p></div></div>
+    <h3 class="sec">分數計算 <small>${state.over?'最後總分':'目前'} ${p.score} 分</small></h3>${scoreRows(p)}
     <h3 class="sec">風景</h3><div class="panos">${PANO_KEYS.map(t=>`<div class="panorow"><span>${PANOS[t].full} ${p.pano[t]}/${PANOS[t].n}</span><div style="max-width:${PANOS[t].n*66}px">${panoStripSVG(t,p.pano[t])}</div></div>`).join('')}</div>
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
     <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id)).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
+    ${(p.clashes||[]).length?`<h3 class="sec">動物爭執 <small>${p.clashes.length} 次・${p.bd.clash>0?'+':''}${p.bd.clash||0} 分</small></h3><div class="cardrow sm">${p.clashes.map(id=>clashCardHTML(id,{w:(p.clashRes||{})[id]})).join('')}</div>`:''}
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
     <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
-    <div class="foot"><button class="btn red" id="cOk">關閉</button></div>`, true);
+    <div class="foot">${o.back?'<button class="btn ghost" id="cBack">‹ 回到結算</button>':''}<button class="btn red" id="cOk">關閉</button></div>`, true);
   sh.querySelector('#cOk').onclick=closeModal;
+  if(o.back) sh.querySelector('#cBack').onclick=()=>{ closeModal(); showResults(); };
 }
 
 /* reveal overlay: shows obtained cards
@@ -980,6 +1023,8 @@ function showRules(){
   <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
   <h3>保育區與野生動物</h3><p>停在<b>保育區</b>時，可以自己探索（免費，越稀有的動物越難遇到，撲空就當森林浴 +1 分），或請導遊帶路（2 元，看兩種動物選一種）。每個保育區住著當地真的有的動物，例如雪霸有櫻花鉤吻鮭、苗栗淺山有石虎、社頂有梅花鹿。每種動物卡依稀有度 1～5 分，同一種只算一次；旅程結束時收集最多種的人再 +4。</p>
+  <h3>動物爭執</h3><p>有些角色跟某種動物特別合不來：8+9 會跟獼猴打架、旅行貓會被護巢的藍鵲追著啄、台商的開發案會被石虎棲地擋下、穿越者王妃見到黑熊會大喊護駕……在住著那種動物的保育區（或山景）遇到時，有機會起爭執，結果看運氣，可能加分也可能扣分、扣錢（每組整趟最多一次，算在「動物爭執」分數）。角色卡上的 🐾 標出他會跟哪種動物吵起來。</p>
+  <h3>穿越者王妃的時光倒流</h3><p>琳妃每到一座夜市（點小吃之前），可以穿越回這段路上的某個時刻，把當時在老街、廟宇、偶遇、保育區或怪人做的決定重來一次，每座夜市最多 2 次。那一次的錢、分數和拿到的卡會先還回去，再用同樣的伴手禮或同一張偶遇卡重新選；看運氣的事（擲筊、探索、偶遇結果）會重新來過。走過的路不會變；如果那時候拿到的錢已經花掉了，就不能重來。</p>
   <h3>怪人事件卡</h3><p>停在老街、廟宇、偶遇或中途夜市時，偶爾會碰上怪人（每段路最多一次），例如一直說你長得像他妹妹的認親大叔、塔位業務、直銷老同學、街頭募款、甩手功阿伯、網美拍照團、化緣的師父、吵架的情侶。一樣要做選擇，有些選項看運氣，有些角色應付起來特別有一套（算在「怪人」分數）。</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>
