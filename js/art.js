@@ -3,6 +3,7 @@
 
 /* ---------- board icons (drawn in currentColor, ~16 units wide) ---------- */
 const ICON = {
+  eco:`<ellipse cx="0" cy="2.6" rx="3.6" ry="3" fill="currentColor"/><ellipse cx="-4.6" cy="-1.6" rx="1.6" ry="2.1" fill="currentColor"/><ellipse cx="-1.6" cy="-4.6" rx="1.6" ry="2.1" fill="currentColor"/><ellipse cx="1.6" cy="-4.6" rx="1.6" ry="2.1" fill="currentColor"/><ellipse cx="4.6" cy="-1.6" rx="1.6" ry="2.1" fill="currentColor"/>`,
   shop:`<ellipse cy=".6" rx="4.6" ry="5.3" fill="currentColor"/><rect x="-2.6" y="-6.7" width="5.2" height="1.9" rx=".6" fill="#5a3f2e"/><rect x="-2.6" y="5.1" width="5.2" height="1.9" rx=".6" fill="#5a3f2e"/><path d="M-2.4 -3.3Q0 -4.6 2.4 -3.3M-4.1 .6H4.1M-2.4 4.4Q0 5.7 2.4 4.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".75"/><path d="M0 7v2.4" stroke="#5a3f2e" stroke-width=".7"/>`,
   farm:`<path d="M-7.2 1.6L0 -5.6L7.2 1.6Q0 3.8 -7.2 1.6Z" fill="currentColor"/><path d="M-3.6 -2H3.6M-5.6 0H5.6" stroke="#fff" stroke-width=".55" opacity=".7"/><circle cx="3.4" cy="4.5" r="2.4" fill="#e7bf4f" stroke="#a57f22" stroke-width=".5"/><circle cx="-2.2" cy="5.2" r="1.9" fill="#e7bf4f" stroke="#a57f22" stroke-width=".5"/>`,
   spring:`<path d="M-6.4 1.4Q-6.4 6.2 0 6.2Q6.4 6.2 6.4 1.4Z" fill="currentColor"/><path d="M-3 -.2q-1.6 -2 0 -3.6q1.6 -1.6 0 -3.4M0 -.2q-1.6 -2 0 -3.6q1.6 -1.6 0 -3.4M3 -.2q-1.6 -2 0 -3.6q1.6 -1.6 0 -3.4" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round"/>`,

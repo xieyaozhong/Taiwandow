@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v7', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v8', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -99,8 +99,8 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{},
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0}};
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0}};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -118,6 +118,11 @@ function nextPlayer(){
   return live[0];
 }
 function legalMoves(p){
+  const L=legalMoves0(p);
+  if(p && p.panic){ const far=L.filter(i=>progOf(i)-progOf(p.pos)>=3); if(far.length) return far; }
+  return L;
+}
+function legalMoves0(p){
   const closed=closedSet(), here=p.pos;
   return reachable(here, blockedFor(p)).filter(i=>{
     const t=BOARD[i].type;
@@ -174,6 +179,8 @@ function localAsk(p, kind, pl){
     case 'bless':  return askBless(p, pl.cards);
     case 'dash':   return askDash(p, BOARD[pl.sp], pl.next);
     case 'encopt': return askEncChoice(p, pl.k, pl.opts, BOARD[pl.sp]);
+    case 'eco':    return askEco(p, BOARD[pl.sp]);
+    case 'ecopick':return askEcoPick(p, pl.ids);
   }
   return Promise.resolve(null);
 }
@@ -192,6 +199,7 @@ async function gameLoop(){
     if(!p){ finishGame(); return; }
     if(await omenCheck(p, my)) continue;
     if(my!==RUN) return;
+    await volcanoPanic(p); if(my!==RUN) return;
     state.current=p.id;
     store.set(SAVE_KEY,state);
     updateAll();
@@ -216,6 +224,7 @@ async function gameLoop(){
   }
 }
 async function chooseDest(p, my){
+  const rogue = await volcanoRogue(p); if(my!==RUN) return null; if(rogue!=null) return rogue;
   if(p.ai){
     if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
     await sleep(760); if(my!==RUN) return null;
@@ -279,6 +288,7 @@ function setPawnAt(p, x, y, ms, ease='linear'){
 async function moveTo(p, dest, my){
   const from=p.pos, steps=progOf(dest)-progOf(from), route=pathTo(from,dest,blockedFor(p));
   EVCTX = {sp:BOARD[dest], steps};
+  p.panic=false;
   let catSq=false, rideClosed=false;
   if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; catSq=true; addLog(p, `${pn(p)} 鑽進了有人的地點 🐾`); }
   if(p.char==='cyclist' && closedSet().has(dest) && !closedSet().has(from)){ rideClosed=true; addLog(p, `${pn(p)} 騎進了沒開放的路線 🚴`); }
@@ -308,6 +318,7 @@ async function moveTo(p, dest, my){
   { const kind = PANOS[sp.type] ? 'pano' : sp.type; if(kind!=='inn' && !p.visited.includes(kind)) p.visited.push(kind); }
   switch(sp.type){
     case 'farm':   doFarm(p,sp); break;
+    case 'eco':    await doEco(p,sp); break;
     case 'spring': await doSpring(p,sp); break;
     case 'mt': case 'sea': case 'field': await doPanoSpace(p,sp); break;
     case 'shop':   await doShop(p,sp); break;
@@ -494,6 +505,7 @@ function finishGame(){
   const ps=state.players;
   const donors=ps.filter(p=>p.temple>0), vals=[...new Set(donors.map(p=>p.temple))].sort((a,b)=>b-a), prizes=[10,7,4];
   donors.forEach(p=>{ const r=vals.indexOf(p.temple), b=r<3?prizes[r]:2; addPts(p,'bonus',b); addLog(p, `${pn(p)} 香油錢 ${p.temple} 元（第 ${r+1} 名），廟宇排名 <b>+${b}</b>`); });
+  { const mx=Math.max(0,...ps.map(p=>(p.animals||[]).length)); if(mx>0) ps.filter(p=>(p.animals||[]).length===mx).forEach(p=>{ addPts(p,'eco',4); addLog(p, `${pn(p)} 收集了 ${mx} 種台灣特有動物（最多），生態圖鑑 <b>+4</b>`); }); }
   ACHS.forEach(a=>{
     const max=Math.max(...ps.map(a.key)); if(max<=0) return;
     ps.filter(p=>a.key(p)===max).forEach(p=>{ const v=3+(p.char==='grandpa'?1:0); p.ach.push(a.name); addPts(p,'ach',v); addLog(p, `${pn(p)} 獲得成就 ${a.icon}<b>${a.name}</b>（${a.desc}）+${v}`); });
@@ -535,6 +547,7 @@ function aiSpaceValue(p,i){
   switch(t){
     case 'inn': v=.6; break;
     case 'farm': v = p.coins<2?5.5 : p.coins<5?3.6 : p.coins<8?2.3 : 1.1; break;
+    case 'eco': v = ecoSpaceValue(p,i); break;
     case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; if(ch==='migrant') v*=.67; break;
     case 'spring': v=2.6+(ch==='grandpa'?1.3:0); break;
     case 'temple': v = (p.coins>=6?2.6 : p.coins>=3?1.6 : p.coins>=1?.9 : .2) + 1.4; if(ch==='devotee'||ch==='punk') v+=1.3; break;
@@ -677,6 +690,7 @@ function openCollection(p){
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
+    <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id)).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
     <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
@@ -913,6 +927,7 @@ function showRules(){
   <ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${CHAR_EVENTS.filter(e=>e.ch===c.id).map(e=>`「${e.title}」${e.when}（${e.pts>0?'+':''}${e.pts}）`).join('；')}</li>`).join('')}</ul>
   <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
+  <h3>保育區與野生動物</h3><p>停在<b>保育區</b>時，可以自己探索（免費，越稀有的動物越難遇到，撲空就當森林浴 +1 分），或請導遊帶路（2 元，看兩種動物選一種）。每個保育區住著當地真的有的動物，例如雪霸有櫻花鉤吻鮭、苗栗淺山有石虎、社頂有梅花鹿。每種動物卡依稀有度 1～5 分，同一種只算一次；旅程結束時收集最多種的人再 +4。</p>
   <h3>怪人事件卡</h3><p>停在老街、廟宇、偶遇或中途夜市時，偶爾會碰上怪人（每段路最多一次），例如一直說你長得像他妹妹的認親大叔、塔位業務、直銷老同學、街頭募款、甩手功阿伯、網美拍照團、化緣的師父、吵架的情侶。一樣要做選擇，有些選項看運氣，有些角色應付起來特別有一套（算在「怪人」分數）。</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>

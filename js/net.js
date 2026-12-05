@@ -186,6 +186,8 @@ const VALIDATE = {
   meal:(p,pl,v)=>v===null || (v&&v.free===true&&pl.top&&!hasEaten(p,pl.top)) || (v&&Number.isInteger(v.idx)&&v.idx>=0&&v.idx<pl.display.length&&!hasEaten(p,pl.display[v.idx])&&mealPrice(p,pl.display[v.idx])<=p.coins),
   bless:(p,pl,v)=>Number.isInteger(v) && v>=0 && v<pl.cards.length,
   dash:(p,pl,v)=>v===true || v===false,
+  eco:(p,pl,v)=>v==='self' || v==='guide',
+  ecopick:(p,pl,v)=>Number.isInteger(v) && v>=0 && v<pl.ids.length,
   encopt:(p,pl,v)=>typeof v==='string' && pl.opts.includes(v) && !!optOf(pl.k,v) && optCost(p,optOf(pl.k,v))<=p.coins,
 };
 function remoteAsk(p, kind, pl, aiFn){
@@ -371,6 +373,7 @@ function specHTML(s){
     case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
     case 'ev': return EV_BY_ID[s.id] && CHAR[s.ch] ? evCardHTML(s.id, {ch:s.ch}) : '';
     case 'abil': return ABIL[s.k] ? abilCardHTML(s.k) : '';
+    case 'ani': return ANIMALS[s.id] ? aniCardHTML(s.id) : '';
     case 'weird': return WEIRD[s.k] ? weirdCardHTML(s.k) : '';
     case 'rel': return REL_BY_ID[s.id] && CHAR[s.a] && CHAR[s.b] ? relCardHTML(s.id, s.a, s.b) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';

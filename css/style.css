@@ -455,3 +455,7 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 /* ---------- weird strangers ---------- */
 .tcard.weird{background:#f8f5fc}
 .tcard.weird .w-ico{font-size:13px;letter-spacing:0}
+
+/* ---------- wildlife ---------- */
+.tcard.ani{background:#fbfdf8}
+.sub b.got{color:var(--muted);text-decoration:line-through;font-weight:600}

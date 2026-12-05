@@ -234,6 +234,7 @@ function optHint(p, o){
   const cost = f.cost ? `花 ${f.cost} 元：` : '';
   if(special) return `${cost}<span class="spc">✦ 你的角色會有不一樣的結果</span>`;
   const t = e => effText(e) || '什麼事都沒有';
+  if(f.alt && p.char==='volcano'){ const best = aiEffValue(p,f.alt.eff)>aiEffValue(p,f.eff) ? f.alt.eff : f.eff; return `${cost}<span class="spc">✦ 算得出來：</span>${t(best)}`; }
   return cost + (f.alt ? `看運氣：${t(f.eff)}，或${t(f.alt.eff)}` : t(f.eff));
 }
 function aiEffValue(p, eff, sp){
@@ -251,7 +252,8 @@ function aiEffValue(p, eff, sp){
 }
 function aiOptValue(p, o, sp){
   const f=effFor(p,o), v=aiEffValue(p, f.eff, sp);
-  return (f.alt ? (1-f.alt.p)*v + f.alt.p*aiEffValue(p, f.alt.eff, sp) : v) - (f.cost||0)*1.05;
+  const va = f.alt ? aiEffValue(p, f.alt.eff, sp) : v;
+  return (f.alt ? (p.char==='volcano' ? Math.max(v,va) : (1-f.alt.p)*v + f.alt.p*va) : v) - (f.cost||0)*1.05;
 }
 function aiEncChoice(p, k, ids, sp){
   let best=ids[0], bv=-1e9;
@@ -266,7 +268,10 @@ async function applyEncChoice(p, k, id, sp){
   if(!o) return res;
   const f=effFor(p,o), parts=[], cat = WEIRD[k] ? 'weird' : 'meet';
   let {eff, say} = f;
-  if(f.alt && Math.random()<f.alt.p){ eff=f.alt.eff; say=f.alt.say; }
+  if(f.alt){
+    if(p.char==='volcano'){ if(aiEffValue(p,f.alt.eff,sp)>aiEffValue(p,f.eff,sp)){ eff=f.alt.eff; say=f.alt.say; } res.cards.push(abilMark(p,'volcano_genius')); }
+    else if(Math.random()<f.alt.p){ eff=f.alt.eff; say=f.alt.say; }
+  }
   const cost=Math.min(f.cost||0, p.coins);
   if(cost){ p.coins-=cost; parts.push(`花 ${cost} 元`); }
   if(eff.coins){ const n = eff.coins<0 ? -Math.min(-eff.coins, p.coins) : eff.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
