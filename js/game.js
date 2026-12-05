@@ -58,6 +58,7 @@ function makeDecks(){
   const d = {
     spring:SPRINGS.map((s,i)=>({id:i,v:s[1]})),
     meet:  ENC_DECK.map((k,i)=>({id:i,k})),
+    weird: Object.keys(typeof WEIRD!=='undefined'?WEIRD:{}).map((k,i)=>({id:i,k})),
     bless: BLESSINGS.map(b=>({id:b.id})),
   };
   // 伴手禮依路段分牌堆、小吃依夜市分牌堆
@@ -99,7 +100,7 @@ function newGame(cfg, routePref){
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
         springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{},
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0}};
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0}};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -317,6 +318,7 @@ async function moveTo(p, dest, my){
   if(my===RUN && p.char==='atayal' && isMountain(dest)) await tribeHelp(p, sp);
   if(my===RUN) await checkEvents(p, EVCTX);
   if(my===RUN) await checkRels(p);
+  if(my===RUN) await checkWeird(p, sp);
   updateAll();
 }
 
@@ -435,7 +437,7 @@ async function doMeet(p, sp){
   const ids = encOptions(p, card.k).map(o=>o.id);
   let oid = await decide(p, 'encopt', {k:card.k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, card.k, ids, sp));
   const oo = optOf(card.k, oid);
-  if(!ids.includes(oid) || !oo || (oo.cost||0)>p.coins) oid = aiEncChoice(p, card.k, ids, sp);
+  if(!ids.includes(oid) || !oo || optCost(p,oo)>p.coins) oid = aiEncChoice(p, card.k, ids, sp);
   const res = await applyEncChoice(p, card.k, oid, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; res.cards.push(abilMark(p,'busker_tip')); }
   addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
@@ -911,6 +913,7 @@ function showRules(){
   <ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${CHAR_EVENTS.filter(e=>e.ch===c.id).map(e=>`「${e.title}」${e.when}（${e.pts>0?'+':''}${e.pts}）`).join('；')}</li>`).join('')}</ul>
   <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
+  <h3>怪人事件卡</h3><p>停在老街、廟宇、偶遇或中途夜市時，偶爾會碰上怪人（每段路最多一次），例如一直說你長得像他妹妹的認親大叔、塔位業務、直銷老同學、街頭募款、甩手功阿伯、網美拍照團、化緣的師父、吵架的情侶。一樣要做選擇，有些選項看運氣，有些角色應付起來特別有一套（算在「怪人」分數）。</p>
   <h3>終局計分</h3><ul><li>香油錢排名：第 1 名 +10、第 2 名 +7、第 3 名 +4，其他有捐的 +2（同額同名次）。</li><li>祝福籤：達成條件的籤各加籤上分數。</li><li>成就各 +3（同分都拿）：🍜 美食家（小吃總價最高）、🎁 伴手禮王（最多件）、💬 話題王（偶遇最多）、♨️ 溫泉控（泡湯最多）。</li></ul>
   <h3>連線對戰</h3><ul><li>在開始畫面切到「連線對戰」，一人按「建立房間」，把 5 碼房間代碼或邀請連結傳給朋友，大家用自己的手機輸入代碼加入。</li><li>房主可以加電腦補位，人到齊後按「開始遊戲」。輪到誰，誰的手機就會跳出選擇；其他人會看到棋子移動和翻開的卡片。</li><li>遊戲由房主的手機運算，房主請保持畫面開著。有人斷線可以重新開連結回來；房主也能讓電腦先代打。遊戲開始後才加入的人會變成觀戰。</li></ul>
   <h3>角色</h3><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}・${c.name}</b>（起始 ${c.coins} 元）：${c.ability}</li>`).join('')}</ul>

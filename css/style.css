@@ -451,3 +451,7 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 .tc-rel .rl{color:#c0506a}
 .tc-rel .rh{color:#6f5f9a}
 .cardrow.sm .tc-rel{display:none}
+
+/* ---------- weird strangers ---------- */
+.tcard.weird{background:#f8f5fc}
+.tcard.weird .w-ico{font-size:13px;letter-spacing:0}

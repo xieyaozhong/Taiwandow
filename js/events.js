@@ -214,7 +214,9 @@ function encOptions(p, k){
   return C.opts.filter(o=>!o.only || o.only.includes(p.char));
 }
 const optOf = (k, id) => (ENC_CHOICES[k]||{opts:[]}).opts.find(o=>o.id===id);
-function effFor(p, o){ const ov=o.by && o.by[p.char]; return ov ? ov : {eff:o.eff}; }
+function effFor(p, o){ const ov=o.by && o.by[p.char]; return ov ? {cost:o.cost, alt:o.alt, ...ov} : {eff:o.eff, cost:o.cost, alt:o.alt}; }
+const optCost = (p, o) => { const f=effFor(p,o); return f.cost||0; };
+const choiceName = k => (ENC[k]||WEIRD[k]||{name:''}).name;
 function effText(eff){
   const out=[];
   if(eff.pano) out.push(eff.pano==='any' ? '任選一種風景' : `下一張${PANOS[eff.pano].name}`);
@@ -228,9 +230,11 @@ function effText(eff){
   return out.join('、');
 }
 function optHint(p, o){
-  const special = !!(o.by && o.by[p.char]);
-  const cost = o.cost ? `花 ${o.cost} 元：` : '';
-  return special ? `${cost}<span class="spc">✦ 你的角色會有不一樣的結果</span>` : cost + effText(o.eff);
+  const f=effFor(p,o), special = !!(o.by && o.by[p.char]);
+  const cost = f.cost ? `花 ${f.cost} 元：` : '';
+  if(special) return `${cost}<span class="spc">✦ 你的角色會有不一樣的結果</span>`;
+  const t = e => effText(e) || '什麼事都沒有';
+  return cost + (f.alt ? `看運氣：${t(f.eff)}，或${t(f.alt.eff)}` : t(f.eff));
 }
 function aiEffValue(p, eff, sp){
   let v=0;
@@ -245,28 +249,35 @@ function aiEffValue(p, eff, sp){
   if(eff.bless) v+= eff.bless>1 ? 3.6 : 3;
   return v;
 }
+function aiOptValue(p, o, sp){
+  const f=effFor(p,o), v=aiEffValue(p, f.eff, sp);
+  return (f.alt ? (1-f.alt.p)*v + f.alt.p*aiEffValue(p, f.alt.eff, sp) : v) - (f.cost||0)*1.05;
+}
 function aiEncChoice(p, k, ids, sp){
   let best=ids[0], bv=-1e9;
-  for(const id of ids){ const o=optOf(k,id); if(!o || (o.cost||0)>p.coins) continue;
-    const v=aiEffValue(p, effFor(p,o).eff, sp) - (o.cost||0)*1.05 + Math.random()*.6; if(v>bv){bv=v;best=id;} }
+  for(const id of ids){ const o=optOf(k,id); if(!o || optCost(p,o)>p.coins) continue;
+    const v=aiOptValue(p,o,sp) + Math.random()*.6; if(v>bv){bv=v;best=id;} }
   return best;
 }
-function aiEncCardValue(p, k){ const ids=encOptions(p,k).filter(o=>(o.cost||0)<=p.coins).map(o=>o.id); return ids.length ? Math.max(...ids.map(id=>{ const o=optOf(k,id); return aiEffValue(p, effFor(p,o).eff) - (o.cost||0); })) : 0; }
+function aiEncCardValue(p, k){ const os=encOptions(p,k).filter(o=>optCost(p,o)<=p.coins); return os.length ? Math.max(...os.map(o=>aiOptValue(p,o))) : 0; }
 
 async function applyEncChoice(p, k, id, sp){
   const o=optOf(k,id), res={text:'', cards:[], strip:null, bless:0};
   if(!o) return res;
-  const {eff, say} = effFor(p,o), parts=[];
-  if(o.cost){ p.coins-=o.cost; parts.push(`花 ${o.cost} 元`); }
-  if(eff.coins){ p.coins+=eff.coins; parts.push(`${eff.coins>0?'+':''}${eff.coins} 元`); }
-  if(eff.pts){ addPts(p,'meet',eff.pts); parts.push(`${eff.pts>0?'+':''}${eff.pts} 分`); }
+  const f=effFor(p,o), parts=[], cat = WEIRD[k] ? 'weird' : 'meet';
+  let {eff, say} = f;
+  if(f.alt && Math.random()<f.alt.p){ eff=f.alt.eff; say=f.alt.say; }
+  const cost=Math.min(f.cost||0, p.coins);
+  if(cost){ p.coins-=cost; parts.push(`花 ${cost} 元`); }
+  if(eff.coins){ const n = eff.coins<0 ? -Math.min(-eff.coins, p.coins) : eff.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
+  if(eff.pts){ addPts(p,cat,eff.pts); parts.push(`${eff.pts>0?'+':''}${eff.pts} 分`); }
   if(eff.temple){ p.temple+=eff.temple; addPts(p,'temple',eff.temple); parts.push(`香油 +${eff.temple}（+${eff.temple} 分）`); }
   if(eff.pano){
     let t=eff.pano;
     if(t==='any' || p.pano[t]>=PANOS[t].n){
       const open=PANO_KEYS.filter(x=>p.pano[x]<PANOS[x].n);
       if(!open.length){ p.coins+=2; parts.push('風景都收齊了，改拿 2 元'); t=null; }
-      else { t = await decide(p, 'pano', {title:`${ENC[k].name}：選一種風景`}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p); }
+      else { t = await decide(p, 'pano', {title:`${choiceName(k)}：選一種風景`}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p); }
     }
     if(t){ const g=gainPano(p,t); parts.push(`${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`); res.cards.push({t:'pano', pt:t, i:g.idx}); res.strip={t, have:p.pano[t]}; }
   }
@@ -287,16 +298,16 @@ async function applyEncChoice(p, k, id, sp){
     else { discard('meal',m); p.coins+=1; parts.push(`${m?m.name+'吃過了，':''}改拿 1 元`); }
   }
   if(eff.bless){ res.bless=eff.bless; parts.push(eff.bless>1?'抽兩支籤選一支':'抽一支祝福籤'); }
-  res.text = `選擇「${o.label}」${say?`——${say}`:''}：${parts.join('、')}`;
+  res.text = `選擇「${o.label}」${say?`——${say}`:''}${parts.length?'：'+parts.join('、'):''}`;
   return res;
 }
 
 function askEncChoice(p, k, ids, sp){
   return new Promise(res=>{
-    const C=ENC_CHOICES[k], E=ENC[k], opts=ids.map(id=>optOf(k,id)).filter(Boolean);
-    const sh=openModal(`<h2>${esc(sp.full)}・偶遇</h2>
-      <div class="encq">${encCardHTML(k)}<div class="encq-r"><p class="encq-say"><b>${E.name}</b>：「${C.q}」</p>
-      <div class="encopts">${opts.map(o=>{ const dis=(o.cost||0)>p.coins;
+    const C=ENC_CHOICES[k], W=WEIRD[k], opts=ids.map(id=>optOf(k,id)).filter(Boolean), q=typeof C.q==='function'?C.q(p):C.q;
+    const sh=openModal(`<h2>${esc(sp.full)}・${W?'怪人出沒':'偶遇'}</h2>
+      <div class="encq">${W?weirdCardHTML(k):encCardHTML(k)}<div class="encq-r"><p class="encq-say"><b>${choiceName(k)}</b>：「${q}」</p>
+      <div class="encopts">${opts.map(o=>{ const dis=optCost(p,o)>p.coins;
         return `<button class="encopt ${o.only?'only':''}" data-id="${o.id}" ${dis?'disabled':''}>${o.only?`<span class="tag">${CHAR[p.char].title}專屬</span>`:''}<b>${esc(o.label)}</b><small>${dis?'錢不夠':optHint(p,o)}</small></button>`; }).join('')}</div></div></div>`);
     sh.querySelectorAll('.encopt').forEach(b=>b.onclick=()=>{ if(b.disabled) return; closeModal(); res(b.dataset.id); });
   });
@@ -443,4 +454,128 @@ async function checkRels(p){
       }
     }
   }
+}
+
+/* =================== 怪人事件卡 =================== */
+// 停在老街、廟宇、偶遇或中途夜市時，有機會碰上怪人（每段路最多一次），一樣是選擇題
+const FEMALE = ['foodie','hipster','student','devotee'];
+const you = p => FEMALE.includes(p.char) ? '妳' : '你';
+const WEIRD = {
+  w_sister:     {name:'認親大叔',   blurb:'「你長得好像我妹妹！真的好像！」'},
+  w_tower:      {name:'塔位業務',   blurb:'「這個塔位現在買，明年翻倍！」'},
+  w_mlm:        {name:'直銷老同學', blurb:'「好久不見！我最近在做一個很棒的事業…」'},
+  w_survey:     {name:'街頭募款',   blurb:'「可以耽誤你三分鐘嗎？」'},
+  w_swing:      {name:'甩手功阿伯', blurb:'「少年仔，一起來甩手，活到九十九！」'},
+  w_influencer: {name:'網美拍照團', blurb:'「可以幫我們拍一百張嗎？要拍到腿長！」'},
+  w_monk:       {name:'化緣的師父', blurb:'「阿彌陀佛，結個善緣吧。」'},
+  w_couple:     {name:'吵架的情侶', blurb:'「你說！是不是他的錯！」'},
+};
+Object.assign(ENC_CHOICES, {
+  w_sister:{q:p=>p.char==='cat' ? '這隻貓長得好像我以前養的阿花！' : `${you(p)}長得好像我${FEMALE.includes(p.char)?'妹妹':'弟弟'}！真的好像！`, opts:[
+    {id:'chat', label:'陪他聊聊', eff:{coins:2}, say:'他說家人搬到國外好多年了，硬塞了紅包給你', alt:{p:.5, eff:{pts:-2}, say:'他一路跟著你講了兩個小時'}, by:{
+      cat:{eff:{pts:2}, say:'他抱著你哭了一場，還餵你吃罐罐'},
+      student:{eff:{pts:2, coins:1}, say:'聊開才知道，他的家人也在國外念書'}}},
+    {id:'run',  label:'說認錯人了，快步離開', eff:{}},
+    {id:'bro',  label:'叫他大哥，一起去吃宵夜', only:['punk'], eff:{coins:-1, pts:2}, say:'吃完已經稱兄道弟'},
+  ]},
+  w_tower:{q:p=>`${FEMALE.includes(p.char)?'小姐':'先生'}，這個塔位現在買，明年翻倍！`, opts:[
+    {id:'listen',label:'聽他說完', eff:{pts:-1}, say:'整整聽了一個小時的投資說明', by:{
+      tycoon:{eff:{pts:2}, say:'陳董反過來跟他談代理，越聊越開心'},
+      grandpa:{eff:{coins:-2}, say:'阿公差點簽約，付了訂金才後悔'}}},
+    {id:'no',    label:'直接拒絕', eff:{}},
+    {id:'karma', label:'跟他講因果', only:['devotee'], eff:{pts:2}, say:'業務被師姐講到默默收起 DM'},
+  ]},
+  w_mlm:{q:'好久不見！我最近在做一個很棒的事業…', opts:[
+    {id:'buy',   label:'買一瓶保健食品', cost:2, eff:{pts:1}, say:'老同學很開心，錢包不太開心', by:{grandpa:{eff:{pts:3}, say:'阿公吃了說腰不痠了（應該是心理作用）'}}},
+    {id:'excuse',label:'說要趕車', eff:{}, alt:{p:.4, eff:{pts:-1}, say:'他追到車站，還塞了一疊 DM'}},
+    {id:'pitch', label:'反過來推銷他', only:['tycoon'], eff:{coins:2}, say:'結果是他跟你下了訂單'},
+  ]},
+  w_survey:{q:'可以耽誤你三分鐘嗎？', opts:[
+    {id:'stop', label:'停下來聽', eff:{coins:-2, pts:1}, say:'捐了一點錢，心裡踏實', alt:{p:.4, eff:{pts:2}, say:'原來是真的公益團體，還送你一張明信片'}, by:{
+      devotee:{eff:{coins:-1, pts:3}, say:'師姐捐了錢，還幫忙發傳單'},
+      student:{eff:{pts:1}, say:'聽不太懂，對方笑著放你走了'}}},
+    {id:'ear',  label:'戴上耳機假裝沒聽到', eff:{}},
+  ]},
+  w_swing:{q:'少年仔，一起來甩手，活到九十九！', opts:[
+    {id:'join', label:'一起甩', eff:{pts:2}, by:{
+      grandpa:{eff:{pts:3}, say:'阿公甩得比阿伯還標準'},
+      punk:{eff:{pts:1}, say:'甩到一半覺得有點丟臉'},
+      cat:{eff:{pts:-1}, say:'被甩來甩去的手嚇跑了'}}},
+    {id:'no',   label:'笑笑婉拒', eff:{}},
+  ]},
+  w_influencer:{q:'可以幫我們拍一百張嗎？要拍到腿長！', opts:[
+    {id:'shoot',label:'幫忙拍', eff:{pts:-1}, say:'拍了四十分鐘，她們還是不滿意', by:{
+      photo:{eff:{pts:3}, say:'專業的來了，她們把你拍的照片 PO 上網大推'},
+      foodie:{eff:{pts:2}, say:'互相追蹤 IG，多了好多粉絲'}}},
+    {id:'no',   label:'假裝趕時間', eff:{}},
+  ]},
+  w_monk:{q:'阿彌陀佛，結個善緣吧。', opts:[
+    {id:'give', label:'給他一點香油錢', cost:1, eff:{}, say:'走沒幾步，看到他在巷口換上便服', alt:{p:.35, eff:{pts:2}, say:'他回送你一串佛珠，好像是真的師父'}, by:{
+      devotee:{cost:0, eff:{pts:2}, say:'師姐一眼看出是假師父，當場請他離開'}}},
+    {id:'no',   label:'雙手合十走開', eff:{}},
+  ]},
+  w_couple:{q:'你說！是不是他的錯！', opts:[
+    {id:'her',  label:'幫女生說話', eff:{pts:2}, say:'女生破涕為笑，請你喝飲料', alt:{p:.5, eff:{pts:-2}, say:'兩個人突然和好，一起轉頭罵你'}},
+    {id:'him',  label:'幫男生說話', eff:{coins:2}, say:'男生感激地塞了 2 元給你', alt:{p:.5, eff:{pts:-2}, say:'女生更生氣了，連你一起罵'}},
+    {id:'run',  label:'默默溜走', eff:{}},
+    {id:'ward', label:'用里長的身分調解', only:['chief'], eff:{pts:3}, say:'兩人當場和好，還說下次要投里長伯一票'},
+  ]},
+});
+
+/* 怪人肖像 */
+const angry = (x,y,c='#e0453a') => `<path d="M${x-3} ${y-1}q2 0 2 -2M${x+3} ${y-1}q-2 0 -2 -2M${x-3} ${y+1}q2 0 2 2M${x+3} ${y+1}q-2 0 -2 2" stroke="${c}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+const drop = (x,y) => `<path d="M${x} ${y}q-2 3 0 4q2 -1 0 -4z" fill="#9fd3dc"/>`;
+Object.assign(PEOPLE, {
+  w_sister:{color:'#7a8a9a', art:person({skin:SK.m, shirt:'#7a8a9a', hc:'#5a524a', style:'bald', mouth:'open', browc:'#3b2a1a',
+    collar:`<path d="M34 40.4L40 44.6L46 40.4" stroke="#5f6f7f" stroke-width="1.6" fill="none"/><circle cx="40" cy="47" r=".8" fill="#5f6f7f"/><circle cx="40" cy="51" r=".8" fill="#5f6f7f"/>`,
+    front:`<g transform="translate(57,40) rotate(10)"><rect x="-7" y="-9" width="14" height="17" rx="1" fill="#fbf6ea" stroke="#d6cfbf" stroke-width=".6"/><rect x="-5.4" y="-7.4" width="10.8" height="10.4" fill="#e3d4b4"/><circle cx="0" cy="-3.6" r="2.4" fill="#8a6a4a"/><path d="M-3.6 3q0 -3.4 3.6 -3.4q3.6 0 3.6 3.4z" fill="#b5664a"/></g>${hand(54,46,SK.m)}<path d="M17 15l3 3M15 21h4M64 11l-2 3" stroke="#e86f4e" stroke-width="1.4" stroke-linecap="round"/>${drop(31,27)}`})},
+  w_tower:{color:'#3a3a48', art:person({skin:SK.l, shirt:'#26262e', hc:'#141210', style:'short', mouth:'grin',
+    collar:`<path d="M31 42L40 50L49 42L46 41L40 46L34 41Z" fill="#fbfaf6"/><path d="M39 46.4l1 -1.4l1 1.4l-.6 8.6h-.8z" fill="#c8453a"/><path d="M31 42L37 61M49 42L43 61" stroke="#121218" stroke-width="1"/>`,
+    front:`<path d="M30 13q10 -5 20 0" stroke="#fff" stroke-width="1" fill="none" opacity=".35"/><g transform="translate(58,42) rotate(-8)"><rect x="-8" y="-11" width="16" height="21" rx="1" fill="#f6efe0" stroke="#d9cdb4" stroke-width=".5"/><path d="M0 -8l-4 3h8z M-2.6 -5h5.2v2h-5.2z M0 -3l-5 3h10z M-3.6 0h7.2v2.2h-7.2z M0 2.2l-6 3.4h12z" fill="#b8862e"/><path d="M-5 8h10" stroke="#c8453a" stroke-width="1"/></g>${hand(55,48,SK.l)}${sparkle(68,14,1.1)}`})},
+  w_mlm:{color:'#d9607a', art:person({skin:SK.l, shirt:'#e98aa0', hc:'#4a2a1a', style:'ponytail', mouth:'grin', eyes:'happy',
+    collar:`<path d="M33 41L40 52L47 41" fill="#fbfaf6"/><path d="M33 41L40 52L47 41" stroke="#c9607a" stroke-width="1.2" fill="none"/><path d="M36 44l4 9l4 -9" stroke="#3d86b8" stroke-width=".9" fill="none"/><rect x="37.4" y="52.4" width="5.2" height="6.4" rx=".8" fill="#fff" stroke="#3d86b8" stroke-width=".6"/>`,
+    front:`<g transform="translate(58,42) rotate(6)"><rect x="-4.6" y="-8" width="9.2" height="16" rx="2.4" fill="#f2c14e"/><rect x="-3" y="-11" width="6" height="3.4" rx="1" fill="#fff"/><rect x="-4.6" y="-2" width="9.2" height="5.4" fill="#fff"/><path d="M-2.6 .6h5.2" stroke="#c8453a" stroke-width="1"/></g>${hand(55,47,SK.l)}${sparkle(66,14)}${sparkle(14,18,.8)}`})},
+  w_survey:{color:'#5a9a5a', art:person({skin:SK.m, shirt:'#f4f1ea', hc:'#2b2420', style:'short', mouth:'grin',
+    collar:`<path d="M20 61Q21.4 46 31 42.6L35 61Z M60 61Q58.6 46 49 42.6L45 61Z" fill="#6aaa5a"/><circle cx="27" cy="50" r="3" fill="#fbfaf6"/><path d="M25.6 50l1 1l2 -2" stroke="#6aaa5a" stroke-width=".8" fill="none"/>`,
+    front:`<g transform="translate(56,44) rotate(-6)"><rect x="-8" y="-11" width="16" height="21" rx="1.4" fill="#b8935a"/><rect x="-6.6" y="-8.6" width="13.2" height="17.4" fill="#fbfaf6"/><rect x="-3" y="-12.4" width="6" height="3" rx="1" fill="#8a8a8a"/><path d="M-5 -5h2M-1.6 -5h6M-5 -1h2M-1.6 -1h6M-5 3h2M-1.6 3h6" stroke="#9a9a9a" stroke-width=".8"/><path d="M-5.2 -5.4l.8 .8l1.4 -1.6M-5.2 -1.4l.8 .8l1.4 -1.6" stroke="#5a9a5a" stroke-width=".7" fill="none"/></g>${hand(53,49,SK.m)}`})},
+  w_swing:{color:'#c8453a', art:person({skin:SK.m, shirt:'#c8453a', hc:'#d9d4ca', style:'bald', mouth:'open', eyes:'happy', browc:'#bdb7ac',
+    collar:`<path d="M34 41.4L40 45L46 41.4" stroke="#fbfaf6" stroke-width="1.6" fill="none"/><path d="M24 46l4 15M56 46l-4 15" stroke="#fbfaf6" stroke-width="1.4"/>`,
+    front:`<path d="M10 36q-4 -10 2 -18M70 36q4 -10 -2 -18M14 40q-6 -8 -2 -16M66 40q6 -8 2 -16" stroke="#e8a466" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/>${hand(13,22,SK.m)}${hand(67,22,SK.m)}<path d="M18 46q-4 -12 -5 -22M62 46q4 -12 5 -22" stroke="#c8453a" stroke-width="4.4" stroke-linecap="round" fill="none"/>`})},
+  w_influencer:{color:'#e8913a', art:person({skin:SK.l, shirt:'#fbf0e0', hc:'#6a3a1e', style:'long', mouth:'open',
+    collar:`<path d="M30 42q10 6 20 0" stroke="#e8913a" stroke-width="1.4" fill="none"/>`,
+    front:`<path d="M24.4 15Q40 6 55.6 15Q63 17 64 20Q40 15 16 20Q17 17 24.4 15Z" fill="#e8c37a"/><path d="M27 13Q40 4 53 13Q40 10 27 13Z" fill="#d9a85a"/><path d="M26.6 14.6Q40 11.6 53.4 14.6" stroke="#c8453a" stroke-width="1.6" fill="none"/>${sunglassesUp.replace(/15\.6/g,'17.4').replace(/19/g,'20.8').replace(/16\.4/g,'18.2')}<path d="M54 50L70 12" stroke="#6a6a72" stroke-width="1.6" stroke-linecap="round"/><g transform="translate(70,11) rotate(22)"><rect x="-4" y="-6.6" width="8" height="13.2" rx="1.4" fill="#2f2f33"/><rect x="-3.2" y="-5.6" width="6.4" height="10.6" rx=".8" fill="#f6c4cf"/></g>${hand(55,48,SK.l)}`})},
+  w_monk:{color:'#a8925a', art:person({skin:SK.m, shirt:'#b9a26a', hc:SK.m, style:'none', mouth:'smile', eyes:'happy',
+    collar:`<path d="M30 43L52 61H44L28 46Z" fill="#8a6a3a"/><path d="M34 41.4Q40 45 46 41.4" stroke="#9a8450" stroke-width="1.2" fill="none"/>`,
+    front:`<path d="M30 13q10 -4 20 0" stroke="${shade(SK.m,.12)}" stroke-width="1" fill="none"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<circle cx="${30+i*2.5}" cy="${45+Math.sin(i/8*Math.PI)*6}" r="1.2" fill="#6a3a1e"/>`).join('')}<g transform="translate(57,48)"><path d="M-8 -2q0 8 8 8q8 0 8 -8z" fill="#5a4a3a"/><ellipse cx="0" cy="-2" rx="8" ry="2" fill="#7a6a5a"/>${coinFig(-2,-3,1.6)}</g>${hand(50,50,SK.m)}${hand(64,50,SK.m)}`})},
+  w_couple:{color:'#b9607a', art:`<g transform="translate(-12,6) scale(.84)">${person({skin:SK.l, shirt:'#e98aa0', hc:'#3b2a1a', style:'ponytail', mouth:'open', browc:'#3b2a1a',
+      front:`${angry(52,10)}<path d="M33.4 20.6l3.6 1.4M46.6 20.6l-3.6 1.4" stroke="#3b2a1a" stroke-width="1.1" stroke-linecap="round"/>`})}</g><g transform="translate(30,10) scale(.8)">${person({skin:SK.m, shirt:'#5b86c0', hc:'#2b2420', style:'short', browc:'#2b2420',
+      front:`${drop(54,16)}${drop(58,22)}`})}</g>`},
+});
+function weirdCardHTML(k, o={}){
+  const W=WEIRD[k]; if(!W) return '';
+  return `<div class="tcard weird ${o.cls||''}" style="--c:#7a5aa8">
+    <div class="tc-band"><span>怪人出沒</span><span class="w-ico">⁉</span></div>
+    <div class="tc-art">${portraitSVG(k)}</div><div class="tc-name">${W.name}</div>
+    <div class="tc-text">${W.blurb}</div></div>`;
+}
+const WEIRD_SPOTS = ['shop','temple','meet'];
+async function checkWeird(p, sp){
+  if(!state || state.over || !sp) return;
+  if(!(WEIRD_SPOTS.includes(sp.type) || (sp.type==='inn' && sp.i!==LAST))) return;
+  const key = sp.type==='inn' ? 'inn'+sp.i : (legOf(sp.i)||'*');
+  p.weirdAt = p.weirdAt || [];
+  if(p.weirdAt.includes(key) || Math.random()>=.16) return;
+  p.weirdAt.push(key);
+  const card=draw('weird',1)[0]; if(!card) return;
+  discard('weird',card);
+  const k=card.k, ids=encOptions(p,k).map(o=>o.id);
+  addLog(p, `${pn(p)} 在${esc(sp.full)}遇到怪人：<b>${WEIRD[k].name}</b>`);
+  let oid = await decide(p, 'encopt', {k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, k, ids, sp));
+  const oo=optOf(k,oid);
+  if(!ids.includes(oid) || !oo || optCost(p,oo)>p.coins) oid=aiEncChoice(p, k, ids, sp);
+  if(state.over) return;
+  const res = await applyEncChoice(p, k, oid, sp);
+  addLog(p, `${pn(p)} 應付${WEIRD[k].name}：${res.text}`);
+  const shown = (isMine(p) ? [] : [{t:'weird', k}]).concat(res.cards);
+  await reveal(p, shown.length ? shown : [{t:'weird', k}], `${pn(p)} 遇到怪人・${WEIRD[k].name}`, res.text);
 }

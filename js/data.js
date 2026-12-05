@@ -343,7 +343,7 @@ const ACHS = [
   {id:'chatter',  name:'話題王',   icon:'💬', desc:'偶遇次數最多', key:p=>p.meets},
   {id:'bather',   name:'溫泉控',   icon:'♨️', desc:'泡湯次數最多', key:p=>p.springs},
 ];
-const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名',bless:'祝福',event:'事件卡',rel:'人情'};
+const BD_LABEL = {souv:'伴手禮',pano:'風景',spring:'溫泉',temple:'香油',meet:'偶遇',meal:'小吃',ach:'成就',bonus:'廟宇排名',bless:'祝福',event:'事件卡',rel:'人情',weird:'怪人'};
 
 /* 祝福籤：旅程結束時達成條件即可加分 */
 const VISIT_KINDS = ['shop','farm','spring','temple','meet','pano'];
