@@ -69,7 +69,7 @@ const ANI_ART = {
 };
 function aniArtSVG(id){
   const A=ANIMALS[id], G=ANI_GROUP[A.g];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${G.color}" opacity=".07"/><ellipse cx="40" cy="31" rx="34" ry="25" fill="${G.color}" opacity=".08"/>${ANI_ART[id]||''}</svg>`;
+  return memo('ani:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${G.color}" opacity=".07"/><ellipse cx="40" cy="31" rx="34" ry="25" fill="${G.color}" opacity=".08"/>${ANI_ART[id]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
 }
 function aniCardHTML(id, o={}){
   const A=ANIMALS[id]; if(!A) return '';

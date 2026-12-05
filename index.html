@@ -9,7 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b9493f'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff' font-family='serif' font-weight='900'%3E台%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,6 +18,7 @@
 <!-- shared gradients for card illustrations -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <radialGradient id="gArtLight" cx=".28" cy=".1" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1a" stop-opacity=".05"/></radialGradient>
     <linearGradient id="gWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b07a"/><stop offset="1" stop-color="#a8693a"/></linearGradient>
     <linearGradient id="gSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f7"/><stop offset=".55" stop-color="#c3cbd0"/><stop offset="1" stop-color="#9aa4ab"/></linearGradient>
     <linearGradient id="gLantern" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8d06a"/><stop offset="1" stop-color="#e7703a"/></linearGradient>
@@ -51,7 +53,7 @@
     <div class="mapvp" id="mapVP">
       <div id="world"><canvas id="mapBg"></canvas><svg id="mapFg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     </div>
-    <div class="banner" id="banner"></div>
+    <div class="hudtop"><div class="banner" id="banner"></div><button class="lastact" id="lastAct" type="button" aria-label="看剛剛發生的事"></button></div>
     <div class="chips" id="chips"></div>
     <div class="mapctl">
       <button id="zIn" title="放大">＋</button>
@@ -63,7 +65,7 @@
   <aside class="side">
     <div id="players" class="players"></div>
     <div class="card"><h3>地點</h3><div class="legend" id="legend"></div></div>
-    <div class="card"><h3>旅途紀錄</h3><ol id="log"></ol></div>
+    <div class="card"><h3>旅途紀錄 <button class="btn ghost sm" id="btnFeed" type="button">看翻開的卡</button></h3><ol id="log"></ol></div>
   </aside>
 </main>
 
@@ -117,6 +119,7 @@
 <script src="js/art2.js"></script>
 <script src="js/art3.js"></script>
 <script src="js/art4.js"></script>
+<script src="js/layout.js"></script>
 <script src="js/map.js"></script>
 <script src="js/game.js"></script>
 <script src="js/events.js"></script>

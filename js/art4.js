@@ -87,8 +87,10 @@ function fromTag(name){
 }
 const nameCls = n => n.length>=6 ? ' small' : '';
 souvArtSVG = function(c){
+  return memo('s:'+c.name, ()=>{
   const S = SOUV_CATS[c.cat], r = SOUV_BY_NAME[c.name];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="${S.color}" opacity=".09"/><ellipse cx="46" cy="27" rx="22" ry="16" fill="${S.color}" opacity=".07"/>${SOUV_ART[(r&&r.art)||c.name]||''}</svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="${S.color}" opacity=".09"/><ellipse cx="46" cy="27" rx="22" ry="16" fill="${S.color}" opacity=".07"/>${SOUV_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  });
 };
 souvCardHTML = function(c, o={}){
   const S = SOUV_CATS[c.cat];
@@ -97,8 +99,10 @@ souvCardHTML = function(c, o={}){
     <div class="tc-art">${souvArtSVG(c)}${fromTag(c.name)}</div><div class="tc-name${nameCls(c.name)}">${c.name}</div>${o.extra||''}</div>`;
 };
 mealArtSVG = function(c){
+  return memo('m:'+c.name, ()=>{
   const r = MEAL_BY_NAME[c.name];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="#b9493f" opacity=".06"/>${MEAL_ART[(r&&r.art)||c.name]||''}</svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="#b9493f" opacity=".06"/>${MEAL_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  });
 };
 mealCardHTML = function(c, o={}){
   return `<div class="tcard meal ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.free?'data-free="1"':''} style="--c:#b9493f">

@@ -351,10 +351,11 @@ const ABIL = {
   atayal_help:  {ch:'atayal',  title:'山裡的族人', text:'部落的朋友伸出援手。', prop:`<path d="M50 34L62 24L74 34v16H50z" fill="#b48a52"/><path d="M47 35L62 21L77 35" stroke="#6e5a3a" stroke-width="2.4" fill="none"/><rect x="58" y="40" width="7" height="10" fill="#5a4630"/><path d="M52 38h4M68 38h4M52 42h4M68 42h4" stroke="#8a6a3a" stroke-width=".8"/><g transform="translate(74,48)"><path d="M0 0v-14" stroke="#b8975a" stroke-width="1"/>${[[-1.6,-14],[1.6,-12],[-1.4,-10],[1.4,-8]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.4" ry="2.6" fill="#e2b84a" transform="rotate(${x>0?25:-25} ${x} ${y})"/>`).join('')}</g>`},
   atayal_omen:  {ch:'atayal',  title:'鳥占',       text:'出發前，聽繡眼畫眉（sisil）的叫聲。', prop:`<path d="M44 30q16 -4 34 2" stroke="#6e5a3a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M70 31q4 -5 8 -4M52 29q-2 -5 -6 -6" stroke="#6e5a3a" stroke-width="1.2" fill="none"/><ellipse cx="74" cy="26" rx="2.4" ry="1.4" fill="#6aa35a"/><ellipse cx="48" cy="24" rx="2.4" ry="1.4" fill="#6aa35a" transform="rotate(-30 48 24)"/><g transform="translate(62,24)"><path d="M3.6 1.2l6 3.4l-1 1.2l-6.4 -2.6z" fill="#6e5a40"/><ellipse cx="0" cy="1.4" rx="5.2" ry="3.6" fill="#9a8460"/><ellipse cx="-.6" cy="2.6" rx="3.4" ry="1.8" fill="#c9b48e"/><circle cx="-4.4" cy="-1.6" r="2.9" fill="#8a9096"/><circle cx="-5.2" cy="-1.8" r="1.2" fill="#fff"/><circle cx="-5.3" cy="-1.8" r=".6" fill="#2b2420"/><path d="M-7.2 -1.2l-1.8 .5l1.8 .5z" fill="#6a5a4a"/></g><path d="M52 12q2 -3 4 0M58 8q2 -3 4 0" stroke="#5a4a7a" stroke-width="1" fill="none"/>`},
 };
-function abilArtSVG(k){
+function abilArtSVG(k){ return memo('ab:'+k, ()=>abilArtSVG0(k)); }
+function abilArtSVG0(k){
   const A=ABIL[k], P=PEOPLE[A.ch];
   const fig = A.fig || `<g transform="translate(-10,8) scale(.82)">${P.art}</g>`;
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${P.color}" opacity=".07"/><circle cx="62" cy="30" r="22" fill="${P.color}" opacity=".12"/><path d="M0 52q40 -6 80 0V60H0z" fill="${P.color}" opacity=".1"/>${fig}${A.prop}</svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${P.color}" opacity=".07"/><circle cx="62" cy="30" r="22" fill="${P.color}" opacity=".12"/><path d="M0 52q40 -6 80 0V60H0z" fill="${P.color}" opacity=".1"/>${fig}${A.prop}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
 }
 function abilCardHTML(k, o={}){
   const A=ABIL[k]; if(!A) return '';

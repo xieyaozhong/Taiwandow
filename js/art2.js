@@ -38,7 +38,7 @@ function hairFront(st,hx,hy,rx,ry,hc){
 function faceSVG(o,hx,hy,hc){
   const ex=4.3, ey=hy+1.2, sk=o.skin||SK.l; let s='';
   if(o.eyes==='happy') s+=`<path d="M${hx-ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0M${hx+ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0" stroke="#3b2a1a" stroke-width="1" fill="none" stroke-linecap="round"/>`;
-  else s+=`<circle cx="${hx-ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx+ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx-ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/><circle cx="${hx+ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/>`;
+  else s+=`<path d="M${hx-ex-1.8} ${ey-1.1}q1.8 -1.4 3.6 0M${hx+ex-1.8} ${ey-1.1}q1.8 -1.4 3.6 0" stroke="#2b2420" stroke-width=".6" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="${hx-ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx+ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx-ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/><circle cx="${hx+ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/>`;
   s+=`<path d="M${hx-ex-1.8} ${ey-3.4}q1.8 -1 3.6 0M${hx+ex-1.8} ${ey-3.4}q1.8 -1 3.6 0" stroke="${o.browc||hc}" stroke-width=".95" fill="none" stroke-linecap="round"/>`;
   s+=`<path d="M${hx-.7} ${hy+4.4}q.7 .7 1.4 0" stroke="${shade(sk,.25)}" stroke-width=".7" fill="none" stroke-linecap="round"/>`;
   s+=`<ellipse cx="${hx-6.8}" cy="${hy+5}" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".32"/><ellipse cx="${hx+6.8}" cy="${hy+5}" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".32"/>`;
@@ -58,12 +58,19 @@ function person(o){
   s += hairBack(o.style,hx,hy,rx,ry,hc);
   s += o.back||'';
   s += `<path d="M11 61Q13 42.5 40 40Q67 42.5 69 61Z" fill="${o.shirt}"/>`;
+  // 衣服的明暗：右側陰影、左肩受光
+  s += `<path d="M69 61Q67.4 44.6 47 41Q60.6 46.4 61.4 61Z" fill="#1a1008" opacity=".1"/><path d="M11 61Q12.6 44.6 33 41Q19.6 45.6 18.6 61Z" fill="#fff" opacity=".09"/>`;
   s += `<path d="M36 ${hy+8}h8v8.5q-4 2.4 -8 0z" fill="${shade(sk,.1)}"/>`;
   s += o.collar||'';
-  s += `<ellipse cx="${hx-rx+.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}"/><ellipse cx="${hx+rx-.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}"/>`;
-  s += `<ellipse cx="${hx}" cy="${hy}" rx="${rx}" ry="${ry}" fill="${sk}"/>`;
+  s += `<ellipse cx="${hx-rx+.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}" stroke="${shade(sk,.16)}" stroke-width=".4"/><ellipse cx="${hx+rx-.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}" stroke="${shade(sk,.16)}" stroke-width=".4"/>`;
+  s += `<ellipse cx="${hx-rx+.2}" cy="${hy+1.6}" rx="1" ry="1.7" fill="${shade(sk,.14)}"/><ellipse cx="${hx+rx-.2}" cy="${hy+1.6}" rx="1" ry="1.7" fill="${shade(sk,.14)}"/>`;
+  s += `<ellipse cx="${hx}" cy="${hy}" rx="${rx}" ry="${ry}" fill="${sk}" stroke="${shade(sk,.17)}" stroke-width=".45"/>`;
+  // 臉的立體感：右側陰影、額頭受光、下巴陰影
+  s += `<path d="M${hx+rx*.3} ${hy-ry*.96}A${rx} ${ry} 0 0 1 ${hx+rx*.3} ${hy+ry*.96}Q${hx+rx*1.12} ${hy} ${hx+rx*.3} ${hy-ry*.96}Z" fill="${shade(sk,.11)}" opacity=".6"/>`;
+  s += `<ellipse cx="${hx-rx*.36}" cy="${hy-ry*.4}" rx="${rx*.3}" ry="${ry*.17}" fill="#fff" opacity=".22" transform="rotate(-18 ${hx-rx*.36} ${hy-ry*.4})"/>`;
   s += faceSVG(o,hx,hy,hc);
   s += hairFront(o.style,hx,hy,rx,ry,hc);
+  if(o.style && o.style!=='bald' && o.style!=='none') s += `<path d="M${hx-rx*.62} ${hy-ry*.6}Q${hx-rx*.22} ${hy-ry*1.16} ${hx+rx*.36} ${hy-ry*1.04}" stroke="#fff" stroke-width="1.1" fill="none" opacity=".22" stroke-linecap="round"/>`;
   s += o.front||'';
   return s;
 }
@@ -132,11 +139,16 @@ const PEOPLE = {
     front:`${sunglassesUp}<circle cx="40" cy="66" r="17" fill="none" stroke="#3b3b3b" stroke-width="3.2"/><path d="M40 66V49" stroke="#3b3b3b" stroke-width="2.4"/><g transform="translate(58,44)"><ellipse rx="3.4" ry="3.6" fill="${SK.m}"/><rect x="-1.2" y="-8.4" width="2.6" height="6" rx="1.3" fill="${SK.m}"/></g>`})},
 };
 
+const ART_CACHE = new Map();
+const memo = (k, f) => { let v=ART_CACHE.get(k); if(v===undefined){ v=f(); ART_CACHE.set(k,v); } return v; };
 function portraitSVG(key){
   const P = PEOPLE[key]; if(!P) return '';
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="28" r="25" fill="${P.color}" opacity=".14"/><circle cx="56" cy="16" r="9" fill="${P.color}" opacity=".08"/>${P.art}</svg>`;
+  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="28" r="25" fill="${P.color}" opacity=".14"/><circle cx="56" cy="16" r="9" fill="${P.color}" opacity=".08"/>${P.art}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
 }
 function avatarHTML(key, ring, size=40){
+  return memo(`a:${key}:${ring}:${size}`, ()=>avatarHTML0(key, ring, size));
+}
+function avatarHTML0(key, ring, size=40){
   const P = PEOPLE[key];
   return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="17 4 46 46" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="80" height="60" fill="${tint(P.color,.86)}"/><circle cx="40" cy="28" r="25" fill="${P.color}" opacity=".18"/>${P.art}</svg></span>`;
 }

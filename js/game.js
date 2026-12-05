@@ -698,22 +698,66 @@ function openCollection(p){
   sh.querySelector('#cOk').onclick=closeModal;
 }
 
-/* reveal overlay: shows obtained cards */
+/* reveal overlay: shows obtained cards
+   停留時間依內容多寡（4～7 秒），點一下可提早關閉，也可以「釘住」慢慢看；
+   同時來的翻卡會排隊，不會互相蓋掉。每張翻卡也會記進「動態」。 */
+const RV = {hist:[], queue:[], busy:false};
+function revealDur(specs, caption, sub, ms){
+  const txt = (String(caption||'')+String(sub||'')).replace(/<[^>]+>/g,'');
+  const n = (specs||[]).length, traitOnly = n>0 && specs.every(s=>s.t==='abil');
+  const d = Math.min(7000, Math.max(traitOnly?3200:4200, 2800 + 900*n + 30*txt.length));
+  return Math.max(d, ms||0);
+}
 function reveal(p, specs, caption, sub, strip, ms){
-  const dur = ms || (isMine(p) ? 2600 : 1500);
-  fx({fx:'reveal', pid:p.id, specs, caption, sub, strip, ms});
+  const dur = revealDur(specs, caption, sub, ms);
+  fx({fx:'reveal', pid:p.id, specs, caption, sub, strip, ms:dur});
   return revealLocal(p, specs.map(specHTML).join(''), caption, sub, strip?panoStripSVG(strip.t, strip.have):null, dur);
 }
 function revealLocal(p, cardsHTML, caption, sub, strip, dur){
-  return new Promise(res=>{
-    const el=$('#reveal');
-    el.innerHTML=`<div class="rv-box" style="--pc:${p.color}"><div class="rv-cap">${caption}</div><div class="rv-cards">${cardsHTML}</div>${sub?`<div class="rv-sub">${sub}</div>`:''}${strip?`<div class="rv-strip">${strip}</div>`:''}<div class="rv-tip">點一下繼續</div></div>`;
-    el.classList.add('show');
-    let done=false;
-    const fin=()=>{ if(done) return; done=true; el.onclick=null; el.classList.remove('show'); setTimeout(res, 180*SPEED); };
-    el.onclick=fin;
-    setTimeout(fin, dur*SPEED);
-  });
+  p = p || {ai:false, color:"#b9493f"};
+  RV.hist.unshift({gid:state&&state.gid, pid:p.id, color:p.color, name:p.name, char:p.char, caption, sub, cards:cardsHTML, at:Date.now()});
+  if(RV.hist.length>40) RV.hist.length=40;
+  return new Promise(res=>{ RV.queue.push({p, cardsHTML, caption, sub, strip, dur, res}); if(!RV.busy) rvNext(); });
+}
+function rvNext(){
+  const it=RV.queue.shift(); if(!it){ RV.busy=false; return; }
+  RV.busy=true;
+  const dur = RV.queue.length ? Math.min(it.dur, 1800) : it.dur;   // 釘住之後排隊的，快速補播
+  const el=$('#reveal'), p=it.p, sp = state && p.pos!=null && BOARD[p.pos] ? BOARD[p.pos] : null;
+  const who = p.char && PEOPLE[p.char] ? `<div class="rv-who">${avatarHTML(p.char,p.color,30)}<b style="color:${p.color}">${esc(p.name||'')}</b>${sp?`<span class="rv-at">📍${esc(sp.full)}</span>`:''}<span class="rv-stat">${p.score} 分・${p.coins} 元</span></div>` : '';
+  el.innerHTML=`<div class="rv-box" style="--pc:${p.color}">${who}<div class="rv-cap">${it.caption}</div><div class="rv-cards">${it.cardsHTML}</div>${it.sub?`<div class="rv-sub">${it.sub}</div>`:''}${it.strip?`<div class="rv-strip">${it.strip}</div>`:''}<div class="rv-bar"><i style="animation-duration:${Math.round(dur*SPEED)}ms"></i></div><div class="rv-foot"><span class="rv-tip">點一下關閉</span><button class="rv-pin" type="button">📌 釘住慢慢看</button></div></div>`;
+  el.classList.remove('pinned'); el.classList.add('show');
+  const pawn = p.id!=null ? document.getElementById('pawn'+p.id) : null; if(pawn) pawn.classList.add('acting');
+  let done=false, timer=null;
+  const fin=()=>{ if(done) return; done=true; clearTimeout(timer); el.onclick=null; el.classList.remove('show','pinned'); if(pawn) pawn.classList.remove('acting'); setTimeout(()=>{ it.res(); rvNext(); }, 180*SPEED); };
+  el.onclick=fin;
+  el.querySelector('.rv-pin').onclick=e=>{ e.stopPropagation(); clearTimeout(timer); el.classList.add('pinned'); e.currentTarget.textContent='已釘住・點一下關閉'; };
+  timer=setTimeout(fin, dur*SPEED);
+}
+/* 動態：最近翻開的卡＋完整旅途紀錄 */
+function showFeed(){
+  if(!state) return;
+  const ago = t => { const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<60?`${s} 秒前`:`${Math.round(s/60)} 分鐘前`; };
+  const items = RV.hist.filter(h=>!state||h.gid===state.gid).slice(0,24).map(h=>`<li class="fd-item" style="--pc:${h.color}"><div class="fd-head">${h.char&&PEOPLE[h.char]?avatarHTML(h.char,h.color,24):'<i class="fd-dot"></i>'}<span class="fd-cap">${h.caption}</span><small>${ago(h.at)}</small></div>${h.sub?`<div class="fd-sub">${h.sub}</div>`:''}${h.cards?`<div class="cardrow sm">${h.cards}</div>`:''}</li>`).join('');
+  const log = state.log.slice(0,80).map(l=>`<li><i style="background:${/^#[0-9a-f]{6}$/i.test(l.c)?l.c:'#ccc'}"></i><span>${isClient()?safeHTML(l.h):l.h}</span></li>`).join('');
+  const sh=openModal(`<h2>動態<small class="h2sub">剛剛發生了什麼事</small></h2>
+    <div class="fd-tabs"><button class="on" data-t="cards">翻開的卡</button><button data-t="log">文字紀錄</button></div>
+    <ol class="fd-list" data-p="cards">${items||'<p class="empty">還沒有翻開的卡</p>'}</ol>
+    <ol class="fd-log" data-p="log" hidden>${log}</ol>
+    <div class="foot"><button class="btn red" id="fdOk">關閉</button></div>`, true);
+  sh.querySelectorAll('.fd-tabs button').forEach(b=>b.onclick=()=>{ sh.querySelectorAll('.fd-tabs button').forEach(x=>x.classList.toggle('on',x===b)); sh.querySelectorAll('[data-p]').forEach(x=>x.hidden=x.dataset.p!==b.dataset.t); });
+  sh.querySelector('#fdOk').onclick=closeModal;
+}
+function renderLastAct(){
+  const el=document.getElementById('lastAct'); if(!el) return;
+  const l = state && state.log && state.log[0];
+  if(!l || (state && state.over)){ el.classList.remove('show'); return; }
+  const txt = String(isClient()?safeHTML(l.h):l.h).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  const key = txt.slice(0,80);
+  if(el.dataset.k===key) return;
+  el.dataset.k=key;
+  el.innerHTML=`<i style="background:${/^#[0-9a-f]{6}$/i.test(l.c)?l.c:'#ccc'}"></i><span>${esc(txt.length>60?txt.slice(0,58)+'…':txt)}</span><b>動態 ›</b>`;
+  el.classList.add('show'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 function floatText(p, txt, color){
   fx({fx:'float', pid:p.id, txt, color});
@@ -727,13 +771,18 @@ function floatText(p, txt, color){
 /* =================== rendering =================== */
 function buildPawns(){
   const g=document.getElementById('pawns'); if(!g||!state) return;
-  g.innerHTML = state.players.map(p=>`<g class="pawn" id="pawn${p.id}"><g class="bob"><ellipse class="shadow" cy=".6" rx="6.6" ry="2.1"/><circle class="mark" r="11" cy="-8" stroke="${p.color}"/><path d="M-5 0C-5.6 -6 -4 -10.5 0 -10.5C4 -10.5 5.6 -6 5 0Z" fill="${p.color}" stroke="#fff" stroke-width=".6"/><circle cy="-12.6" r="3" fill="#f6e6d2" stroke="#00000026" stroke-width=".4"/><path d="M-7 -13.2L0 -18.8L7 -13.2Q0 -11.6 -7 -13.2Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".5"/><text y="-3.8">${initial(p)}</text></g></g>`).join('');
+  g.innerHTML = state.players.map(p=>`<g class="pawn" id="pawn${p.id}">${pawnTokenSVG(p)}</g>`).join('');
   state.players.forEach(p=>{ const el=document.getElementById('pawn'+p.id); el.style.transition='none'; const [x,y]=pawnXY(p); el.style.transform=`translate(${x}px,${y}px)`; });
   g.getBoundingClientRect();
 }
+// 地圖棋子：角色肖像做成的立牌
+function pawnTokenSVG(p){
+  const c=p.color, P=PEOPLE[p.char];
+  return `<g class="bob"><ellipse class="shadow" cy=".9" rx="7.4" ry="2.3"/><path d="M-3.8 .4L-2.3 -5.6H2.3L3.8 .4Z" fill="${shade(c,.18)}"/><rect x="-5" y="-.5" width="10" height="1.9" rx=".95" fill="${shade(c,.32)}"/><circle class="mark" r="12.4" cy="-13.4" stroke="${c}"/><circle cy="-13.4" r="9.6" fill="${c}"/><circle cy="-13.4" r="8.3" fill="#fbf6ea"/>${P?`<svg x="-8.1" y="-21.5" width="16.2" height="16.2" viewBox="17 4 46 46" overflow="hidden"><defs><clipPath id="pk${p.id}"><circle cx="40" cy="27" r="23"/></clipPath></defs><g clip-path="url(#pk${p.id})">${P.art}</g></svg>`:''}<circle cy="-13.4" r="8.3" fill="none" stroke="#fff" stroke-width=".9"/><path d="M-6.4 -18.6a8.3 8.3 0 0 1 9 -3.2" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/></g>`;
+}
 function pawnXY(p){
   const [x,y]=NODE[p.pos], here=occupants(p.pos), k=here.indexOf(p);
-  if(BOARD[p.pos].type==='inn'){ const n=here.length; return [x+(k-(n-1)/2)*9, y+4]; }
+  if(BOARD[p.pos].type==='inn'){ const n=here.length; return [x+(k-(n-1)/2)*(n>3?8.5:12), y+4+(n>3 && k%2 ? -8 : 0)]; }
   if(k<=0) return [x, y+4];
   const o=slot2Offset(p.pos), m=k===1?1:-1; return [x+o[0]*m, y+o[1]*m+4];
 }
@@ -763,15 +812,17 @@ function onNodeTap(i){
   const occ=occupants(i).map(pn).join('、');
   toast(`<b>${esc(b.full)}</b>｜${T.name}：${T.desc}${occ?`<br>在這裡：${occ}`:''}`);
 }
+// 內容沒變就不重畫，手機上省很多
+function setHTML(el, html){ if(!el) return false; if(el._h===html) return false; el.innerHTML=html; el._h=html; return true; }
 function updateChips(){
-  if(!state){ $('#chips').innerHTML=''; return; }
-  $('#chips').innerHTML = state.players.map(p=>`<button class="chip ${state.current===p.id&&!state.over?'on':''}" data-id="${p.id}" style="--pc:${p.color}">${pawnFigure(p.color,initial(p),24)}<b>${p.score}</b><small>🪙${p.coins}</small></button>`).join('');
+  if(!state){ setHTML($('#chips'),''); return; }
+  if(!setHTML($('#chips'), state.players.map(p=>`<button class="chip ${state.current===p.id&&!state.over?'on':''}" data-id="${p.id}" style="--pc:${p.color}">${avatarHTML(p.char,p.color,24)}<b>${p.score}</b><small>🪙${p.coins}</small></button>`).join(''))) return;
   $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>openCollection(P(+b.dataset.id)));
 }
 function updatePlayers(){
   if(!state) return;
   const order = state.players.slice().sort((a,b)=>(isMine(b)&&isOnline()?1:0)-(isMine(a)&&isOnline()?1:0));
-  $('#players').innerHTML = order.map(p=>{
+  const pl=$('#players'), html = order.map(p=>{
     const C=CHAR[p.char], active=state.current===p.id&&!state.over;
     return `<div class="pcard ${active?'active':''}" style="--pc:${p.color}">
       <div class="phead"><span class="avwrap">${avatarHTML(p.char,p.color,44)}<span class="avpawn">${pawnFigure(p.color,initial(p),20)}</span></span>
@@ -783,6 +834,7 @@ function updatePlayers(){
       ${p.ach.length?`<div class="pach">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}
       <div class="pfoot"><span class="ability">✦ ${C.ability}</span>${hostSeatBtn(p)}<button class="link" data-id="${p.id}">行囊 ›</button></div></div>`;
   }).join('');
+  if(!setHTML(pl, html)) return;
   $('#players').querySelectorAll('.link').forEach(b=>b.onclick=()=>openCollection(P(+b.dataset.id)));
   $('#players').querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>takeOver(+b.dataset.take, b.dataset.on==='1'));
 }
@@ -798,7 +850,7 @@ function hostSeatBtn(p){
   const o=state.owners[p.id]; if(!o || o==='ai' || o===NET.id || state.over) return '';
   return p.ai ? `<button class="link" data-take="${p.id}" data-on="0">交還玩家</button>` : `<button class="link" data-take="${p.id}" data-on="1">電腦代打</button>`;
 }
-function renderLog(){ if(!state) return; $('#log').innerHTML=state.log.slice(0,80).map(l=>`<li><i style="background:${/^#[0-9a-f]{6}$/i.test(l.c)?l.c:'#ccc'}"></i><span>${isClient()?safeHTML(l.h):l.h}</span></li>`).join(''); }
+function renderLog(){ if(!state) return; setHTML($('#log'), state.log.slice(0,80).map(l=>`<li><i style="background:${/^#[0-9a-f]{6}$/i.test(l.c)?l.c:'#ccc'}"></i><span>${isClient()?safeHTML(l.h):l.h}</span></li>`).join('')); }
 function updateBanner(){
   const b=$('#banner');
   if(!state){ b.innerHTML=''; b.classList.remove('show'); return; }
@@ -806,13 +858,13 @@ function updateBanner(){
   if(state.over){ const r=ranking()[0]; b.innerHTML=`<span class="msg">旅程結束！${pn(r)} 以 <b>${r.score}</b> 分獲勝</span><button class="btn sm red" id="bRes">看結果</button>`; $('#bRes').onclick=showResults; return; }
   const p=state.current!=null?P(state.current):null;
   if(!p){ b.innerHTML='<span class="msg">…</span>'; return; }
-  const who=`<span class="who">${pawnFigure(p.color,initial(p),30)}</span>`;
+  const who=`<span class="who">${avatarHTML(p.char,p.color,32)}</span>`;
   if(ui.mode==='move'){
     if(ui.sel==null) b.innerHTML=`${who}<span class="msg">輪到 ${pn(p)}：點選發亮的地點<small>不能越過下一站「${nextInns(p.pos,p).map(i=>esc(BOARD[i].full)).join('」或「')}」${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small></span>`;
     else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">前往 <b>${esc(sp.full)}</b>・${progOf(ui.sel)-progOf(p.pos)} 格<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
   } else { const waitRemote = !p.ai && !isMine(p) && isOnline(); b.innerHTML=`${who}<span class="msg">${pn(p)} ${p.ai?'正在旅行中…':waitRemote?'正在自己的手機上決定…':'行動中…'}<small>${esc(BOARD[p.pos].full)}</small></span>`; }
 }
-function updateAll(){ updateBoard(); updatePlayers(); updateChips(); updateBanner(); renderLog(); if(isHost()) scheduleBroadcast(); }
+function updateAll(){ updateBoard(); updatePlayers(); updateChips(); updateBanner(); renderLog(); renderLastAct(); if(isHost()) scheduleBroadcast(); }
 function toast(html,color){
   const box=$('#toasts'), t=document.createElement('div'); t.className='toast';
   t.innerHTML=(color?`<i style="background:${color}"></i>`:'')+`<span>${html}</span>`;
@@ -941,6 +993,7 @@ function showRules(){
 function applySpeed(){ $('#btnSpeed').innerHTML = SPEED<1?'🐇<span class="lbl"> 快速</span>':'🐢<span class="lbl"> 慢遊</span>'; }
 $('#btnSpeed').onclick=()=>{ SPEED=SPEED<1?1:.45; store.set(SPD_KEY,SPEED); applySpeed(); };
 $('#btnRules').onclick=showRules; $('#setupRules').onclick=showRules;
+$('#lastAct').onclick=showFeed; $('#btnFeed').onclick=showFeed;
 $('#btnNew').onclick=()=>{ if(isHost() && state && state.over){ hostBackToRoom(); return; } if(isOnline()){ if(!window.confirm(isHost()?'要結束這個連線房間嗎？其他玩家會被中斷。':'要離開這個連線房間嗎？')) return; leaveRoom(); state=null; showSetup(); return; } if(state&&!state.over&&!window.confirm('要放棄目前的旅程，重新開始嗎？')) return; showSetup(); };
 $('#startBtn').onclick=startFromSetup; $('#resumeBtn').onclick=resumeGame;
 $('#zMe').onclick=()=>{ setFollow(true); if(state){ const p=state.current!=null?P(state.current):state.players[0]; camCenter(...NODE[p.pos], Math.max(cam.s,sDefault()), 500); } };

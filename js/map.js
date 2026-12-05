@@ -55,7 +55,15 @@ function layoutNodes(){
   }
   return p;
 }
-const NODE = layoutNodes();
+// 節點排版很花時間：依地圖內容算一個指紋，結果存在瀏覽器裡，下次直接用
+const LAYOUT_KEY = (()=>{ const str=BOARD.map(b=>b.name+b.type+b.lat+b.lon+b.next.join('.')).join('|')+'|'+COAST.length; let h=5381; for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))|0; return 'taiwandow-layout-'+(h>>>0).toString(36); })();
+const NODE = (()=>{
+  try{ const c=JSON.parse(localStorage.getItem(LAYOUT_KEY)||'null'); if(Array.isArray(c) && c.length===BOARD.length) return c; }catch(e){}
+  if(typeof NODE_PRE!=='undefined' && NODE_PRE.k===LAYOUT_KEY && NODE_PRE.p.length===BOARD.length) return NODE_PRE.p;
+  const p=layoutNodes().map(([x,y])=>[Math.round(x*100)/100, Math.round(y*100)/100]);
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('taiwandow-layout-')&&k!==LAYOUT_KEY).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(LAYOUT_KEY, JSON.stringify(p)); }catch(e){}
+  return p;
+})();
 const EDGES = []; BOARD.forEach(b=>b.next.forEach(n=>EDGES.push([b.i,n])));
 function edgeCtrl(a,b){
   const A=BOARD[a], B=BOARD[b];
@@ -262,14 +270,14 @@ function fgSVG(nPlayers, closedList){
     if(b.type==='inn'){
       const tag = i===0?'起點':i===LAST?'終點':'';
       nodes += `<g class="node inn ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:#f0cd7a" transform="translate(${f1(x)},${f1(y)})">
-        <circle class="hit" r="20"/><circle class="halo" r="18"/><circle class="ring" r="13"/><g transform="scale(1.05)">${ICON.inn}</g>
+        <circle class="hit" r="20"/><ellipse class="shd" cy="4.2" rx="13.4" ry="5.6"/><circle class="halo" r="18"/><circle class="ring" r="13"/><circle class="inner" r="10.4"/><g transform="scale(1.05)">${ICON.inn}</g><path class="gloss" d="M-9.6 -4.6A10.6 10.6 0 0 1 4.2 -9.8"/>
         ${tag?`<g transform="translate(${i===0?'25,3':'0,-21'})"><rect x="-10" y="-6" width="20" height="9" rx="2" fill="#b9493f"/><text class="tag" y="1.2">${tag}</text></g>`:''}
         <text class="lbl big" x="${f1(lx-x)}" y="${f1(L.y-y+8)}" text-anchor="${L.a}">${b.name}</text><text class="lbl sub" x="${f1(lx-x)}" y="${f1(L.y-y+15)}" text-anchor="${L.a}">${b.full.replace(b.name,'')}</text></g>`;
     } else {
       const dbl = nPlayers>=4 && DOUBLE_TYPES.has(b.type), so = slot2Offset(i);
       nodes += `<g class="node ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:${T.color}" transform="translate(${f1(x)},${f1(y)})">
         <circle class="hit" r="15"/><circle class="halo" r="13"/>${dbl?`<circle class="slot2" cx="${so[0]}" cy="${so[1]}" r="5.6"/>`:''}
-        <circle class="ring" r="9"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g>
+        <ellipse class="shd" cy="3" rx="9.4" ry="4.2"/><circle class="ring" r="9"/><circle class="tint" r="7.1"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g><path class="gloss" d="M-6.4 -3.2A7.2 7.2 0 0 1 2.6 -6.8"/>
         <text class="lbl" x="${f1(lx-x)}" y="${f1(L.y-y+6.2)}" text-anchor="${L.a}">${b.name}</text></g>`;
     }
   });
