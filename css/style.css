@@ -547,3 +547,8 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 /* ---- 時光倒流 ---- */
 .encopts.tt .encopt b{color:#7a3a7a}
 .encopts.tt .encopt .bad{color:#b9493f}
+
+/* ---- 動物親和卡 ---- */
+.tcard.aff{background:#f6fbf3}
+.tcard.aff .tc-text{font-size:11px;line-height:1.45}
+.tcard .aff-badge{margin:4px 8px 8px;padding:2px 6px;border-radius:8px;background:#e3f2df;color:#2f6a3e;font-size:11px;font-weight:800;text-align:center}

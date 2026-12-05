@@ -5,7 +5,7 @@
 
 const CLASH = [
   {id:'c_punk_macaque',   ch:'punk',    ani:'macaque',    title:'大戰獼猴',   text:'阿至對著獼猴嗆聲，猴子二話不說撲了上來。',
-    win:{p:.35, pts:2,  say:'跟猴子打成平手，影片在網路上爆紅'}, lose:{pts:-2, coins:-1, say:'臉被抓花，手搖飲也被搶走'}},
+    win:{p:.4,  pts:2,  say:'跟猴子打成平手，影片在網路上爆紅'}, lose:{pts:-1, coins:-1, say:'臉被抓花，手搖飲也被搶走'}},
   {id:'c_foodie_macaque', ch:'foodie',  ani:'macaque',    title:'便當被搶',   text:'阿嬌正在拍便當開箱，一隻獼猴從樹上衝下來。',
     win:{p:.4,  pts:2,  say:'拍到猴子搶便當的畫面，點閱破百萬'}, lose:{pts:-1, coins:-1, say:'便當和自拍棒都被搶走'}},
   {id:'c_student_macaque',ch:'student', ani:'macaque',    title:'手機被搶',   text:'莉莉拿手機拍獼猴，猴子一把搶過手機爬上樹。',

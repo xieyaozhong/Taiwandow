@@ -376,6 +376,7 @@ function specHTML(s){
     case 'abil': return ABIL[s.k] ? abilCardHTML(s.k) : '';
     case 'ani': return ANIMALS[s.id] ? aniCardHTML(s.id) : '';
     case 'clash': return CLASH_BY_ID[s.id] ? clashCardHTML(s.id, {w:s.w}) : '';
+    case 'aff': return AFF_BY_ID[s.id] ? affCardHTML(s.id) : '';
     case 'weird': return WEIRD[s.k] ? weirdCardHTML(s.k) : '';
     case 'rel': return REL_BY_ID[s.id] && CHAR[s.a] && CHAR[s.b] ? relCardHTML(s.id, s.a, s.b) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';

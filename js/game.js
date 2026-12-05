@@ -12,7 +12,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{localStorage.removeItem(k);}catch(e){}},
 };
-const SAVE_KEY='taiwandow-save-v9', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
+const SAVE_KEY='taiwandow-save-v10', CFG_KEY='taiwandow-cfg-v2', SPD_KEY='taiwandow-speed';
 
 let state = null;
 let ui = {mode:null, legal:[], sel:null, resolve:null};
@@ -100,7 +100,7 @@ function newGame(cfg, routePref){
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
         springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
-        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0}, clashes:[]};
+        bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0,aff:0}, clashes:[], affs:[]};
     }),
   };
   addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
@@ -382,6 +382,7 @@ async function doPanoSpace(p,sp){
   const g=gainPano(p,sp.type);
   addLog(p, `${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
   await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景`);
+  await affSight(p, sp);
   if(sp.type==='mt') await checkClash(p, sp, []);
 }
 async function revealPano(p, g, cap, extra=[]){
@@ -709,6 +710,7 @@ function scoreRows(p){
     weird: '應付怪人的結果',
     eco: `${(p.animals||[]).length} 種動物＋森林浴`,
     clash: `${(p.clashes||[]).length} 次和動物起爭執`,
+    aff: (p.affs||[]).map(id=>{ const A=AFF_BY_ID[id]; return A?`${ANIMALS[A.ani].name} +${A.pts}`:''; }).join('、'),
   };
   if(state.over){
     const donors=ps.filter(q=>q.temple>0), vals=[...new Set(donors.map(q=>q.temple))].sort((a,b)=>b-a), r=vals.indexOf(p.temple);
@@ -732,6 +734,7 @@ function openCollection(p, o={}){
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
     <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id)).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
+    ${(p.affs||[]).length?`<h3 class="sec">動物親和 <small>${p.affs.length} 次・+${p.bd.aff||0} 分</small></h3><div class="cardrow sm">${p.affs.map(id=>affCardHTML(id)).join('')}</div>`:''}
     ${(p.clashes||[]).length?`<h3 class="sec">動物爭執 <small>${p.clashes.length} 次・${p.bd.clash>0?'+':''}${p.bd.clash||0} 分</small></h3><div class="cardrow sm">${p.clashes.map(id=>clashCardHTML(id,{w:(p.clashRes||{})[id]})).join('')}</div>`:''}
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
@@ -1023,6 +1026,7 @@ function showRules(){
   <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
   <h3>保育區與野生動物</h3><p>停在<b>保育區</b>時，可以自己探索（免費，越稀有的動物越難遇到，撲空就當森林浴 +1 分），或請導遊帶路（2 元，看兩種動物選一種）。每個保育區住著當地真的有的動物，例如雪霸有櫻花鉤吻鮭、苗栗淺山有石虎、社頂有梅花鹿。每種動物卡依稀有度 1～5 分，同一種只算一次；旅程結束時收集最多種的人再 +4。</p>
+  <h3>動物親和</h3><p>每個角色都有一種特別投緣的台灣動物，例如攝影師和藍腹鷴、旅行貓和石虎、退休阿公和梅花鹿、穿越者王妃和帝雉。把親和的動物收進圖鑑時，會多拿 2～4 分（越難遇到的加越多），並翻出一張親和卡；自己探索時牠們比較願意靠近，請導遊時導遊一定會帶你去看；停在山景、海景或田景時，也有機會巧遇牠（例如海邊的白海豚、田裡的石虎），直接收進圖鑑。角色卡上的 💚 標出他的親和動物。</p>
   <h3>動物爭執</h3><p>有些角色跟某種動物特別合不來：8+9 會跟獼猴打架、旅行貓會被護巢的藍鵲追著啄、台商的開發案會被石虎棲地擋下、穿越者王妃見到黑熊會大喊護駕……在住著那種動物的保育區（或山景）遇到時，有機會起爭執，結果看運氣，可能加分也可能扣分、扣錢（每組整趟最多一次，算在「動物爭執」分數）。角色卡上的 🐾 標出他會跟哪種動物吵起來。</p>
   <h3>穿越者王妃的時光倒流</h3><p>琳妃每到一座夜市（點小吃之前），可以穿越回這段路上的某個時刻，把當時在老街、廟宇、偶遇、保育區或怪人做的決定重來一次，每座夜市最多 2 次。那一次的錢、分數和拿到的卡會先還回去，再用同樣的伴手禮或同一張偶遇卡重新選；看運氣的事（擲筊、探索、偶遇結果）會重新來過。走過的路不會變；如果那時候拿到的錢已經花掉了，就不能重來。</p>
   <h3>怪人事件卡</h3><p>停在老街、廟宇、偶遇或中途夜市時，偶爾會碰上怪人（每段路最多一次），例如一直說你長得像他妹妹的認親大叔、塔位業務、直銷老同學、街頭募款、甩手功阿伯、網美拍照團、化緣的師父、吵架的情侶。一樣要做選擇，有些選項看運氣，有些角色應付起來特別有一套（算在「怪人」分數）。</p>

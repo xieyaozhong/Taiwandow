@@ -82,7 +82,7 @@ function aniCardHTML(id, o={}){
 
 /* =================== 保育區 =================== */
 const ecoLeft = (p, sp) => (ECO_POOL[sp.name]||[]).filter(k=>!(p.animals||[]).includes(k));
-function pickWeighted(list){ const w=list.map(k=>6-ANIMALS[k].pts), sum=w.reduce((a,b)=>a+b,0); let r=Math.random()*sum; for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1]; }
+function pickWeighted(list, p){ const w=list.map(k=>(6-ANIMALS[k].pts)*(p&&affOf(p,k)?3:1)), sum=w.reduce((a,b)=>a+b,0); let r=Math.random()*sum; for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1]; }
 function addAnimal(p, id){
   p.animals=p.animals||[]; if(p.animals.includes(id)) return 0;
   p.animals.push(id); const pts=ANIMALS[id].pts; addPts(p,'eco',pts);
@@ -92,15 +92,16 @@ function addAnimal(p, id){
 function aiEco(p, sp){
   const left=ecoLeft(p,sp); if(!left.length) return 'self';
   if(p.char==='ranger') return 'guide';
+  if(left.some(k=>affOf(p,k)) && p.coins>=GUIDE_COST) return 'guide';
   const avg = left.reduce((a,k)=>a+ANIMALS[k].pts,0)/left.length;
   return p.coins>=GUIDE_COST+2 && avg>=2.5 ? 'guide' : 'self';
 }
-function aiEcoPick(p, ids){ let b=0; ids.forEach((k,i)=>{ if(ANIMALS[k].pts>ANIMALS[ids[b]].pts) b=i; }); return b; }
+function aiEcoPick(p, ids){ const v=k=>ANIMALS[k].pts+affPts(p,k); let b=0; ids.forEach((k,i)=>{ if(v(k)>v(ids[b])) b=i; }); return b; }
 function askEco(p, sp){
   return new Promise(res=>{
     const left=ecoLeft(p,sp), pool=ECO_POOL[sp.name]||[], cost=p.char==='ranger'?0:GUIDE_COST, can=p.coins>=cost && left.length>0;
     const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">保育區</small></h2>
-      <p class="sub">這裡住著：${pool.map(k=>`<b class="${(p.animals||[]).includes(k)?'got':''}">${ANIMALS[k].name}</b>`).join('、')}${left.length?'':'（你都收集到了）'}</p>
+      <p class="sub">這裡住著：${pool.map(k=>`<b class="${(p.animals||[]).includes(k)?'got':''}">${affOf(p,k)?'💚':''}${ANIMALS[k].name}</b>`).join('、')}${left.length?'':'（你都收集到了）'}</p>
       <div class="encopts">
         <button class="encopt" id="ecoSelf"><b>自己探索</b><small>${p.char==='ranger'?'<span class="spc">✦ 保育員一定看得到</span>':'免費；越稀有的動物越難遇到，可能撲空'}</small></button>
         <button class="encopt" id="ecoGuide" ${can?'':'disabled'}><b>請導遊帶路</b><small>${cost?`花 ${cost} 元：`:'<span class="spc">✦ 保育員不用錢：</span>'}帶你看兩種動物，選一種收進圖鑑${left.length?'':'（沒有新的動物了）'}</small></button>
@@ -112,7 +113,7 @@ function askEco(p, sp){
 function askEcoPick(p, ids){
   return new Promise(res=>{
     const sh=openModal(`<h2>導遊帶你看到了…</h2><p class="sub">選一種收進你的動物圖鑑。</p>
-      <div class="cardrow">${ids.map((k,i)=>aniCardHTML(k,{i, cls:'pick'})).join('')}</div>`);
+      <div class="cardrow">${ids.map((k,i)=>aniCardHTML(k,{i, cls:'pick', extra:affOf(p,k)?`<div class="aff-badge">💚 親和 +${affPts(p,k)}</div>`:''})).join('')}</div>`);
     sh.querySelectorAll('.tcard.pick').forEach(c=>c.onclick=()=>{ closeModal(); res(+c.dataset.i); });
   });
 }
@@ -132,17 +133,19 @@ async function doEco(p, sp){
   if(how==='guide'){
     if(cost) p.coins-=cost;
     const ids=[]; const pool=left.slice();
+    const fav=pool.find(k=>affOf(p,k));   // 導遊知道你最想看什麼
+    if(fav){ ids.push(fav); pool.splice(pool.indexOf(fav),1); }
     while(ids.length<2 && pool.length){ const k=pickWeighted(pool); ids.push(k); pool.splice(pool.indexOf(k),1); }
     let idx = ids.length>1 ? await decide(p, 'ecopick', {ids}, ()=>aiEcoPick(p,ids)) : 0;
     if(!(idx>=0 && idx<ids.length)) idx=aiEcoPick(p,ids);
-    const id=ids[idx], pts=addAnimal(p,id);
+    const id=ids[idx], pts=addAnimal(p,id), af=affGain(p,id);
     const ab = p.char==='ranger' ? [abilMark(p,'ranger_guide')] : [];
-    addLog(p, `${pn(p)} 在${esc(sp.full)}請導遊帶路${cost?`（${cost} 元）`:''}，看到了<b>${ANIMALS[id].name}</b>，<b>+${pts} 分</b>`);
-    await reveal(p, [{t:'ani', id}, ...ab], `${pn(p)} 在${esc(sp.full)}看到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分`);
+    addLog(p, `${pn(p)} 在${esc(sp.full)}請導遊帶路${cost?`（${cost} 元）`:''}，看到了<b>${ANIMALS[id].name}</b>，<b>+${pts} 分</b>${af.log}`);
+    await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], `${pn(p)} 在${esc(sp.full)}看到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
     await checkClash(p, sp, ids);
     return;
   }
-  const id=pickWeighted(left), seen = p.char==='ranger' || Math.random()<SPOT[ANIMALS[id].pts];
+  const id=pickWeighted(left, p), seen = p.char==='ranger' || Math.random()<(affOf(p,id) ? Math.max(.8, SPOT[ANIMALS[id].pts]) : SPOT[ANIMALS[id].pts]);
   if(!seen){
     addPts(p,'eco',1); floatText(p,'+1','#2f8a6a');
     addLog(p, `${pn(p)} 在${esc(sp.full)}找了半天，只看到${ANIMALS[id].name}的腳印……森林浴 <b>+1 分</b>`);
@@ -150,16 +153,17 @@ async function doEco(p, sp){
     await checkClash(p, sp, []);
     return;
   }
-  const pts=addAnimal(p,id);
+  const pts=addAnimal(p,id), af=affGain(p,id);
   const ab = p.char==='ranger' && SPOT[ANIMALS[id].pts]<1 ? [abilMark(p,'ranger_spot')] : [];
-  addLog(p, `${pn(p)} 在${esc(sp.full)}自己探索，遇到了<b>${ANIMALS[id].name}</b>！<b>+${pts} 分</b>`);
-  await reveal(p, [{t:'ani', id}, ...ab], `${pn(p)} 在${esc(sp.full)}遇到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分`);
+  addLog(p, `${pn(p)} 在${esc(sp.full)}自己探索，遇到了<b>${ANIMALS[id].name}</b>！<b>+${pts} 分</b>${af.log}`);
+  await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], `${pn(p)} 在${esc(sp.full)}遇到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
   await checkClash(p, sp, [id]);
 }
 function ecoSpaceValue(p, i){
   const sp=BOARD[i], left=ecoLeft(p,sp); if(!left.length) return .9;
   const avg=left.reduce((a,k)=>a+ANIMALS[k].pts*(p.char==='ranger'?1:SPOT[ANIMALS[k].pts]),0)/left.length;
-  return 1.2 + avg + (p.char==='ranger'?1:0);
+  const fav=left.find(k=>affOf(p,k)), favV = fav ? .7*(ANIMALS[fav].pts+affPts(p,fav)) : 0;   // 有親和的動物，值得專程去
+  return 1.2 + avg + (p.char==='ranger'?1:0) + favV;
 }
 
 /* =================== 新角色肖像 =================== */

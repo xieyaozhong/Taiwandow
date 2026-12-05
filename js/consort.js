@@ -43,7 +43,7 @@ RELS.slice(-2).forEach(r=>REL_BY_ID[r.id]=r);
 const TT = {gid:null, recs:{}};
 const TT_KINDS = ['shop','temple','meet','eco','weird'];
 const TT_NUM = ['coins','souvN','temple','temples','meets','mealSpent'];
-const TT_ARR = ['encs','meals','bless','ach','animals','clashes','evs'];
+const TT_ARR = ['encs','meals','bless','ach','animals','clashes','affs','evs'];
 function ttList(p){
   if(TT.gid!==state.gid){ TT.gid=state.gid; TT.recs={}; }
   return (TT.recs[p.id] = TT.recs[p.id] || []);
