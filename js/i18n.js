@@ -131,8 +131,8 @@ const balOf = (s, o, c) => { let n=0; for(const ch of s){ if(o.includes(ch)) n++
 function edgeJoin(pre, v, post){
   for(const [o,c] of [[QO,QC],[PO,PC]]){
     let n=balOf(pre+v+post, o, c);
-    while(n<0){ const i=[...post].findIndex(ch=>c.includes(ch)); if(i<0) break; post=[...post].filter((_,j)=>j!==i).join(''); n++; }
-    while(n>0){ const a=[...pre], i=a.findIndex(ch=>o.includes(ch)); if(i<0) break; pre=a.filter((_,j)=>j!==i).join(''); n--; }
+    while(n<0){ const i=[...post].findIndex(ch=>c.includes(ch)); if(i<0) break; post=[...post].filter((_,j)=>j!==i).join(''); n++; if(!post.trim()) post=''; }
+    while(n>0){ const a=[...pre], i=a.findIndex(ch=>o.includes(ch)); if(i<0) break; pre=a.filter((_,j)=>j!==i).join(''); n--; if(!pre.trim()) pre=''; }
   }
   return pre+v+post;
 }

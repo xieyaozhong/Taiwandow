@@ -560,7 +560,6 @@ html[data-lang="th"]{--serif:"Noto Serif Thai","Noto Sans Thai","Sarabun","Thonb
 html[data-lang="th"] body{line-height:1.6}
 html:not([data-lang="zh"]) .scoretbl .sr{grid-template-columns:minmax(5.6em,max-content) 1fr auto}
 html:not([data-lang="zh"]) .scoretbl .sr b{white-space:normal;max-width:9em}
-html:not([data-lang="zh"]) .hero p br{display:inline}
 html:not([data-lang="zh"]) .hero p{font-size:14px}
 .langhero{position:absolute;top:10px;right:10px;font-size:13px;padding:6px 12px;z-index:2}
 .hero{position:relative}
