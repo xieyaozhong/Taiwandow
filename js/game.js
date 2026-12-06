@@ -99,7 +99,7 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
+        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, kick:1, dodge:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0,aff:0}, clashes:[], affs:[]};
     }),
   };
@@ -182,6 +182,7 @@ function localAsk(p, kind, pl){
     case 'eco':    return askEco(p, BOARD[pl.sp]);
     case 'ecopick':return askEcoPick(p, pl.ids);
     case 'rewind': return askRewind(p, pl.opts, pl.left, BOARD[pl.sp]);
+    case 'kick':   return askKick(p, pl.specs, pl.what);
   }
   return Promise.resolve(null);
 }
@@ -293,7 +294,7 @@ async function moveTo(p, dest, my){
   let catSq=false, rideClosed=false;
   if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; catSq=true; addLog(p, `${pn(p)} 鑽進了有人的地點 🐾`); }
   if(p.char==='cyclist' && closedSet().has(dest) && !closedSet().has(from)){ rideClosed=true; addLog(p, `${pn(p)} 騎進了沒開放的路線 🚴`); }
-  if(BOARD[dest].type==='inn'){ p.squeeze=1; p.dash=1; }
+  if(BOARD[dest].type==='inn'){ p.squeeze=1; p.dash=1; p.kick=1; p.dodge=1; }
   const el=document.getElementById('pawn'+p.id);
   if(el){ el.classList.add('walking'); el.parentNode.appendChild(el); }
   fx({fx:'walk', pid:p.id, route});
@@ -371,17 +372,22 @@ async function tribeHelp(p, sp){
 /* =================== space actions =================== */
 function doFarm(p,sp){ p.coins+=3; p.farms++; floatText(p,'+3 元','#a39a52'); note(p, `${pn(p)} 在${esc(sp.full)}打工換宿，賺到 <b>3 元</b>`); }
 async function doSpring(p,sp){
-  const c=draw('spring',1)[0] || {v:2}, name=springName(sp.name);
-  const v=c.v+(p.char==='grandpa'?1:0);
+  let c=draw('spring',1)[0] || {v:2}; const name=springName(sp.name);
+  if(c.id!=null && await kfKick(p, [{t:'spring', name, v:c.v}], '溫泉卡', ()=>aiKickSpring(p,c))){ discard('spring',c); c=draw('spring',1)[0] || {v:2}; }
+  const shake = p.char==='kungfu';
+  const v=c.v+(p.char==='grandpa'?1:0)+(shake?1:0);
   if(c.id!=null) discard('spring',c);
   p.springs++; p.springList.push({name,v}); addPts(p,'spring',v);
   addLog(p, `${pn(p)} 在${esc(sp.full)}泡湯，♨️ <b>+${v} 分</b>`);
-  await reveal(p, [{t:'spring', name, v}, ...(p.char==='grandpa'?[abilMark(p,'grandpa_spring')]:[])], `${pn(p)} 泡了${esc(name)}`, `+${v} 分${p.char==='grandpa'?'（泡湯行家 +1）':''}`);
+  if(shake) floatText(p,'💦','#7fb8d6');
+  await reveal(p, [{t:'spring', name, v}, ...(p.char==='grandpa'?[abilMark(p,'grandpa_spring')]:[]), ...(shake?[abilMark(p,'kf_shake')]:[])], `${pn(p)} 泡了${esc(name)}`, `+${v} 分${p.char==='grandpa'?'（泡湯行家 +1）':''}${shake?'（狗熊哆嗦毛 +1）':''}`);
 }
 async function doPanoSpace(p,sp){
   const g=gainPano(p,sp.type);
   addLog(p, `${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
-  await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景`);
+  const shake = p.char==='kungfu' && sp.type==='sea' && g;
+  if(shake){ addPts(p,'pano',1); floatText(p,'💦+1','#7fb8d6'); addLog(p, `${pn(p)} 下海玩水，上岸學狗熊抖毛，<b>+1 分</b>`); }
+  await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景${shake?'・狗熊哆嗦毛 +1':''}`, shake?[abilMark(p,'kf_shake')]:[]);
   await affSight(p, sp);
   if(sp.type==='mt') await checkClash(p, sp, []);
 }
@@ -392,6 +398,9 @@ async function revealPano(p, g, cap, extra=[]){
 async function doShop(p,sp,preset){
   if(!preset && await refusedFor(p,sp,'shop')) return;
   const cards=preset||drawLocal('souv', legOfSp(sp), 3);
+  if(!preset && cards.length && await kfKick(p, cards.map(c=>({t:'souv', name:c.name})), '伴手禮', ()=>aiKickShop(p,cards))){
+    cards.forEach(c=>discard('souv',c)); cards.splice(0, cards.length, ...drawLocal('souv', legOfSp(sp), 3));
+  }
   if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
   ttMark({cards:cards.map(c=>({...c}))});
   let pick = await decide(p, 'shop', {cards, sp:sp.i}, ()=>aiShop(p,cards));
@@ -444,6 +453,9 @@ async function drawBlessing(p, cap, n){
 async function doMeet(p, sp, presetK){
   if(!presetK && await refusedFor(p,sp,'meet')) return;
   const cards = presetK ? [{k:presetK}] : draw('meet', p.char==='chief'?2:1);
+  if(!presetK && cards.length && await kfKick(p, cards.map(c=>({t:'enc', k:c.k})), '偶遇卡', ()=>aiKickMeet(p,cards))){
+    cards.forEach(c=>discard('meet',c)); cards.splice(0, cards.length, ...draw('meet', 1));
+  }
   if(!cards.length) return;
   let idx=0;
   if(cards.length>1){ await showAbil(p,'chief_two'); idx = await decide(p, 'enc', {cards, sp:sp.i}, ()=>aiPickEnc(p,cards)); if(!(idx>=0 && idx<cards.length)) idx=0; }
@@ -559,13 +571,14 @@ function aiSpaceValue(p,i){
     case 'farm': v = p.coins<2?5.5 : p.coins<5?3.6 : p.coins<8?2.3 : 1.1; break;
     case 'eco': v = ecoSpaceValue(p,i); break;
     case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; if(ch==='migrant') v*=.67; break;
-    case 'spring': v=2.6+(ch==='grandpa'?1.3:0); break;
+    case 'spring': v=2.6+(ch==='grandpa'||ch==='kungfu'?1.3:0); break;
     case 'temple': v = (p.coins>=6?2.6 : p.coins>=3?1.6 : p.coins>=1?.9 : .2) + 1.4; if(ch==='devotee'||ch==='punk') v+=1.3; break;
     case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); if(ch==='migrant') v*=.67; break;
     default: { const PN=PANOS[t], k=p.pano[t]; v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
   }
   if(t==='farm' && progOf(nextInnIdx(p.pos,p))-progOf(i)<5 && p.coins<3) v+=1.5;
   if(ch==='atayal' && isMountain(i)) v+=1.3;
+  if(ch==='kungfu' && t==='sea' && v>0) v+=1;
   return v;
 }
 function aiBranchBonus(p,i){
@@ -1026,6 +1039,7 @@ function showRules(){
   <p><b>喜歡／討厭</b>：</p><ul>${CHARS.map(c=>`<li>${c.emo} <b>${c.title}</b>：${relsOf(c.id).map(r=>`${r.like?'♥':'⚡'} ${r.label}「${r.title}」`).join('；')}</li>`).join('')}</ul>
   <p><b>雙人事件</b>：${PAIR_EVENTS.map(e=>`${CHAR[e.a].title}×${CHAR[e.b].title}「${e.title}」`).join('、')}</p>
   <h3>保育區與野生動物</h3><p>停在<b>保育區</b>時，可以自己探索（免費，越稀有的動物越難遇到，撲空就當森林浴 +1 分），或請導遊帶路（2 元，看兩種動物選一種）。每個保育區住著當地真的有的動物，例如雪霸有櫻花鉤吻鮭、苗栗淺山有石虎、社頂有梅花鹿。每種動物卡依稀有度 1～5 分，同一種只算一次；旅程結束時收集最多種的人再 +4。</p>
+  <h3>功夫大師的三門絕技</h3><p>熊師傅有三招：<b>閃身步</b>，每段旅程自動躲開第一件扣分或扣錢的壞事（扣分事件卡、偶遇和怪人的壞結果、動物爭執打輸、討厭的人找麻煩）；<b>浪子踢球</b>，每段旅程一次，翻到不滿意的伴手禮、偶遇卡或溫泉卡，可以一腳踢飛重翻；<b>狗熊哆嗦毛</b>，泡完溫泉或在海景玩水上岸，學狗熊抖毛，各多 +1 分。兩招「每段旅程一次」的絕技到夜市就會恢復。</p>
   <h3>動物親和</h3><p>每個角色都有一種特別投緣的台灣動物，例如攝影師和藍腹鷴、旅行貓和石虎、退休阿公和梅花鹿、穿越者王妃和帝雉。把親和的動物收進圖鑑時，會多拿 2～4 分（越難遇到的加越多），並翻出一張親和卡；自己探索時牠們比較願意靠近，請導遊時導遊一定會帶你去看；停在山景、海景或田景時，也有機會巧遇牠（例如海邊的白海豚、田裡的石虎），直接收進圖鑑。角色卡上的 💚 標出他的親和動物。</p>
   <h3>動物爭執</h3><p>有些角色跟某種動物特別合不來：8+9 會跟獼猴打架、旅行貓會被護巢的藍鵲追著啄、台商的開發案會被石虎棲地擋下、穿越者王妃見到黑熊會大喊護駕……在住著那種動物的保育區（或山景）遇到時，有機會起爭執，結果看運氣，可能加分也可能扣分、扣錢（每組整趟最多一次，算在「動物爭執」分數）。角色卡上的 🐾 標出他會跟哪種動物吵起來。</p>
   <h3>穿越者王妃的時光倒流</h3><p>琳妃每到一座夜市（點小吃之前），可以穿越回這段路上的某個時刻，把當時在老街、廟宇、偶遇、保育區或怪人做的決定重來一次，每座夜市最多 2 次。那一次的錢、分數和拿到的卡會先還回去，再用同樣的伴手禮或同一張偶遇卡重新選；看運氣的事（擲筊、探索、偶遇結果）會重新來過。走過的路不會變；如果那時候拿到的錢已經花掉了，就不能重來。</p>

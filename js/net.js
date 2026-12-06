@@ -188,6 +188,7 @@ const VALIDATE = {
   dash:(p,pl,v)=>v===true || v===false,
   eco:(p,pl,v)=>v==='self' || v==='guide',
   ecopick:(p,pl,v)=>Number.isInteger(v) && v>=0 && v<pl.ids.length,
+  kick:(p,pl,v)=>v===true || v===false,
   rewind:(p,pl,v)=>v===null || (Number.isInteger(v) && Array.isArray(pl.opts) && pl.opts.some(o=>o.j===v && !o.no)),
   encopt:(p,pl,v)=>typeof v==='string' && pl.opts.includes(v) && !!optOf(pl.k,v) && optCost(p,optOf(pl.k,v))<=p.coins,
 };

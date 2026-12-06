@@ -85,6 +85,7 @@ async function checkEvents(p, ctx){
     if(E.ch!==p.char || hasEv(p,E.id)) continue;
     let ok=false; try{ ok=!!E.cond(p,ctx); }catch(e){ ok=false; }
     if(!ok || (E.chance!=null && Math.random()>=E.chance)) continue;
+    if(E.pts<0 && kfReady(p)){ const m=kfUse(p, `躲開了扣分卡「${E.title}」`); await reveal(p, [m], `${pn(p)} 閃開了「${E.title}」`, `${E.text}——還好一個閃身躲開了`); continue; }
     const pts=giveEv(p, E.id);
     addLog(p, `${pn(p)} 觸發${pts>0?'專屬分數卡':'扣分卡'}「<b>${E.title}</b>」：${E.text}<b>${pts>0?'+':''}${pts} 分</b>`);
     await reveal(p, [{t:'ev', id:E.id, ch:p.char}], `${pn(p)}・${E.title}`, `${E.when}　${pts>0?'+':''}${pts} 分`);
@@ -272,6 +273,11 @@ async function applyEncChoice(p, k, id, sp){
     if(p.char==='volcano'){ if(aiEffValue(p,f.alt.eff,sp)>aiEffValue(p,f.eff,sp)){ eff=f.alt.eff; say=f.alt.say; } res.cards.push(abilMark(p,'volcano_genius')); }
     else if(Math.random()<f.alt.p){ eff=f.alt.eff; say=f.alt.say; }
   }
+  if(((eff.pts||0)<0 || (eff.coins||0)<0) && kfReady(p)){
+    res.cards.push(kfUse(p, `躲開了${choiceName(k)}的壞結果`));
+    eff={...eff}; if(eff.pts<0) delete eff.pts; if(eff.coins<0) delete eff.coins;
+    say=(say||'')+'——熊師傅一個閃身，壞事全躲開了';
+  }
   const cost=Math.min(f.cost||0, p.coins);
   if(cost){ p.coins-=cost; parts.push(`花 ${cost} 元`); }
   if(eff.coins){ const n = eff.coins<0 ? -Math.min(-eff.coins, p.coins) : eff.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
@@ -427,7 +433,10 @@ function relSummary(ch){
   return `${l.length?`<span class="rl">♥ ${l.join('、')}</span>`:''}${h.length?`<span class="rh">⚡ ${h.join('、')}</span>`:''}`;
 }
 async function applyRel(R, A, B){
-  const e=R.eff, sg=n=>(n>0?'+':'')+n, partsA=[], partsB=[];
+  let e=R.eff; const sg=n=>(n>0?'+':'')+n, partsA=[], partsB=[], marks=[];
+  for(const [X, pk, ck] of [[A,'aPts','aCoins'],[B,'bPts','bCoins']]){
+    if(((e[pk]||0)<0 || (e[ck]||0)<0) && kfReady(X)){ marks.push(kfUse(X, `躲開了${R.like?'':'討厭的人'}找的麻煩`)); e={...e}; if(e[pk]<0) delete e[pk]; if(e[ck]<0) delete e[ck]; }
+  }
   if(e.pay){ const n=Math.min(e.pay, A.coins); if(n>0){ A.coins-=n; B.coins+=n; partsA.push(`-${n} 元`); partsB.push(`+${n} 元`); } }
   if(e.aCoins){ const n=e.aCoins<0 ? -Math.min(-e.aCoins, A.coins) : e.aCoins; if(n){ A.coins+=n; partsA.push(`${sg(n)} 元`); } }
   if(e.bCoins){ const n=e.bCoins<0 ? -Math.min(-e.bCoins, B.coins) : e.bCoins; if(n){ B.coins+=n; partsB.push(`${sg(n)} 元`); } }
@@ -439,7 +448,7 @@ async function applyRel(R, A, B){
   if(partsA.length) floatText(A, partsA.join(' '), R.like?'#d0607a':'#6f5f9a');
   if(partsB.length) floatText(B, partsB.join(' '), R.like?'#d0607a':'#6f5f9a');
   addLog(A, `${R.like?'♥':'⚡'} ${say}（${eff}）`);
-  await reveal(A, [{t:'rel', id:R.id, a:A.char, b:B.char}], `${pn(A)} ${R.like?'喜歡':'討厭'} ${pn(B)}・${R.title}`, `${say}<br>${eff}`, null, 2200);
+  await reveal(A, [{t:'rel', id:R.id, a:A.char, b:B.char}, ...marks], `${pn(A)} ${R.like?'喜歡':'討厭'} ${pn(B)}・${R.title}`, `${say}${marks.length?'——熊師傅一個閃身躲開了':''}<br>${eff}`, null, 2200);
 }
 async function checkRels(p){
   if(!state || state.over || BOARD[p.pos].type==='inn') return;

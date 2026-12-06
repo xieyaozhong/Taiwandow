@@ -71,7 +71,8 @@ async function doClash(p, C, sp){
   p.clashes=p.clashes||[]; p.clashes.push(C.id);
   let win = Math.random()<C.win.p; const ab=[];
   if(p.char==='volcano'){ win=true; ab.push(abilMark(p,'volcano_genius')); }
-  const o = win ? C.win : C.lose, parts=[];
+  let o = win ? C.win : C.lose; const parts=[];
+  if(!win && kfReady(p)){ ab.push(kfUse(p, `躲開了${ANIMALS[C.ani].name}`)); o={say:'一個閃身躲開，毫髮無傷'}; win=true; }
   if(o.coins){ const n = o.coins<0 ? -Math.min(-o.coins, p.coins) : o.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
   if(o.pts){ addPts(p,'clash',o.pts); parts.push(`${o.pts>0?'+':''}${o.pts} 分`); }
   p.clashRes = p.clashRes||{}; p.clashRes[C.id] = win?1:0;
