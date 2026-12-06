@@ -72,13 +72,13 @@ async function doClash(p, C, sp){
   let win = Math.random()<C.win.p; const ab=[];
   if(p.char==='volcano'){ win=true; ab.push(abilMark(p,'volcano_genius')); }
   let o = win ? C.win : C.lose; const parts=[];
-  if(!win && kfReady(p)){ ab.push(kfUse(p, `躲開了${ANIMALS[C.ani].name}`)); o={say:'一個閃身躲開，毫髮無傷'}; win=true; }
-  if(o.coins){ const n = o.coins<0 ? -Math.min(-o.coins, p.coins) : o.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
-  if(o.pts){ addPts(p,'clash',o.pts); parts.push(`${o.pts>0?'+':''}${o.pts} 分`); }
+  if(!win && kfReady(p)){ ab.push(kfUse(p, L`躲開了${ANIMALS[C.ani].name}`)); o={say:'一個閃身躲開，毫髮無傷'}; win=true; }
+  if(o.coins){ const n = o.coins<0 ? -Math.min(-o.coins, p.coins) : o.coins; if(n){ p.coins+=n; parts.push(L`${n>0?'+':''}${n} 元`); } }
+  if(o.pts){ addPts(p,'clash',o.pts); parts.push(L`${o.pts>0?'+':''}${o.pts} 分`); }
   p.clashRes = p.clashRes||{}; p.clashRes[C.id] = win?1:0;
   const eff = parts.join('、') || '沒有影響';
   floatText(p, parts.join(' ') || '⚡', win?'#5f9472':'#c8602a');
-  addLog(p, `⚡ ${pn(p)} 在${esc(sp.full)}和<b>${ANIMALS[C.ani].name}</b>起了爭執：${C.text}${o.say}（${eff}）`);
+  addLog(p, L`⚡ ${pn(p)} 在${esc(sp.full)}和<b>${ANIMALS[C.ani].name}</b>起了爭執：${C.text}${o.say}（${eff}）`);
   await reveal(p, [{t:'clash', id:C.id, w:win?1:0}, ...ab], `${pn(p)} ⚡ ${ANIMALS[C.ani].name}・${C.title}`, `${C.text}<br>${o.say}　${eff}`);
 }
 

@@ -552,3 +552,24 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 .tcard.aff{background:#f6fbf3}
 .tcard.aff .tc-text{font-size:11px;line-height:1.45}
 .tcard .aff-badge{margin:4px 8px 8px;padding:2px 6px;border-radius:8px;background:#e3f2df;color:#2f6a3e;font-size:11px;font-weight:800;text-align:center}
+
+/* ---- 多語系 ---- */
+html[data-lang="en"] *, html[data-lang="th"] *{letter-spacing:normal !important}
+html[data-lang="ja"]{--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","Noto Serif TC",serif;--sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
+html[data-lang="th"]{--serif:"Noto Serif Thai","Noto Sans Thai","Sarabun","Thonburi","Leelawadee UI",serif;--sans:"Noto Sans Thai","Sarabun","Thonburi","Leelawadee UI",-apple-system,BlinkMacSystemFont,sans-serif}
+html[data-lang="th"] body{line-height:1.6}
+html:not([data-lang="zh"]) .scoretbl .sr{grid-template-columns:minmax(5.6em,max-content) 1fr auto}
+html:not([data-lang="zh"]) .scoretbl .sr b{white-space:normal;max-width:9em}
+html:not([data-lang="zh"]) .hero p br{display:inline}
+html:not([data-lang="zh"]) .hero p{font-size:14px}
+.langhero{position:absolute;top:10px;right:10px;font-size:13px;padding:6px 12px;z-index:2}
+.hero{position:relative}
+#btnLang{font-size:13px;padding-left:10px;padding-right:10px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.langbtn{font:inherit;font-size:17px;font-weight:800;padding:16px 10px;border-radius:14px;border:1.5px solid var(--line2,#d9cdb5);background:var(--card,#fffdf8);color:var(--ink,#3b342c);cursor:pointer}
+.langbtn.on{border-color:var(--red,#b9493f);color:var(--red,#b9493f);box-shadow:0 0 0 3px rgba(185,73,63,.12)}
+#mapFg text.hz{writing-mode:horizontal-tb}
+html[data-lang="en"] .hero .en,html[data-lang="th"] .hero .en{display:none}
+html:not([data-lang="zh"]) .tc-band{gap:4px}
+html:not([data-lang="zh"]) .tc-band>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.bless .tc-art text.i18n{font-size:3.1px}

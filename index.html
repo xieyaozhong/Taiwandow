@@ -42,6 +42,7 @@
 <header class="top">
   <div class="brand"><span class="seal">台</span><div><h1>台灣道</h1><small>環島旅圖・基隆 — 墾丁</small></div><span class="netpill" id="netpill" hidden></span></div>
   <div class="hactions">
+    <button class="btn ghost langcur" id="btnLang" type="button" aria-label="Language"></button>
     <button class="btn ghost" id="btnSpeed" title="切換電腦速度">🐢 慢遊</button>
     <button class="btn ghost" id="btnRules">規則</button>
     <button class="btn ghost" id="btnNew">新局</button>
@@ -76,6 +77,7 @@
 <div class="setup" id="setup">
   <div class="setup-inner">
     <div class="hero">
+      <button class="btn ghost langcur langhero" id="btnLang2" type="button" aria-label="Language"></button>
       <div class="hero-seal">台</div>
       <h1>台灣道</h1>
       <div class="en">Taiwandō</div>
@@ -114,6 +116,8 @@
   </div>
 </div>
 
+<script src="js/i18n.js"></script>
+<script>i18nApplyStatic();</script>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>

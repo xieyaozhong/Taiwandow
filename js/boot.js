@@ -3,7 +3,7 @@
 let onlineChar = (store.get('taiwandow-online')||{}).char || 'random';
 function renderOnChar(){
   const ch=CHAR[onlineChar];
-  $('#onChar').innerHTML = (ch?avatarHTML(ch.id,'#b9493f',40):'<span class="ce">🎲</span>')+`<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?`起始 ${ch.coins} 元｜${ch.ability}`:'開局時隨機分配，若跟別人重複也會重抽'}</small></span><span class="chev">›</span>`;
+  $('#onChar').innerHTML = (ch?avatarHTML(ch.id,'#b9493f',40):'<span class="ce">🎲</span>')+`<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局時隨機分配，若跟別人重複也會重抽'}</small></span><span class="chev">›</span>`;
 }
 function pickCharOnline(cb, selfCid){
   const me = selfCid || NET.id;
@@ -49,6 +49,15 @@ function setBusy(b, on, label){ b.disabled=on; if(on){ b.dataset.label=b.textCon
     catch(e){ $('#onErr').textContent=e.message||'加入失敗'; }
     setBusy(b,false);
   };
+  $('#btnLang').onclick=pickLang; $('#btnLang2').onclick=pickLang;
+  // 換語言：重畫所有畫面上的文字
+  window.addEventListener('langchange', ()=>{
+    if($('#sheet').dataset.dismiss==='1') closeModal();   // 正在做決定的視窗不能關，不然會卡住
+    applySpeed(); renderLegend(); renderOnChar();
+    if($('#setup').classList.contains('open')) renderSetup();
+    if(isOnline()) renderLobby();
+    if(state) updateAll();
+  });
   showSetup();
   const q=new URLSearchParams(location.search);
   if(q.get('room')){ switchMode('online'); $('#onCode').value=q.get('room').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); }

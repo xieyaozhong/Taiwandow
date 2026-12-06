@@ -76,13 +76,13 @@ function ttDesc(r){
   const add = k => (B[k]||[]).slice((A[k]||[]).length);
   let what='';
   switch(r.kind){
-    case 'shop': { const got=ttNewSouv(r); what = got.length ? `買了${got.map(x=>x.name).join('、')}` : '什麼都沒買'; break; }
-    case 'temple': { const n=ttGain(r,'temple'), b=add('bless'); what = `${n?`捐 ${n} 元香油錢`:'只有參拜'}，${b.length?`求到「${BLESS[b[0]].god}・${BLESS[b[0]].title}」`:'沒有擲出聖筊'}`; break; }
-    case 'meet': case 'weird': { const o=optOf(c.k, c.opt); what = `${choiceName(c.k)}：選了「${o?o.label:'？'}」`; break; }
-    case 'eco': { const a=add('animals'); what = `${c.how==='guide'?'請導遊':'自己探索'}，${a.length?`看到${ANIMALS[a[0]].name}`:'撲空了'}`; break; }
+    case 'shop': { const got=ttNewSouv(r); what = got.length ? L`買了${got.map(x=>x.name).join('、')}` : '什麼都沒買'; break; }
+    case 'temple': { const n=ttGain(r,'temple'), b=add('bless'); what = `${n?L`捐 ${n} 元香油錢`:'只有參拜'}，${b.length?L`求到「${BLESS[b[0]].god}・${BLESS[b[0]].title}」`:'沒有擲出聖筊'}`; break; }
+    case 'meet': case 'weird': { const o=optOf(c.k, c.opt); what = L`${choiceName(c.k)}：選了「${o?o.label:'？'}」`; break; }
+    case 'eco': { const a=add('animals'); what = `${c.how==='guide'?'請導遊':'自己探索'}，${a.length?L`看到${ANIMALS[a[0]].name}`:'撲空了'}`; break; }
   }
   const dp=B.score-A.score, dc=ttGain(r,'coins'), sg=n=>(n>0?'+':'')+n;
-  const res=[dp?`${sg(dp)} 分`:'', dc?`${sg(dc)} 元`:''].filter(Boolean).join('、') || '沒有加分';
+  const res=[dp?L`${sg(dp)} 分`:'', dc?L`${sg(dc)} 元`:''].filter(Boolean).join('、') || '沒有加分';
   return {t:`${sp.full}・${r.kind==='weird'?'怪人':TYPES[sp.type].name}`, d:`${what}（${res}）`};
 }
 function ttRemoveOne(arr, v){ const s=JSON.stringify(v); for(let i=arr.length-1;i>=0;i--) if(JSON.stringify(arr[i])===s){ arr.splice(i,1); return true; } return false; }
@@ -112,7 +112,7 @@ async function ttRedo(p, r){
   EVCTX = {sp, steps:0, redo:true};
   try{
     switch(r.kind){
-      case 'shop': { const cards=(r.ctx.cards||[]).map(c=>ttPull('souv',c)).filter(Boolean); if(cards.length) await doShop(p, sp, cards); else note(p, `${pn(p)} 回到${esc(sp.full)}，伴手禮都被買走了`); break; }
+      case 'shop': { const cards=(r.ctx.cards||[]).map(c=>ttPull('souv',c)).filter(Boolean); if(cards.length) await doShop(p, sp, cards); else note(p, L`${pn(p)} 回到${esc(sp.full)}，伴手禮都被買走了`); break; }
       case 'temple': await doTemple(p, sp); break;
       case 'meet':   await doMeet(p, sp, r.ctx.k); break;
       case 'eco':    await doEco(p, sp); break;
@@ -137,7 +137,7 @@ function aiRewind(p, recs, js){
 function askRewind(p, opts, left, sp){
   return new Promise(res=>{
     const sh=openModal(`<h2>時光倒流<small class="h2sub">${esc(sp.full)}</small></h2>
-      <p class="sub">進夜市前，可以穿越回這段路上的某個時刻，把當時的決定重來一次（還剩 <b>${left}</b> 次）。走過的路不會變；看運氣的結果會重新來過，可能更好也可能更糟。</p>
+      <p class="sub">${L`進夜市前，可以穿越回這段路上的某個時刻，把當時的決定重來一次（還剩 <b>${left}</b> 次）。`}走過的路不會變；看運氣的結果會重新來過，可能更好也可能更糟。</p>
       <div class="encopts tt">${opts.map(o=>`<button class="encopt" data-j="${o.j}" ${o.no?'disabled':''}><b>⏳ ${esc(o.t)}</b><small>${esc(o.d)}${o.no?`<br><span class="bad">${esc(o.no)}</span>`:''}</small></button>`).join('')}</div>
       <div class="foot"><button class="btn ghost" id="rwNo">不用了，去逛夜市</button></div>`);
     sh.querySelectorAll('.encopt[data-j]').forEach(b=>b.onclick=()=>{ if(b.disabled) return; closeModal(); res(+b.dataset.j); });
@@ -156,8 +156,8 @@ async function consortRewind(p, sp){
     const r=recs[j]; r.used=true; left--;
     p.rewinds=(p.rewinds||0)+1;
     const tsp=BOARD[r.i];
-    addLog(p, `⏳ ${pn(p)} 穿越回<b>${esc(tsp.full)}</b>，重新決定：${esc(opts.find(o=>o.j===j).d)}`);
-    await showAbil(p, 'consort_rewind', `回到${esc(tsp.full)}，重新決定`);
+    addLog(p, L`⏳ ${pn(p)} 穿越回<b>${esc(tsp.full)}</b>，重新決定：${esc(opts.find(o=>o.j===j).d)}`);
+    await showAbil(p, 'consort_rewind', L`回到${esc(tsp.full)}，重新決定`);
     ttUndo(p, r);
     updateAll();
     await ttRedo(p, r);

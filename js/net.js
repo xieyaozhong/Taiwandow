@@ -205,7 +205,7 @@ function remoteAsk(p, kind, pl, aiFn){
 function takeOver(pid, on){
   const p=P(pid); if(!p) return;
   p.ai = on;
-  addLog(p, on ? `${pn(p)} 改由電腦代打` : `${pn(p)} 回到玩家手上`);
+  addLog(p, on ? L`${pn(p)} 改由電腦代打` : L`${pn(p)} 回到玩家手上`);
   if(on && NET.waiter && NET.waiter.pid===pid) NET.waiter.finish(NET.waiter.aiFn());
   updateAll(); broadcastNow();
 }
@@ -216,7 +216,7 @@ function startPresenceLoop(){
       renderLobby();
       if(state && !state.over && NET.waiter){
         const p=P(NET.waiter.pid), cid=ownerOf(p), last=NET.seen[cid]||0;
-        if(Date.now()-last>45000 && Date.now()-NET.waiter.since>45000){ addLog(p, `${pn(p)} 斷線太久了`); takeOver(p.id, true); }
+        if(Date.now()-last>45000 && Date.now()-NET.waiter.since>45000){ addLog(p, L`${pn(p)} 斷線太久了`); takeOver(p.id, true); }
       }
       if(state) updatePlayers();
     } else if(isClient()) sendToHost({t:'ping'});
@@ -412,7 +412,7 @@ function renderLobby(){
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>lobbyRemove(b.dataset.rm));
   box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ const cid=b.dataset.pick; pickCharOnline(c=>lobbySetChar(cid,c), cid); });
   const q=id=>box.querySelector('#'+id);
-  q('btnShare').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:'台灣道', text:`一起來玩台灣道！房間代碼 ${NET.room}`, url:link}); return; } }catch(_){}
+  q('btnShare').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:tr('台灣道'), text:locText(L`一起來玩台灣道！房間代碼 ${NET.room}`), url:link}); return; } }catch(_){}
     try{ await navigator.clipboard.writeText(link); toast('已複製邀請連結'); }catch(_){ toast(link); } };
   if(q('lobbyRoute')) renderRouteSeg(q('lobbyRoute'), v=>{ setupRoute=v; store.set('taiwandow-route',v); publishLobby(); });
   if(q('btnAddAI')) q('btnAddAI').onclick=lobbyAddAI;

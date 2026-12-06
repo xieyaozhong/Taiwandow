@@ -35,7 +35,7 @@ function affGain(p, k){
   p.affs=p.affs||[]; p.affs.push(A.id);
   addPts(p,'aff',A.pts);
   floatText(p, `💚+${A.pts}`, '#4f8a5c');
-  return {specs:[{t:'aff', id:A.id}], log:`，💚 親和「${A.title}」<b>+${A.pts} 分</b>`, sub:`・💚 親和 +${A.pts}`};
+  return {specs:[{t:'aff', id:A.id}], log:L`，💚 親和「${A.title}」<b>+${A.pts} 分</b>`, sub:L`・💚 親和 +${A.pts}`};
 }
 
 function affArtSVG(id){
@@ -70,6 +70,6 @@ async function affSight(p, sp){
   const A = affsOfChar(p.char).find(a=>(AFF_SIGHT[sp.type]||[]).includes(a.ani) && !(p.animals||[]).includes(a.ani));
   if(!A || Math.random()>=.3) return;
   const pts=addAnimal(p, A.ani), af=affGain(p, A.ani);
-  addLog(p, `${pn(p)} 在${esc(sp.full)}巧遇最投緣的<b>${ANIMALS[A.ani].name}</b>，收進圖鑑 <b>+${pts} 分</b>${af.log}`);
-  await reveal(p, [{t:'ani', id:A.ani}, ...af.specs], `${pn(p)} 在${esc(sp.full)}巧遇${ANIMALS[A.ani].name}`, `${ANIMALS[A.ani].tag}・+${pts} 分${af.sub}`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}巧遇最投緣的<b>${ANIMALS[A.ani].name}</b>，收進圖鑑 <b>+${pts} 分</b>${af.log}`);
+  await reveal(p, [{t:'ani', id:A.ani}, ...af.specs], L`${pn(p)} 在${esc(sp.full)}巧遇${ANIMALS[A.ani].name}`, L`${ANIMALS[A.ani].tag}・+${pts} 分${af.sub}`);
 }

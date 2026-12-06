@@ -104,7 +104,7 @@ function askEco(p, sp){
       <p class="sub">這裡住著：${pool.map(k=>`<b class="${(p.animals||[]).includes(k)?'got':''}">${affOf(p,k)?'💚':''}${ANIMALS[k].name}</b>`).join('、')}${left.length?'':'（你都收集到了）'}</p>
       <div class="encopts">
         <button class="encopt" id="ecoSelf"><b>自己探索</b><small>${p.char==='ranger'?'<span class="spc">✦ 保育員一定看得到</span>':'免費；越稀有的動物越難遇到，可能撲空'}</small></button>
-        <button class="encopt" id="ecoGuide" ${can?'':'disabled'}><b>請導遊帶路</b><small>${cost?`花 ${cost} 元：`:'<span class="spc">✦ 保育員不用錢：</span>'}帶你看兩種動物，選一種收進圖鑑${left.length?'':'（沒有新的動物了）'}</small></button>
+        <button class="encopt" id="ecoGuide" ${can?'':'disabled'}><b>請導遊帶路</b><small>${cost?L`花 ${cost} 元：`:'<span class="spc">✦ 保育員不用錢：</span>'}帶你看兩種動物，選一種收進圖鑑${left.length?'':'（沒有新的動物了）'}</small></button>
       </div>`);
     sh.querySelector('#ecoSelf').onclick=()=>{ closeModal(); res('self'); };
     sh.querySelector('#ecoGuide').onclick=()=>{ if(!can) return; closeModal(); res('guide'); };
@@ -125,7 +125,7 @@ async function doEco(p, sp){
   if(how!=='guide') how='self';
   if(!left.length){
     addPts(p,'eco',1); floatText(p,'+1','#2f8a6a');
-    addLog(p, `${pn(p)} 在${esc(sp.full)}散步，動物都看過了，森林浴 <b>+1 分</b>`);
+    addLog(p, L`${pn(p)} 在${esc(sp.full)}散步，動物都看過了，森林浴 <b>+1 分</b>`);
     await checkClash(p, sp, []);
     return;
   }
@@ -140,23 +140,23 @@ async function doEco(p, sp){
     if(!(idx>=0 && idx<ids.length)) idx=aiEcoPick(p,ids);
     const id=ids[idx], pts=addAnimal(p,id), af=affGain(p,id);
     const ab = p.char==='ranger' ? [abilMark(p,'ranger_guide')] : [];
-    addLog(p, `${pn(p)} 在${esc(sp.full)}請導遊帶路${cost?`（${cost} 元）`:''}，看到了<b>${ANIMALS[id].name}</b>，<b>+${pts} 分</b>${af.log}`);
-    await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], `${pn(p)} 在${esc(sp.full)}看到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
+    addLog(p, L`${pn(p)} 在${esc(sp.full)}請導遊帶路${cost?L`（${cost} 元）`:''}，看到了<b>${ANIMALS[id].name}</b>，<b>+${pts} 分</b>${af.log}`);
+    await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], L`${pn(p)} 在${esc(sp.full)}看到${ANIMALS[id].name}`, L`${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
     await checkClash(p, sp, ids);
     return;
   }
   const id=pickWeighted(left, p), seen = p.char==='ranger' || Math.random()<(affOf(p,id) ? Math.max(.8, SPOT[ANIMALS[id].pts]) : SPOT[ANIMALS[id].pts]);
   if(!seen){
     addPts(p,'eco',1); floatText(p,'+1','#2f8a6a');
-    addLog(p, `${pn(p)} 在${esc(sp.full)}找了半天，只看到${ANIMALS[id].name}的腳印……森林浴 <b>+1 分</b>`);
-    gtoast(`${pn(p)} 只看到${ANIMALS[id].name}的腳印，森林浴 +1`, p.color);
+    addLog(p, L`${pn(p)} 在${esc(sp.full)}找了半天，只看到${ANIMALS[id].name}的腳印……森林浴 <b>+1 分</b>`);
+    gtoast(L`${pn(p)} 只看到${ANIMALS[id].name}的腳印，森林浴 +1`, p.color);
     await checkClash(p, sp, []);
     return;
   }
   const pts=addAnimal(p,id), af=affGain(p,id);
   const ab = p.char==='ranger' && SPOT[ANIMALS[id].pts]<1 ? [abilMark(p,'ranger_spot')] : [];
-  addLog(p, `${pn(p)} 在${esc(sp.full)}自己探索，遇到了<b>${ANIMALS[id].name}</b>！<b>+${pts} 分</b>${af.log}`);
-  await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], `${pn(p)} 在${esc(sp.full)}遇到${ANIMALS[id].name}`, `${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}自己探索，遇到了<b>${ANIMALS[id].name}</b>！<b>+${pts} 分</b>${af.log}`);
+  await reveal(p, [{t:'ani', id}, ...af.specs, ...ab], L`${pn(p)} 在${esc(sp.full)}遇到${ANIMALS[id].name}`, L`${ANIMALS[id].tag}・+${pts} 分${af.sub}`);
   await checkClash(p, sp, [id]);
 }
 function ecoSpaceValue(p, i){
@@ -209,15 +209,15 @@ async function volcanoPanic(p){
   p.panicAt=p.pos;
   if(Math.random()>=1/3) return;
   p.panic=true;
-  addLog(p, `${pn(p)}：「大屯火山要爆發了！快往南跑！」（這一步至少走 3 格）`);
+  addLog(p, L`${pn(p)}：「大屯火山要爆發了！快往南跑！」（這一步至少走 3 格）`);
   await showAbil(p,'volcano_panic','這一步至少要走 3 格');
 }
 // 輪到他時：1/6 機會不受控制，自己往附近亂走
 async function volcanoRogue(p){
   if(p.char!=='volcano' || Math.random()>=1/6) return null;
-  const L=legalMoves(p).slice().sort((a,b)=>progOf(a)-progOf(b)).slice(0,3); if(!L.length) return null;
-  const dest=L[Math.floor(Math.random()*L.length)];
-  addLog(p, `${pn(p)} 不受控制，自己跑去<b>${esc(BOARD[dest].full)}</b>了`);
-  await showAbil(p,'volcano_rogue',`自己跑去${esc(BOARD[dest].full)}`);
+  const near=legalMoves(p).slice().sort((a,b)=>progOf(a)-progOf(b)).slice(0,3); if(!near.length) return null;
+  const dest=near[Math.floor(Math.random()*near.length)];
+  addLog(p, L`${pn(p)} 不受控制，自己跑去<b>${esc(BOARD[dest].full)}</b>了`);
+  await showAbil(p,'volcano_rogue',L`自己跑去${esc(BOARD[dest].full)}`);
   return dest;
 }

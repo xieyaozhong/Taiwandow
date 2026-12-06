@@ -85,10 +85,10 @@ async function checkEvents(p, ctx){
     if(E.ch!==p.char || hasEv(p,E.id)) continue;
     let ok=false; try{ ok=!!E.cond(p,ctx); }catch(e){ ok=false; }
     if(!ok || (E.chance!=null && Math.random()>=E.chance)) continue;
-    if(E.pts<0 && kfReady(p)){ const m=kfUse(p, `躲開了扣分卡「${E.title}」`); await reveal(p, [m], `${pn(p)} 閃開了「${E.title}」`, `${E.text}——還好一個閃身躲開了`); continue; }
+    if(E.pts<0 && kfReady(p)){ const m=kfUse(p, L`躲開了扣分卡「${E.title}」`); await reveal(p, [m], L`${pn(p)} 閃開了「${E.title}」`, L`${E.text}——還好一個閃身躲開了`); continue; }
     const pts=giveEv(p, E.id);
-    addLog(p, `${pn(p)} 觸發${pts>0?'專屬分數卡':'扣分卡'}「<b>${E.title}</b>」：${E.text}<b>${pts>0?'+':''}${pts} 分</b>`);
-    await reveal(p, [{t:'ev', id:E.id, ch:p.char}], `${pn(p)}・${E.title}`, `${E.when}　${pts>0?'+':''}${pts} 分`);
+    addLog(p, L`${pn(p)} 觸發${pts>0?'專屬分數卡':'扣分卡'}「<b>${E.title}</b>」：${E.text}<b>${pts>0?'+':''}${pts} 分</b>`);
+    await reveal(p, [{t:'ev', id:E.id, ch:p.char}], `${pn(p)}・${E.title}`, L`${E.when}　${pts>0?'+':''}${pts} 分`);
   }
   if(BOARD[p.pos].type==='inn') return;
   const b=BOARD[p.pos];
@@ -100,8 +100,8 @@ async function checkEvents(p, ctx){
       if(hasEv(p,E.id) || hasEv(q,E.id)) continue;
       const a=giveEv(p,E.id), c=giveEv(q,E.id);
       const sg = n => (n>0?'+':'')+n;
-      addLog(p, `${pn(p)} 在路上遇到 ${pn(q)}：「<b>${E.title}</b>」${E.text}（${esc(p.name)} ${sg(a)}、${esc(q.name)} ${sg(c)}）`);
-      await reveal(p, [{t:'ev', id:E.id, ch:p.char}, {t:'ev', id:E.id, ch:q.char}], `${pn(p)} 遇到 ${pn(q)}・${E.title}`, `${esc(p.name)} ${sg(a)}　${esc(q.name)} ${sg(c)}`);
+      addLog(p, L`${pn(p)} 在路上遇到 ${pn(q)}：「<b>${E.title}</b>」${E.text}（${esc(p.name)} ${sg(a)}、${esc(q.name)} ${sg(c)}）`);
+      await reveal(p, [{t:'ev', id:E.id, ch:p.char}, {t:'ev', id:E.id, ch:q.char}], L`${pn(p)} 遇到 ${pn(q)}・${E.title}`, `${esc(p.name)} ${sg(a)}　${esc(q.name)} ${sg(c)}`);
     }
   }
 }
@@ -220,23 +220,23 @@ const optCost = (p, o) => { const f=effFor(p,o); return f.cost||0; };
 const choiceName = k => (ENC[k]||WEIRD[k]||{name:''}).name;
 function effText(eff){
   const out=[];
-  if(eff.pano) out.push(eff.pano==='any' ? '任選一種風景' : `下一張${PANOS[eff.pano].name}`);
+  if(eff.pano) out.push(eff.pano==='any' ? '任選一種風景' : L`下一張${PANOS[eff.pano].name}`);
   if(eff.souv) out.push('一件在地伴手禮');
   if(eff.tea) out.push('一件茶葉伴手禮');
   if(eff.meal) out.push('試吃在地小吃');
   if(eff.bless) out.push(eff.bless>1 ? '抽兩支籤選一支' : '抽一支祝福籤');
-  if(eff.temple) out.push(`香油 +${eff.temple}`);
-  if(eff.pts) out.push(`${eff.pts>0?'+':''}${eff.pts} 分`);
-  if(eff.coins) out.push(`${eff.coins>0?'+':''}${eff.coins} 元`);
+  if(eff.temple) out.push(L`香油 +${eff.temple}`);
+  if(eff.pts) out.push(L`${eff.pts>0?'+':''}${eff.pts} 分`);
+  if(eff.coins) out.push(L`${eff.coins>0?'+':''}${eff.coins} 元`);
   return out.join('、');
 }
 function optHint(p, o){
   const f=effFor(p,o), special = !!(o.by && o.by[p.char]);
-  const cost = f.cost ? `花 ${f.cost} 元：` : '';
-  if(special) return `${cost}<span class="spc">✦ 你的角色會有不一樣的結果</span>`;
+  const cost = f.cost ? L`花 ${f.cost} 元：` : '';
+  if(special) return L`${cost}<span class="spc">✦ 你的角色會有不一樣的結果</span>`;
   const t = e => effText(e) || '什麼事都沒有';
-  if(f.alt && p.char==='volcano'){ const best = aiEffValue(p,f.alt.eff)>aiEffValue(p,f.eff) ? f.alt.eff : f.eff; return `${cost}<span class="spc">✦ 算得出來：</span>${t(best)}`; }
-  return cost + (f.alt ? `看運氣：${t(f.eff)}，或${t(f.alt.eff)}` : t(f.eff));
+  if(f.alt && p.char==='volcano'){ const best = aiEffValue(p,f.alt.eff)>aiEffValue(p,f.eff) ? f.alt.eff : f.eff; return L`${cost}<span class="spc">✦ 算得出來：</span>${t(best)}`; }
+  return cost + (f.alt ? L`看運氣：${t(f.eff)}，或${t(f.alt.eff)}` : t(f.eff));
 }
 function aiEffValue(p, eff, sp){
   let v=0;
@@ -274,42 +274,42 @@ async function applyEncChoice(p, k, id, sp){
     else if(Math.random()<f.alt.p){ eff=f.alt.eff; say=f.alt.say; }
   }
   if(((eff.pts||0)<0 || (eff.coins||0)<0) && kfReady(p)){
-    res.cards.push(kfUse(p, `躲開了${choiceName(k)}的壞結果`));
+    res.cards.push(kfUse(p, L`躲開了${choiceName(k)}的壞結果`));
     eff={...eff}; if(eff.pts<0) delete eff.pts; if(eff.coins<0) delete eff.coins;
     say=(say||'')+'——熊師傅一個閃身，壞事全躲開了';
   }
   const cost=Math.min(f.cost||0, p.coins);
-  if(cost){ p.coins-=cost; parts.push(`花 ${cost} 元`); }
-  if(eff.coins){ const n = eff.coins<0 ? -Math.min(-eff.coins, p.coins) : eff.coins; if(n){ p.coins+=n; parts.push(`${n>0?'+':''}${n} 元`); } }
-  if(eff.pts){ addPts(p,cat,eff.pts); parts.push(`${eff.pts>0?'+':''}${eff.pts} 分`); }
-  if(eff.temple){ p.temple+=eff.temple; addPts(p,'temple',eff.temple); parts.push(`香油 +${eff.temple}（+${eff.temple} 分）`); }
+  if(cost){ p.coins-=cost; parts.push(L`花 ${cost} 元`); }
+  if(eff.coins){ const n = eff.coins<0 ? -Math.min(-eff.coins, p.coins) : eff.coins; if(n){ p.coins+=n; parts.push(L`${n>0?'+':''}${n} 元`); } }
+  if(eff.pts){ addPts(p,cat,eff.pts); parts.push(L`${eff.pts>0?'+':''}${eff.pts} 分`); }
+  if(eff.temple){ p.temple+=eff.temple; addPts(p,'temple',eff.temple); parts.push(L`香油 +${eff.temple}（+${eff.temple} 分）`); }
   if(eff.pano){
     let t=eff.pano;
     if(t==='any' || p.pano[t]>=PANOS[t].n){
       const open=PANO_KEYS.filter(x=>p.pano[x]<PANOS[x].n);
       if(!open.length){ p.coins+=2; parts.push('風景都收齊了，改拿 2 元'); t=null; }
-      else { t = await decide(p, 'pano', {title:`${choiceName(k)}：選一種風景`}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p); }
+      else { t = await decide(p, 'pano', {title:L`${choiceName(k)}：選一種風景`}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p); }
     }
-    if(t){ const g=gainPano(p,t); parts.push(`${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?`，首位收齊 +${g.award}`:''}`); res.cards.push({t:'pano', pt:t, i:g.idx}); res.strip={t, have:p.pano[t]}; }
+    if(t){ const g=gainPano(p,t); parts.push(L`${PANOS[t].name}（${p.pano[t]}/${PANOS[t].n}）+${g.pts} 分${g.award?L`，首位收齊 +${g.award}`:''}`); res.cards.push({t:'pano', pt:t, i:g.idx}); res.strip={t, have:p.pano[t]}; }
   }
   if(eff.souv){
     const c=drawLocal('souv', legOfSp(sp), 1)[0];
-    if(c){ const pts=addSouvenir(p,c); parts.push(`收到${fromOf(c)}${c.name} +${pts} 分`); res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; parts.push('伴手禮沒了，改拿 1 元'); }
+    if(c){ const pts=addSouvenir(p,c); parts.push(L`收到${fromOf(c)}${c.name} +${pts} 分`); res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; parts.push('伴手禮沒了，改拿 1 元'); }
   }
   if(eff.tea){
     const leg=legOfSp(sp), keys=['souv.'+leg, 'souv.*', ...Object.keys(state.decks).filter(x=>x.startsWith('souv.'))];
     let c=null;
     for(const key of keys){ for(const src of ['decks','disc']){ const arr=state[src][key]||[], j=arr.findIndex(x=>x.cat==='tea'); if(j>=0){ c=arr.splice(j,1)[0]; break; } } if(c) break; }
-    if(c){ const pts=addSouvenir(p,c); parts.push(`收到${fromOf(c)}${c.name} +${pts} 分`); res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; parts.push('茶葉沒了，改拿 1 元'); }
+    if(c){ const pts=addSouvenir(p,c); parts.push(L`收到${fromOf(c)}${c.name} +${pts} 分`); res.cards.push({t:'souv', name:c.name}); } else { p.coins+=1; parts.push('茶葉沒了，改拿 1 元'); }
   }
   if(eff.meal){
     const m=drawLocal('meal', marketOf(sp), 1)[0];
-    if(m && !hasEaten(p,m)){ p.meals.push(m); addPts(p,'meal',6); discard('meal',m); parts.push(`吃到${fromOf(m)}${m.name} +6 分`); res.cards.push({t:'meal', name:m.name, price:0}); }
-    else if(p.char==='foodie'){ discard('meal',m); addPts(p,'meet',2); parts.push(`${m?m.name+'吃過了，':''}改寫成食記 +2 分`); }
-    else { discard('meal',m); p.coins+=1; parts.push(`${m?m.name+'吃過了，':''}改拿 1 元`); }
+    if(m && !hasEaten(p,m)){ p.meals.push(m); addPts(p,'meal',6); discard('meal',m); parts.push(L`吃到${fromOf(m)}${m.name} +6 分`); res.cards.push({t:'meal', name:m.name, price:0}); }
+    else if(p.char==='foodie'){ discard('meal',m); addPts(p,'meet',2); parts.push(L`${m?m.name+'吃過了，':''}改寫成食記 +2 分`); }
+    else { discard('meal',m); p.coins+=1; parts.push(L`${m?m.name+'吃過了，':''}改拿 1 元`); }
   }
   if(eff.bless){ res.bless=eff.bless; parts.push(eff.bless>1?'抽兩支籤選一支':'抽一支祝福籤'); }
-  res.text = `選擇「${o.label}」${say?`——${say}`:''}${parts.length?'：'+parts.join('、'):''}`;
+  res.text = L`選擇「${o.label}」${say?`——${say}`:''}${parts.length?'：'+parts.join('、'):''}`;
   return res;
 }
 
@@ -319,7 +319,7 @@ function askEncChoice(p, k, ids, sp){
     const sh=openModal(`<h2>${esc(sp.full)}・${W?'怪人出沒':'偶遇'}</h2>
       <div class="encq">${W?weirdCardHTML(k):encCardHTML(k)}<div class="encq-r"><p class="encq-say"><b>${choiceName(k)}</b>：「${q}」</p>
       <div class="encopts">${opts.map(o=>{ const dis=optCost(p,o)>p.coins;
-        return `<button class="encopt ${o.only?'only':''}" data-id="${o.id}" ${dis?'disabled':''}>${o.only?`<span class="tag">${CHAR[p.char].title}專屬</span>`:''}<b>${esc(o.label)}</b><small>${dis?'錢不夠':optHint(p,o)}</small></button>`; }).join('')}</div></div></div>`);
+        return `<button class="encopt ${o.only?'only':''}" data-id="${o.id}" ${dis?'disabled':''}>${o.only?L`<span class="tag">${CHAR[p.char].title}專屬</span>`:''}<b>${esc(o.label)}</b><small>${dis?'錢不夠':optHint(p,o)}</small></button>`; }).join('')}</div></div></div>`);
     sh.querySelectorAll('.encopt').forEach(b=>b.onclick=()=>{ if(b.disabled) return; closeModal(); res(b.dataset.id); });
   });
 }
@@ -374,7 +374,7 @@ function abilCardHTML(k, o={}){
 function abilMark(p, k){ p.abil=p.abil||{}; p.abil[k]=(p.abil[k]||0)+1; return {t:'abil', k}; }
 async function showAbil(p, k, sub){
   const s=abilMark(p,k);
-  await reveal(p, [s], `${pn(p)}・${CHAR[p.char].title}的特性`, sub||ABIL[k].text, null, p.abil[k]===1 ? 2200 : 1300);
+  await reveal(p, [s], L`${pn(p)}・${CHAR[p.char].title}的特性`, sub||ABIL[k].text, null, p.abil[k]===1 ? 2200 : 1300);
 }
 
 /* =================== 喜歡／討厭的角色 =================== */
@@ -435,14 +435,14 @@ function relSummary(ch){
 async function applyRel(R, A, B){
   let e=R.eff; const sg=n=>(n>0?'+':'')+n, partsA=[], partsB=[], marks=[];
   for(const [X, pk, ck] of [[A,'aPts','aCoins'],[B,'bPts','bCoins']]){
-    if(((e[pk]||0)<0 || (e[ck]||0)<0) && kfReady(X)){ marks.push(kfUse(X, `躲開了${R.like?'':'討厭的人'}找的麻煩`)); e={...e}; if(e[pk]<0) delete e[pk]; if(e[ck]<0) delete e[ck]; }
+    if(((e[pk]||0)<0 || (e[ck]||0)<0) && kfReady(X)){ marks.push(kfUse(X, L`躲開了${R.like?'':'討厭的人'}找的麻煩`)); e={...e}; if(e[pk]<0) delete e[pk]; if(e[ck]<0) delete e[ck]; }
   }
-  if(e.pay){ const n=Math.min(e.pay, A.coins); if(n>0){ A.coins-=n; B.coins+=n; partsA.push(`-${n} 元`); partsB.push(`+${n} 元`); } }
-  if(e.aCoins){ const n=e.aCoins<0 ? -Math.min(-e.aCoins, A.coins) : e.aCoins; if(n){ A.coins+=n; partsA.push(`${sg(n)} 元`); } }
-  if(e.bCoins){ const n=e.bCoins<0 ? -Math.min(-e.bCoins, B.coins) : e.bCoins; if(n){ B.coins+=n; partsB.push(`${sg(n)} 元`); } }
-  if(e.aPts){ addPts(A,'rel',e.aPts); partsA.push(`${sg(e.aPts)} 分`); }
-  if(e.bPts){ addPts(B,'rel',e.bPts); partsB.push(`${sg(e.bPts)} 分`); }
-  const say = R.say.replace('{b}', esc(B.name));
+  if(e.pay){ const n=Math.min(e.pay, A.coins); if(n>0){ A.coins-=n; B.coins+=n; partsA.push(L`-${n} 元`); partsB.push(L`+${n} 元`); } }
+  if(e.aCoins){ const n=e.aCoins<0 ? -Math.min(-e.aCoins, A.coins) : e.aCoins; if(n){ A.coins+=n; partsA.push(L`${sg(n)} 元`); } }
+  if(e.bCoins){ const n=e.bCoins<0 ? -Math.min(-e.bCoins, B.coins) : e.bCoins; if(n){ B.coins+=n; partsB.push(L`${sg(n)} 元`); } }
+  if(e.aPts){ addPts(A,'rel',e.aPts); partsA.push(L`${sg(e.aPts)} 分`); }
+  if(e.bPts){ addPts(B,'rel',e.bPts); partsB.push(L`${sg(e.bPts)} 分`); }
+  const say = Lk(R.say.replace('{b}','{0}'), esc(B.name));
   const eff = [partsA.length?`${esc(A.name)} ${partsA.join(' ')}`:'', partsB.length?`${esc(B.name)} ${partsB.join(' ')}`:''].filter(Boolean).join('　') || '沒有影響';
   A.rels=(A.rels||0)+1;
   if(partsA.length) floatText(A, partsA.join(' '), R.like?'#d0607a':'#6f5f9a');
@@ -486,14 +486,14 @@ const WEIRD = {
   w_couple:     {name:'吵架的情侶', blurb:'「你說！是不是他的錯！」'},
 };
 Object.assign(ENC_CHOICES, {
-  w_sister:{q:p=>p.char==='cat' ? '這隻貓長得好像我以前養的阿花！' : `${you(p)}長得好像我${FEMALE.includes(p.char)?'妹妹':'弟弟'}！真的好像！`, opts:[
+  w_sister:{q:p=>p.char==='cat' ? '這隻貓長得好像我以前養的阿花！' : L`${you(p)}長得好像我${FEMALE.includes(p.char)?'妹妹':'弟弟'}！真的好像！`, opts:[
     {id:'chat', label:'陪他聊聊', eff:{coins:2}, say:'他說家人搬到國外好多年了，硬塞了紅包給你', alt:{p:.5, eff:{pts:-2}, say:'他一路跟著你講了兩個小時'}, by:{
       cat:{eff:{pts:2}, say:'他抱著你哭了一場，還餵你吃罐罐'},
       student:{eff:{pts:2, coins:1}, say:'聊開才知道，他的家人也在國外念書'}}},
     {id:'run',  label:'說認錯人了，快步離開', eff:{}},
     {id:'bro',  label:'叫他大哥，一起去吃宵夜', only:['punk'], eff:{coins:-1, pts:2}, say:'吃完已經稱兄道弟'},
   ]},
-  w_tower:{q:p=>`${FEMALE.includes(p.char)?'小姐':'先生'}，這個塔位現在買，明年翻倍！`, opts:[
+  w_tower:{q:p=>L`${FEMALE.includes(p.char)?'小姐':'先生'}，這個塔位現在買，明年翻倍！`, opts:[
     {id:'listen',label:'聽他說完', eff:{pts:-1}, say:'整整聽了一個小時的投資說明', by:{
       tycoon:{eff:{pts:2}, say:'陳董反過來跟他談代理，越聊越開心'},
       grandpa:{eff:{coins:-2}, say:'阿公差點簽約，付了訂金才後悔'}}},
@@ -587,14 +587,14 @@ async function checkWeird(p, sp){
 }
 async function weirdMeet(p, sp, k){
   const ids=encOptions(p,k).map(o=>o.id);
-  addLog(p, `${pn(p)} 在${esc(sp.full)}遇到怪人：<b>${WEIRD[k].name}</b>`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}遇到怪人：<b>${WEIRD[k].name}</b>`);
   let oid = await decide(p, 'encopt', {k, opts:ids, sp:sp.i}, ()=>aiEncChoice(p, k, ids, sp));
   const oo=optOf(k,oid);
   if(!ids.includes(oid) || !oo || optCost(p,oo)>p.coins) oid=aiEncChoice(p, k, ids, sp);
   if(state.over) return;
   ttMark({k, opt:oid});
   const res = await applyEncChoice(p, k, oid, sp);
-  addLog(p, `${pn(p)} 應付${WEIRD[k].name}：${res.text}`);
+  addLog(p, L`${pn(p)} 應付${WEIRD[k].name}：${res.text}`);
   const shown = (isMine(p) ? [] : [{t:'weird', k}]).concat(res.cards);
-  await reveal(p, shown.length ? shown : [{t:'weird', k}], `${pn(p)} 遇到怪人・${WEIRD[k].name}`, res.text);
+  await reveal(p, shown.length ? shown : [{t:'weird', k}], L`${pn(p)} 遇到怪人・${WEIRD[k].name}`, res.text);
 }

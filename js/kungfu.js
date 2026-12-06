@@ -55,7 +55,7 @@ const kfReady = p => !!p && p.char==='kungfu' && p.dodge>0 && !!state && !state.
 // 用掉閃身步，回傳要一起翻開的特性卡
 function kfUse(p, what){
   p.dodge = 0;
-  addLog(p, `🥋 ${pn(p)} 使出「閃身步」，${what}`);
+  addLog(p, L`🥋 ${pn(p)} 使出「閃身步」，${what}`);
   return abilMark(p, 'kf_dodge');
 }
 
@@ -63,7 +63,7 @@ function kfUse(p, what){
 function askKick(p, specs, what){
   return new Promise(res=>{
     const sh=openModal(`<h2>浪子踢球？<small class="h2sub">這段旅程還能踢 1 次</small></h2>
-      <p class="sub">翻到的${esc(what)}不滿意的話，可以一腳踢飛、重翻一次（踢掉的就拿不回來了）。</p>
+      <p class="sub">${L`翻到的${esc(what)}不滿意的話，可以一腳踢飛、重翻一次（踢掉的就拿不回來了）。`}</p>
       <div class="cardrow">${(specs||[]).map(specHTML).join('')}</div>
       <div class="foot"><button class="btn ghost" id="kNo">不用，就這些</button><button class="btn red" id="kGo">⚽ 一腳踢飛重翻</button></div>`);
     sh.querySelector('#kGo').onclick=()=>{ closeModal(); res(true); };
@@ -75,8 +75,8 @@ async function kfKick(p, specs, what, aiFn){
   const v = await decide(p, 'kick', {specs, what}, aiFn);
   if(v!==true) return false;
   p.kick = 0;
-  addLog(p, `⚽ ${pn(p)} 使出「浪子踢球」，把${what}一腳踢飛，重翻一次`);
-  await showAbil(p, 'kf_kick', `把${esc(what)}一腳踢飛，重翻一次`);
+  addLog(p, L`⚽ ${pn(p)} 使出「浪子踢球」，把${what}一腳踢飛，重翻一次`);
+  await showAbil(p, 'kf_kick', L`把${esc(what)}一腳踢飛，重翻一次`);
   return true;
 }
 function aiKickShop(p, cards){

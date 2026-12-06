@@ -20,7 +20,7 @@ let RUN = 0;
 
 const P = id => state.players[id];
 const pn = p => `<b class="pn" style="color:${p.color}">${esc(p.name)}</b>`;
-const initial = p => CHAR[p.char].name[0];
+const initial = p => [...String(tr(CHAR[p.char].name)).replace(/^(A-|Xiao-|Uncle |Boss |Brother |Master |Consort |อา|เสี่ยว|ลุง|เถ้าแก่|พี่|อาจารย์|พระสนม)/,'')][0];
 const progOf = i => BOARD[i].prog;
 const closedSet = () => new Set(state && state.closed ? state.closed : []);
 const canRideClosed = p => p && p.char==='cyclist';
@@ -103,7 +103,7 @@ function newGame(cfg, routePref){
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0,aff:0}, clashes:[], affs:[]};
     }),
   };
-  addLog(null, `旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
+  addLog(null, L`旅程從<b>基隆廟口夜市</b>出發！${state.players.length} 位旅人準備南下。本局開放：<b>${openRouteText(state.open)}</b>`);
 }
 function addPts(p,cat,n){ p.score+=n; p.bd[cat]+=n; }
 function addLog(p, html){ state.log.unshift({c:p?p.color:'#c9b48c', h:html}); if(state.log.length>120) state.log.length=120; renderLog(); }
@@ -161,7 +161,7 @@ function gainPano(p, t){
   if(p.pano[t]===PN.n && typeof EVCTX!=='undefined' && EVCTX) EVCTX.panoDone=true;
   if(p.pano[t]===PN.n && state.panoAward[t]==null){
     state.panoAward[t]=p.id; p.ach.push(PN.name+'首位'); award=3+(p.char==='grandpa'?1:0); addPts(p,'ach',award);
-    addLog(p, `${pn(p)} 第一個收齊「${PN.full}」！成就 +${award}`);
+    addLog(p, L`${pn(p)} 第一個收齊「${PN.full}」！成就 +${award}`);
   }
   return {t, idx, pts, award};
 }
@@ -214,7 +214,7 @@ async function gameLoop(){
       const go = await decide(p, 'dash', {sp:p.pos, next:nextPlayer().id}, ()=>aiDash(p)); if(my!==RUN) return;
       if(go===true && canDash(p)){
         p.dash=0; floatText(p,'⚡ 再走一次','#5a7a5a');
-        addLog(p, `${pn(p)} 不等別人，<b>連續行動</b>！⚡`);
+        addLog(p, L`${pn(p)} 不等別人，<b>連續行動</b>！⚡`);
         await showAbil(p,'migrant_dash'); if(my!==RUN) return;
         updateAll();
         dest=await chooseDest(p,my); if(my!==RUN) return;
@@ -258,14 +258,14 @@ async function refusedFor(p, sp, kind){
   const t=REFUSE_TEXT[kind][Math.floor(Math.random()*REFUSE_TEXT[kind].length)];
   p.refused=(p.refused||0)+1;
   floatText(p,'被拒絕','#8a7f72');
-  addLog(p, `${pn(p)} 在${esc(sp.full)}：${t}（沒有身分，被拒絕）`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}：${t}（沒有身分，被拒絕）`);
   await showAbil(p,'migrant_refused', t);
   return true;
 }
 function askDash(p, sp, nextId){
   return new Promise(res=>{
     const nx = state.players.find(q=>q.id===nextId);
-    const sh=openModal(`<h2>連續行動？</h2><p class="sub">你停在<b>${esc(sp.full)}</b>。現在本來輪到 <b style="color:${nx?nx.color:'inherit'}">${nx?esc(nx.name):'下一位'}</b>，要不要不等別人、馬上再走一次？<br>每段路（到下一座夜市前）只能用一次。</p>
+    const sh=openModal(`<h2>連續行動？</h2><p class="sub">${L`你停在<b>${esc(sp.full)}</b>。現在本來輪到 <b>${nx?esc(nx.name):'下一位'}</b>，要不要不等別人、馬上再走一次？`}<br>每段路（到下一座夜市前）只能用一次。</p>
       <div class="foot"><button class="btn ghost" id="dNo">先不用</button><button class="btn red" id="dGo">⚡ 馬上再走</button></div>`);
     sh.querySelector('#dGo').onclick=()=>{closeModal();res(true);};
     sh.querySelector('#dNo').onclick=()=>{closeModal();res(false);};
@@ -292,8 +292,8 @@ async function moveTo(p, dest, my){
   EVCTX = {sp:BOARD[dest], steps};
   p.panic=false;
   let catSq=false, rideClosed=false;
-  if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; catSq=true; addLog(p, `${pn(p)} 鑽進了有人的地點 🐾`); }
-  if(p.char==='cyclist' && closedSet().has(dest) && !closedSet().has(from)){ rideClosed=true; addLog(p, `${pn(p)} 騎進了沒開放的路線 🚴`); }
+  if(p.char==='cat' && BOARD[dest].type!=='inn' && occupants(dest).length>=capacity(dest)){ p.squeeze=0; catSq=true; addLog(p, L`${pn(p)} 鑽進了有人的地點 🐾`); }
+  if(p.char==='cyclist' && closedSet().has(dest) && !closedSet().has(from)){ rideClosed=true; addLog(p, L`${pn(p)} 騎進了沒開放的路線 🚴`); }
   if(BOARD[dest].type==='inn'){ p.squeeze=1; p.dash=1; p.kick=1; p.dodge=1; }
   const el=document.getElementById('pawn'+p.id);
   if(el){ el.classList.add('walking'); el.parentNode.appendChild(el); }
@@ -316,7 +316,7 @@ async function moveTo(p, dest, my){
   if(catSq) await showAbil(p,'cat_squeeze');
   if(rideClosed) await showAbil(p,'cyclist_ride');
   if(my!==RUN) return;
-  addLog(p, `${pn(p)} 前進 ${steps} 格，抵達<b>${esc(sp.full)}</b>`);
+  addLog(p, L`${pn(p)} 前進 ${steps} 格，抵達<b>${esc(sp.full)}</b>`);
   { const kind = PANOS[sp.type] ? 'pano' : sp.type; if(kind!=='inn' && !p.visited.includes(kind)) p.visited.push(kind); }
   const ttr = ttBegin(p, sp);
   switch(sp.type){
@@ -345,10 +345,10 @@ async function omenCheck(p, my){
   p.omenAt = p.pos;
   const others = state.players.filter(q=>q!==p && q.pos<LAST && progOf(q.pos)===progOf(p.pos));
   if(!others.length) return false;
-  if(Math.random()>=1/3){ floatText(p,'鳥占吉','#5f9472'); addLog(p, `${pn(p)} 出發前聽了繡眼畫眉的叫聲：吉兆，出發！`); await showAbil(p,'atayal_omen','吉兆，出發！'); return false; }
+  if(Math.random()>=1/3){ floatText(p,'鳥占吉','#5f9472'); addLog(p, L`${pn(p)} 出發前聽了繡眼畫眉的叫聲：吉兆，出發！`); await showAbil(p,'atayal_omen','吉兆，出發！'); return false; }
   p.tick = Math.min(...state.players.map(q=>q.tick)) - 1;
   floatText(p,'鳥占凶','#8a7f72');
-  addLog(p, `${pn(p)} 出發前聽了繡眼畫眉的叫聲：<b>凶兆</b>，先讓其他人出發 🐦`);
+  addLog(p, L`${pn(p)} 出發前聽了繡眼畫眉的叫聲：<b>凶兆</b>，先讓其他人出發 🐦`);
   updateAll(); await showAbil(p,'atayal_omen','凶兆：先讓其他人出發');
   return my===RUN;
 }
@@ -364,13 +364,13 @@ async function tribeHelp(p, sp){
   p.helped=(p.helped||0)+1;
   if(h.k==='millet'){ p.coins+=3; floatText(p,'+3 元','#5f9472'); }
   if(h.k==='feast'){ addPts(p,'meet',3); floatText(p,'+3','#5f9472'); }
-  addLog(p, `${pn(p)} 在${esc(sp.full)}遇到部落的朋友：${h.text}，<b>${h.eff}</b>`);
-  if(h.k==='trail'){ const g=gainPano(p,'mt'); await revealPano(p, g, `${pn(p)} 跟著族人走獵徑`, [abilMark(p,'atayal_help')]); }
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}遇到部落的朋友：${h.text}，<b>${h.eff}</b>`);
+  if(h.k==='trail'){ const g=gainPano(p,'mt'); await revealPano(p, g, L`${pn(p)} 跟著族人走獵徑`, [abilMark(p,'atayal_help')]); }
   else await showAbil(p,'atayal_help', `${h.text}，${h.eff}`);
 }
 
 /* =================== space actions =================== */
-function doFarm(p,sp){ p.coins+=3; p.farms++; floatText(p,'+3 元','#a39a52'); note(p, `${pn(p)} 在${esc(sp.full)}打工換宿，賺到 <b>3 元</b>`); }
+function doFarm(p,sp){ p.coins+=3; p.farms++; floatText(p,'+3 元','#a39a52'); note(p, L`${pn(p)} 在${esc(sp.full)}打工換宿，賺到 <b>3 元</b>`); }
 async function doSpring(p,sp){
   let c=draw('spring',1)[0] || {v:2}; const name=springName(sp.name);
   if(c.id!=null && await kfKick(p, [{t:'spring', name, v:c.v}], '溫泉卡', ()=>aiKickSpring(p,c))){ discard('spring',c); c=draw('spring',1)[0] || {v:2}; }
@@ -378,22 +378,22 @@ async function doSpring(p,sp){
   const v=c.v+(p.char==='grandpa'?1:0)+(shake?1:0);
   if(c.id!=null) discard('spring',c);
   p.springs++; p.springList.push({name,v}); addPts(p,'spring',v);
-  addLog(p, `${pn(p)} 在${esc(sp.full)}泡湯，♨️ <b>+${v} 分</b>`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}泡湯，♨️ <b>+${v} 分</b>`);
   if(shake) floatText(p,'💦','#7fb8d6');
-  await reveal(p, [{t:'spring', name, v}, ...(p.char==='grandpa'?[abilMark(p,'grandpa_spring')]:[]), ...(shake?[abilMark(p,'kf_shake')]:[])], `${pn(p)} 泡了${esc(name)}`, `+${v} 分${p.char==='grandpa'?'（泡湯行家 +1）':''}${shake?'（狗熊哆嗦毛 +1）':''}`);
+  await reveal(p, [{t:'spring', name, v}, ...(p.char==='grandpa'?[abilMark(p,'grandpa_spring')]:[]), ...(shake?[abilMark(p,'kf_shake')]:[])], L`${pn(p)} 泡了${esc(name)}`, L`+${v} 分${p.char==='grandpa'?'（泡湯行家 +1）':''}${shake?'（狗熊哆嗦毛 +1）':''}`);
 }
 async function doPanoSpace(p,sp){
   const g=gainPano(p,sp.type);
-  addLog(p, `${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
+  addLog(p, L`${pn(p)} 在${esc(sp.full)}拍下${PANOS[sp.type].name}（${p.pano[sp.type]}/${PANOS[sp.type].n}），<b>+${g.pts} 分</b>`);
   const shake = p.char==='kungfu' && sp.type==='sea' && g;
-  if(shake){ addPts(p,'pano',1); floatText(p,'💦+1','#7fb8d6'); addLog(p, `${pn(p)} 下海玩水，上岸學狗熊抖毛，<b>+1 分</b>`); }
-  await revealPano(p, g, `${pn(p)} 在${esc(sp.full)}看見的風景${shake?'・狗熊哆嗦毛 +1':''}`, shake?[abilMark(p,'kf_shake')]:[]);
+  if(shake){ addPts(p,'pano',1); floatText(p,'💦+1','#7fb8d6'); addLog(p, L`${pn(p)} 下海玩水，上岸學狗熊抖毛，<b>+1 分</b>`); }
+  await revealPano(p, g, L`${pn(p)} 在${esc(sp.full)}看見的風景${shake?'・狗熊哆嗦毛 +1':''}`, shake?[abilMark(p,'kf_shake')]:[]);
   await affSight(p, sp);
   if(sp.type==='mt') await checkClash(p, sp, []);
 }
 async function revealPano(p, g, cap, extra=[]){
   if(!g) return;
-  await reveal(p, [{t:'pano', pt:g.t, i:g.idx}, ...extra], cap, `+${g.pts} 分${g.award?`　首位收齊 +${g.award}`:''}`, {t:g.t, have:p.pano[g.t]});
+  await reveal(p, [{t:'pano', pt:g.t, i:g.idx}, ...extra], cap, L`+${g.pts} 分${g.award?L`　首位收齊 +${g.award}`:''}`, {t:g.t, have:p.pano[g.t]});
 }
 async function doShop(p,sp,preset){
   if(!preset && await refusedFor(p,sp,'shop')) return;
@@ -401,7 +401,7 @@ async function doShop(p,sp,preset){
   if(!preset && cards.length && await kfKick(p, cards.map(c=>({t:'souv', name:c.name})), '伴手禮', ()=>aiKickShop(p,cards))){
     cards.forEach(c=>discard('souv',c)); cards.splice(0, cards.length, ...drawLocal('souv', legOfSp(sp), 3));
   }
-  if(!cards.length){ note(p, `${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
+  if(!cards.length){ note(p, L`${pn(p)} 逛了${esc(sp.full)}，伴手禮都賣完了`); return; }
   ttMark({cards:cards.map(c=>({...c}))});
   let pick = await decide(p, 'shop', {cards, sp:sp.i}, ()=>aiShop(p,cards));
   if(!Array.isArray(pick)) pick=[];
@@ -411,12 +411,12 @@ async function doShop(p,sp,preset){
   if(EVCTX) EVCTX.bought=chosen.length;
   cards.forEach((c,i)=>{ if(!pick.includes(i)) discard('souv',c); });
   if(chosen.length){
-    addLog(p, `${pn(p)} 在${esc(sp.full)}買了 ${chosen.map(c=>esc(c.name)).join('、')}（花 ${cost} 元），<b>+${pts} 分</b>`);
+    addLog(p, L`${pn(p)} 在${esc(sp.full)}買了 ${chosen.map(c=>esc(c.name)).join('、')}（花 ${cost} 元），<b>+${pts} 分</b>`);
     const ab=[];
     if(p.char==='hipster' && chosen.length>=2) ab.push(abilMark(p,'hipster_free'));
     if(p.char==='tycoon' && chosen.some(c=>c.cost>1)) ab.push(abilMark(p,'tycoon_deal'));
-    await reveal(p, [...chosen.map(c=>({t:'souv', name:c.name})), ...ab], `${pn(p)} 在${esc(sp.full)}買到伴手禮`, `花 ${cost} 元　+${pts} 分`);
-  } else note(p, `${pn(p)} 在${esc(sp.full)}逛逛，什麼都沒買`);
+    await reveal(p, [...chosen.map(c=>({t:'souv', name:c.name})), ...ab], L`${pn(p)} 在${esc(sp.full)}買到伴手禮`, L`花 ${cost} 元　+${pts} 分`);
+  } else note(p, L`${pn(p)} 在${esc(sp.full)}逛逛，什麼都沒買`);
 }
 async function doTemple(p,sp){
   p.temples++; ttMark({});
@@ -425,7 +425,7 @@ async function doTemple(p,sp){
   p.coins-=n; p.temple+=n; addPts(p,'temple',n);
   let extra=0; if(p.char==='devotee'){ p.temple++; addPts(p,'temple',1); extra=1; }
   if(n+extra) floatText(p,`+${n+extra}`,TYPES.temple.color);
-  addLog(p, n+extra ? `${pn(p)} 在${esc(sp.full)}添了 ${n} 元香油錢${extra?'（師姐加捐 1 元）':''}，<b>+${n+extra} 分</b>` : `${pn(p)} 在${esc(sp.full)}合掌參拜`);
+  addLog(p, n+extra ? L`${pn(p)} 在${esc(sp.full)}添了 ${n} 元香油錢${extra?'（師姐加捐 1 元）':''}，<b>+${n+extra} 分</b>` : L`${pn(p)} 在${esc(sp.full)}合掌參拜`);
   if(extra) await showAbil(p,'devotee_extra','公庫替你加捐 1 元香油錢');
   // 擲筊：基本 1 次，每捐 1 元多 1 次
   const throws = Math.min(6, 1 + n + extra + (p.char==='punk'?1:0));
@@ -433,10 +433,10 @@ async function doTemple(p,sp){
   for(let k=0;k<throws;k++){ const r=Math.random(), res=r<.5?'holy':r<.75?'laugh':'yin'; results.push(res); if(res==='holy') break; }
   const got = results[results.length-1]==='holy';
   if(!p.ai) await decide(p, 'poe', {results, throws, sp:sp.i}, ()=>null);
-  else if(isOnline()) fx({fx:'toast', html:`${pn(p)} 擲筊：${results.map(r=>POE_NAME[r]).join('、')}`, color:p.color});
+  else if(isOnline()) fx({fx:'toast', html:L`${pn(p)} 擲筊：${results.map(r=>POE_NAME[r]).join('、')}`, color:p.color});
   if(EVCTX){ if(got) EVCTX.holy=true; else EVCTX.noHoly=true; }
-  if(got) await drawBlessing(p, `${pn(p)} 在${esc(sp.full)}擲出聖筊，求到一支籤`);
-  else note(p, `${pn(p)} 擲了 ${results.length} 次筊都沒有聖筊，神明說再等等`);
+  if(got) await drawBlessing(p, L`${pn(p)} 在${esc(sp.full)}擲出聖筊，求到一支籤`);
+  else note(p, L`${pn(p)} 擲了 ${results.length} 次筊都沒有聖筊，神明說再等等`);
 }
 async function drawBlessing(p, cap, n){
   const cards = draw('bless', Math.max(n||1, p.char==='punk'?2:1));
@@ -447,8 +447,8 @@ async function drawBlessing(p, cap, n){
   cards.forEach((c,i)=>{ if(i!==idx) discard('bless',c); });
   p.bless.push(card.id);
   const b=BLESS[card.id];
-  addLog(p, `${pn(p)} 求到<b>${b.god}・${b.title}</b>籤（${b.desc}，+${b.pts}）`);
-  await reveal(p, [{t:'bless', id:card.id, pid:p.id}, ...(p.char==='punk'&&cards.length>1?[abilMark(p,'punk_bless')]:[])], cap, `旅程結束時「${b.desc}」可得 +${b.pts} 分`);
+  addLog(p, L`${pn(p)} 求到<b>${b.god}・${b.title}</b>籤（${b.desc}，+${b.pts}）`);
+  await reveal(p, [{t:'bless', id:card.id, pid:p.id}, ...(p.char==='punk'&&cards.length>1?[abilMark(p,'punk_bless')]:[])], cap, L`旅程結束時「${b.desc}」可得 +${b.pts} 分`);
 }
 async function doMeet(p, sp, presetK){
   if(!presetK && await refusedFor(p,sp,'meet')) return;
@@ -470,11 +470,11 @@ async function doMeet(p, sp, presetK){
   ttMark({k:card.k, opt:oid});
   const res = await applyEncChoice(p, card.k, oid, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; res.cards.push(abilMark(p,'busker_tip')); }
-  addLog(p, `${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
+  addLog(p, L`${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
   const shown = (isMine(p) ? [] : [{t:'enc', k:card.k}]).concat(res.cards);
-  if(shown.length) await reveal(p, shown, `${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
-  else gtoast(`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
-  if(res.bless) await drawBlessing(p, `${pn(p)} 得到${ENC[card.k].name}的祝福`, res.bless);
+  if(shown.length) await reveal(p, shown, L`${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
+  else gtoast(L`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
+  if(res.bless) await drawBlessing(p, L`${pn(p)} 得到${ENC[card.k].name}的祝福`, res.bless);
 }
 async function doInn(p, sp){
   const idx=sp.i;
@@ -486,18 +486,18 @@ async function doInn(p, sp){
   if(!state.meal.by[idx]){
     const first = !Object.keys(state.meal.by).length;
     state.meal.by[idx] = drawLocal('meal', sp.name, first ? state.players.length+1 : 2);
-    addLog(null, `${esc(sp.full)}今天的攤位：${state.meal.by[idx].map(c=>c.icon+esc(c.name)).join('、')}`);
+    addLog(null, L`${esc(sp.full)}今天的攤位：${state.meal.by[idx].map(c=>c.icon+esc(c.name)).join('、')}`);
   }
   const stalls = state.meal.by[idx];
   if(idx!==LAST){
     if(p.char==='photo' && PANO_KEYS.some(k=>p.pano[k]<PANOS[k].n)){
       let t = await decide(p, 'pano', {title:'攝影師能力：在夜市整理相簿，選一張風景'}, ()=>aiPickPano(p)); if(!PANO_KEYS.includes(t)||p.pano[t]>=PANOS[t].n) t=aiPickPano(p);
       const g=gainPano(p,t);
-      addLog(p, `${pn(p)} 整理相簿，獲得${PANOS[t].name} +${g.pts} 分`);
-      await revealPano(p, g, `${pn(p)} 整理相簿`, [abilMark(p,'photo_pano')]);
+      addLog(p, L`${pn(p)} 整理相簿，獲得${PANOS[t].name} +${g.pts} 分`);
+      await revealPano(p, g, L`${pn(p)} 整理相簿`, [abilMark(p,'photo_pano')]);
     }
     if(p.char==='courier'){ await showAbil(p,'courier_meet'); await doMeet(p, sp); }
-    if(p.char==='cyclist'){ p.coins+=2; floatText(p,'+2 元','#2f8fa0'); addLog(p, `${pn(p)} 一路騎來省下車資，<b>+2 元</b> 🚴`); await showAbil(p,'cyclist_save','+2 元'); }
+    if(p.char==='cyclist'){ p.coins+=2; floatText(p,'+2 元','#2f8fa0'); addLog(p, L`${pn(p)} 一路騎來省下車資，<b>+2 元</b> 🚴`); await showAbil(p,'cyclist_save','+2 元'); }
   }
   let top=null;
   if(p.char==='student') top=drawLocal('meal', sp.name, 1)[0]||null;
@@ -509,13 +509,13 @@ async function doInn(p, sp){
   if(eaten){
     p.meals.push(eaten); p.mealSpent+=eaten.cost; addPts(p,'meal',6); discard('meal',eaten);
     if(EVCTX) EVCTX.mealCost=eaten.cost;
-    addLog(p, `${pn(p)} 在${esc(sp.full)}吃了${eaten.icon}<b>${esc(eaten.name)}</b>（${paid?paid+' 元':'免費'}），<b>+6 分</b>`);
+    addLog(p, L`${pn(p)} 在${esc(sp.full)}吃了${eaten.icon}<b>${esc(eaten.name)}</b>（${paid?paid+' 元':'免費'}），<b>+6 分</b>`);
     const ab=[];
     if(p.char==='foodie' && !freeTop && paid<eaten.cost) ab.push(abilMark(p,'foodie_disc'));
     if(freeTop) ab.push(abilMark(p,'student_free'));
-    if(!isMine(p)) await reveal(p, [{t:'meal', name:eaten.name, price:paid}, ...ab], `${pn(p)} 在${esc(sp.full)}`, `${paid?paid+' 元':'免費'}　+6 分`);
-    else { floatText(p,'+6','#b9493f'); gtoast(`${pn(p)} 吃了${eaten.icon}${esc(eaten.name)}，+6 分`, p.color); if(ab.length) await reveal(p, ab, `${pn(p)}・${CHAR[p.char].title}的特性`, ABIL[ab[0].k].text, null, 1600); }
-  } else note(p, `${pn(p)} 在${esc(sp.full)}只逛不吃`);
+    if(!isMine(p)) await reveal(p, [{t:'meal', name:eaten.name, price:paid}, ...ab], L`${pn(p)} 在${esc(sp.full)}`, L`${paid?paid+' 元':'免費'}　+6 分`);
+    else { floatText(p,'+6','#b9493f'); gtoast(L`${pn(p)} 吃了${eaten.icon}${esc(eaten.name)}，+6 分`, p.color); if(ab.length) await reveal(p, ab, L`${pn(p)}・${CHAR[p.char].title}的特性`, ABIL[ab[0].k].text, null, 1600); }
+  } else note(p, L`${pn(p)} 在${esc(sp.full)}只逛不吃`);
 }
 
 /* =================== end =================== */
@@ -524,15 +524,15 @@ function finishGame(){
   state.over=true; state.current=null;
   const ps=state.players;
   const donors=ps.filter(p=>p.temple>0), vals=[...new Set(donors.map(p=>p.temple))].sort((a,b)=>b-a), prizes=[10,7,4];
-  donors.forEach(p=>{ const r=vals.indexOf(p.temple), b=r<3?prizes[r]:2; addPts(p,'bonus',b); addLog(p, `${pn(p)} 香油錢 ${p.temple} 元（第 ${r+1} 名），廟宇排名 <b>+${b}</b>`); });
-  { const mx=Math.max(0,...ps.map(p=>(p.animals||[]).length)); if(mx>0) ps.filter(p=>(p.animals||[]).length===mx).forEach(p=>{ addPts(p,'eco',4); addLog(p, `${pn(p)} 收集了 ${mx} 種台灣特有動物（最多），生態圖鑑 <b>+4</b>`); }); }
+  donors.forEach(p=>{ const r=vals.indexOf(p.temple), b=r<3?prizes[r]:2; addPts(p,'bonus',b); addLog(p, L`${pn(p)} 香油錢 ${p.temple} 元（第 ${r+1} 名），廟宇排名 <b>+${b}</b>`); });
+  { const mx=Math.max(0,...ps.map(p=>(p.animals||[]).length)); if(mx>0) ps.filter(p=>(p.animals||[]).length===mx).forEach(p=>{ addPts(p,'eco',4); addLog(p, L`${pn(p)} 收集了 ${mx} 種台灣特有動物（最多），生態圖鑑 <b>+4</b>`); }); }
   ACHS.forEach(a=>{
     const max=Math.max(...ps.map(a.key)); if(max<=0) return;
-    ps.filter(p=>a.key(p)===max).forEach(p=>{ const v=3+(p.char==='grandpa'?1:0); p.ach.push(a.name); addPts(p,'ach',v); addLog(p, `${pn(p)} 獲得成就 ${a.icon}<b>${a.name}</b>（${a.desc}）+${v}`); });
+    ps.filter(p=>a.key(p)===max).forEach(p=>{ const v=3+(p.char==='grandpa'?1:0); p.ach.push(a.name); addPts(p,'ach',v); addLog(p, L`${pn(p)} 獲得成就 ${a.icon}<b>${a.name}</b>（${a.desc}）+${v}`); });
   });
   ps.forEach(p=>p.bless.forEach(id=>{ const b=BLESS[id];
-    if(blessDone(p,b)){ addPts(p,'bless',b.pts); addLog(p, `${pn(p)} 的祝福籤「${b.god}・${b.title}」靈驗了！<b>+${b.pts}</b>`); }
-    else { const [a,n]=b.prog(p); addLog(p, `${pn(p)} 的「${b.god}・${b.title}」未達成（${Math.min(a,n)}/${n}）`); } }));
+    if(blessDone(p,b)){ addPts(p,'bless',b.pts); addLog(p, L`${pn(p)} 的祝福籤「${b.god}・${b.title}」靈驗了！<b>+${b.pts}</b>`); }
+    else { const [a,n]=b.prog(p); addLog(p, L`${pn(p)} 的「${b.god}・${b.title}」未達成（${Math.min(a,n)}/${n}）`); } }));
   addLog(null,'<b>抵達墾丁，旅程結束！</b>');
   store.del(SAVE_KEY); ui.mode=null;
   updateAll();
@@ -631,14 +631,14 @@ function askShop(p,cards,sp){
   return new Promise(res=>{
     const sel=new Set();
     const disc = p.char==='hipster'?'文青：買 2 件以上，最便宜的免費。' : p.char==='tycoon'?'台商：其中一件只要 1 元。' : '';
-    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">${LEG_NAME[legOfSp(sp)]}名產</small></h2><p class="sub">點選想買的伴手禮。同一組裡每多一種類別，分數 1 → 3 → 5 → 7。${disc}</p>
+    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">${L`${LEG_NAME[legOfSp(sp)]}名產`}</small></h2><p class="sub">點選想買的伴手禮。同一組裡每多一種類別，分數 1 → 3 → 5 → 7。${disc}</p>
       <div class="cardrow">${cards.map((c,i)=>souvCardHTML(c,{i, cls:'pick', extra:`<div class="tc-hint">單買 +${simSouvPoints(p,[c])}</div>`})).join('')}</div>
       <div class="mysets"><b>你的行囊</b>${setsMini(p.sets)}</div>
       <div class="foot"><span class="note" id="shopNote"></span><button class="btn ghost" id="skip">不買</button><button class="btn red" id="buy">購買</button></div>`);
     const refresh=()=>{
       const chosen=[...sel].map(i=>cards[i]), cost=shopPrice(p,chosen), pts=simSouvPoints(p,chosen);
       sh.querySelectorAll('.tcard').forEach(el=>el.classList.toggle('sel', sel.has(+el.dataset.i)));
-      sh.querySelector('#shopNote').innerHTML = chosen.length ? `花 <b>${cost}</b> 元・得 <b>${pts}</b> 分・剩 ${p.coins-cost} 元` : `身上有 ${p.coins} 元`;
+      sh.querySelector('#shopNote').innerHTML = chosen.length ? L`花 <b>${cost}</b> 元・得 <b>${pts}</b> 分・剩 ${p.coins-cost} 元` : L`身上有 ${p.coins} 元`;
       const b=sh.querySelector('#buy'); b.disabled=!chosen.length||cost>p.coins; b.textContent=cost>p.coins?'錢不夠':'購買';
     };
     sh.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{ const i=+el.dataset.i; sel.has(i)?sel.delete(i):sel.add(i); refresh(); });
@@ -650,14 +650,14 @@ function askShop(p,cards,sp){
 function askTemple(p,sp){
   return new Promise(res=>{
     const bonus=(p.char==='devotee'?1:0)+(p.char==='punk'?1:0);
-    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">先添香油錢（每 1 元得 1 分），再擲筊求籤。<b>基本擲 1 次，每捐 1 元多擲 1 次</b>${bonus?`（角色能力再 +${bonus} 次）`:''}，擲出聖筊就能抽一支祝福籤。旅程結束時香油錢最多的再加 10 / 7 / 4 分。<br>你有 ${p.coins} 元，已捐 ${p.temple} 元，手上有 ${p.bless.length} 支籤。</p>
+    const sh=openModal(`<h2>${esc(sp.full)}</h2><p class="sub">先添香油錢（每 1 元得 1 分），再擲筊求籤。<b>基本擲 1 次，每捐 1 元多擲 1 次</b>${bonus?L`（角色能力再 +${bonus} 次）`:''}，擲出聖筊就能抽一支祝福籤。旅程結束時香油錢最多的再加 10 / 7 / 4 分。<br>${L`你有 ${p.coins} 元，已捐 ${p.temple} 元，手上有 ${p.bless.length} 支籤。`}</p>
       <div class="choices">${[0,1,2,3].map(n=>`<button class="choice" data-n="${n}" ${n>p.coins?'disabled':''}><b>${n}</b>${n?'元':'不捐'}<small>擲 ${Math.min(6,1+n+bonus)} 次</small></button>`).join('')}</div>`);
     sh.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{closeModal();res(+b.dataset.n);});
   });
 }
 function showPoe(p, results, throws, sp){
   return new Promise(async res=>{
-    const sh=openModal(`<h2>擲筊</h2><p class="sub">${esc(sp.full)}・最多擲 ${throws} 次，一正一反為<b>聖筊</b>。</p><div class="poes" id="poes"></div><div class="poe-msg" id="poeMsg">擲筊中……</div><div class="foot"><button class="btn red" id="poeOk" disabled>…</button></div>`);
+    const sh=openModal(`<h2>擲筊</h2><p class="sub">${L`${esc(sp.full)}・最多擲 ${throws} 次，一正一反為<b>聖筊</b>。`}</p><div class="poes" id="poes"></div><div class="poe-msg" id="poeMsg">擲筊中……</div><div class="foot"><button class="btn red" id="poeOk" disabled>…</button></div>`);
     const box=sh.querySelector('#poes');
     for(const r of results){
       await sleep(620);
@@ -698,7 +698,7 @@ function askMeal(p,display,top,sp){
   return new Promise(res=>{
     const card=(c,i,free)=>{ const eaten=hasEaten(p,c), price=free?0:mealPrice(p,c), poor=price>p.coins;
       return mealCardHTML(c,{i, free, price, cls:(eaten||poor)?'dis':'pick', extra: eaten?'<div class="tc-hint bad">吃過了</div>':poor?'<div class="tc-hint bad">錢不夠</div>':(c.cost!==price&&!free?`<div class="tc-hint">原價 ${c.cost}</div>`:'')}); };
-    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">在地小吃</small></h2><p class="sub">每道小吃 <b>+6 分</b>，同一道整趟只能吃一次。你身上有 ${p.coins} 元${p.char==='foodie'?'（美食部落客：每道少 1 元）':''}。</p>
+    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">在地小吃</small></h2><p class="sub">每道小吃 <b>+6 分</b>，同一道整趟只能吃一次。${L`你身上有 ${p.coins} 元`}${p.char==='foodie'?'（美食部落客：每道少 1 元）':''}。</p>
       ${top?`<p class="sub">交換學生的好運：攤販請你吃這道</p><div class="cardrow">${card(top,-1,true)}</div><p class="sub">或是自己點：</p>`:''}
       <div class="cardrow">${display.length?display.map((c,i)=>card(c,i,false)).join(''):'<span class="empty">攤位都收了……</span>'}</div>
       <div class="foot"><button class="btn ghost" id="skip">不吃了</button></div>`);
@@ -711,28 +711,28 @@ function scoreRows(p){
   const ps=state.players, rows=[], sg=n=>(n>0?'+':'')+n;
   const tri=n=>Array.from({length:n},(_,k)=>k+1).join('+');
   const D = {
-    pano: PANO_KEYS.filter(t=>p.pano[t]).map(t=>`${PANOS[t].name} ${p.pano[t]} 張（${tri(p.pano[t])}）`).join('、'),
-    souv: p.sets.length ? `${p.souvN} 件分成 ${p.sets.length} 組：${p.sets.map(s=>`${s.length} 種 ${s.length*s.length} 分`).join('＋')}` : '',
-    meal: `${p.meals.length} 道小吃 × 6 分`,
+    pano: PANO_KEYS.filter(t=>p.pano[t]).map(t=>L`${PANOS[t].name} ${p.pano[t]} 張（${tri(p.pano[t])}）`).join('、'),
+    souv: p.sets.length ? L`${p.souvN} 件分成 ${p.sets.length} 組：${p.sets.map(s=>L`${s.length} 種 ${s.length*s.length} 分`).join('＋')}` : '',
+    meal: L`${p.meals.length} 道小吃 × 6 分`,
     spring: p.springList.map(x=>`${x.name} ${x.v}`).join('、'),
-    temple: `香油錢 ${p.temple} 元，每元 1 分`,
-    meet: `${p.meets} 次偶遇的結果${p.char==='busker'?'（含藝人打賞）':''}${p.char==='atayal'&&p.helped?'（含部落請客）':''}`,
+    temple: L`香油錢 ${p.temple} 元，每元 1 分`,
+    meet: L`${p.meets} 次偶遇的結果${p.char==='busker'?'（含藝人打賞）':''}${p.char==='atayal'&&p.helped?'（含部落請客）':''}`,
     ach: p.ach.join('、'),
-    event: `${(p.evs||[]).length} 張事件卡`,
+    event: L`${(p.evs||[]).length} 張事件卡`,
     rel: '路上遇到喜歡／討厭的人',
     weird: '應付怪人的結果',
-    eco: `${(p.animals||[]).length} 種動物＋森林浴`,
-    clash: `${(p.clashes||[]).length} 次和動物起爭執`,
+    eco: L`${(p.animals||[]).length} 種動物＋森林浴`,
+    clash: L`${(p.clashes||[]).length} 次和動物起爭執`,
     aff: (p.affs||[]).map(id=>{ const A=AFF_BY_ID[id]; return A?`${ANIMALS[A.ani].name} +${A.pts}`:''; }).join('、'),
   };
   if(state.over){
     const donors=ps.filter(q=>q.temple>0), vals=[...new Set(donors.map(q=>q.temple))].sort((a,b)=>b-a), r=vals.indexOf(p.temple);
-    if(p.temple>0) D.bonus = `香油錢第 ${r+1} 名${r<3?'':'（有捐就 +2）'}`;
+    if(p.temple>0) D.bonus = L`香油錢第 ${r+1} 名${r<3?'':'（有捐就 +2）'}`;
     const mx=Math.max(0,...ps.map(q=>(q.animals||[]).length));
     if(mx>0 && (p.animals||[]).length===mx) D.eco += '，收集最多 +4';
     D.bless = p.bless.map(id=>{ const b=BLESS[id]; return `${b.god}・${b.title}${blessDone(p,b)?` ✓+${b.pts}`:' ✗'}`; }).join('、');
   } else {
-    D.bless = p.bless.length ? `${p.bless.length} 支籤，旅程結束時才算` : '';
+    D.bless = p.bless.length ? L`${p.bless.length} 支籤，旅程結束時才算` : '';
   }
   Object.keys(BD_LABEL).forEach(k=>{ const v=p.bd[k]||0; if(v || (k==='bless' && p.bless.length)) rows.push({k, v, d:D[k]||''}); });
   return `<div class="scoretbl">${rows.map(r=>`<div class="sr"><b>${BD_LABEL[r.k]}</b><span>${r.d}</span><em class="${r.v<0?'neg':''}">${sg(r.v)}</em></div>`).join('')||'<p class="empty">還沒有得分</p>'}
@@ -740,10 +740,10 @@ function scoreRows(p){
 }
 function openCollection(p, o={}){
   const C=CHAR[p.char];
-  const sh=openModal(`<div class="colhead">${charCardHTML(p.char,{color:p.color,cls:"mini-char"})}<div><h2>${esc(p.name)}的行囊</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p><p class="sub" style="margin-top:6px">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}</p></div></div>
+  const sh=openModal(`<div class="colhead">${charCardHTML(p.char,{color:p.color,cls:"mini-char"})}<div><h2>${L`${esc(p.name)}的行囊`}</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p><p class="sub" style="margin-top:6px">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}</p></div></div>
     <h3 class="sec">分數計算 <small>${state.over?'最後總分':'目前'} ${p.score} 分</small></h3>${scoreRows(p)}
     <h3 class="sec">風景</h3><div class="panos">${PANO_KEYS.map(t=>`<div class="panorow"><span>${PANOS[t].full} ${p.pano[t]}/${PANOS[t].n}</span><div style="max-width:${PANOS[t].n*66}px">${panoStripSVG(t,p.pano[t])}</div></div>`).join('')}</div>
-    <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">第 ${k+1} 組・${s.length} 種</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
+    <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">${L`第 ${k+1} 組・${s.length} 種`}</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
     <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id)).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
@@ -762,7 +762,7 @@ function openCollection(p, o={}){
    同時來的翻卡會排隊，不會互相蓋掉。每張翻卡也會記進「動態」。 */
 const RV = {hist:[], queue:[], busy:false};
 function revealDur(specs, caption, sub, ms){
-  const txt = (String(caption||'')+String(sub||'')).replace(/<[^>]+>/g,'');
+  const txt = locIn('zh', String(caption||'')+String(sub||'')).replace(/<[^>]+>/g,'');   // 用中文長度算，房主和其他人的停留時間才會一樣
   const n = (specs||[]).length, traitOnly = n>0 && specs.every(s=>s.t==='abil');
   const d = Math.min(7000, Math.max(traitOnly?3200:4200, 2800 + 900*n + 30*txt.length));
   return Math.max(d, ms||0);
@@ -796,7 +796,7 @@ function rvNext(){
 /* 動態：最近翻開的卡＋完整旅途紀錄 */
 function showFeed(){
   if(!state) return;
-  const ago = t => { const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<60?`${s} 秒前`:`${Math.round(s/60)} 分鐘前`; };
+  const ago = t => { const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<60?L`${s} 秒前`:L`${Math.round(s/60)} 分鐘前`; };
   const items = RV.hist.filter(h=>!state||h.gid===state.gid).slice(0,24).map(h=>`<li class="fd-item" style="--pc:${h.color}"><div class="fd-head">${h.char&&PEOPLE[h.char]?avatarHTML(h.char,h.color,24):'<i class="fd-dot"></i>'}<span class="fd-cap">${h.caption}</span><small>${ago(h.at)}</small></div>${h.sub?`<div class="fd-sub">${h.sub}</div>`:''}${h.cards?`<div class="cardrow sm">${h.cards}</div>`:''}</li>`).join('');
   const log = state.log.slice(0,80).map(l=>`<li><i style="background:${/^#[0-9a-f]{6}$/i.test(l.c)?l.c:'#ccc'}"></i><span>${isClient()?safeHTML(l.h):l.h}</span></li>`).join('');
   const sh=openModal(`<h2>動態<small class="h2sub">剛剛發生了什麼事</small></h2>
@@ -811,7 +811,7 @@ function renderLastAct(){
   const el=document.getElementById('lastAct'); if(!el) return;
   const l = state && state.log && state.log[0];
   if(!l || (state && state.over)){ el.classList.remove('show'); return; }
-  const txt = String(isClient()?safeHTML(l.h):l.h).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  const txt = locText(isClient()?safeHTML(l.h):l.h).replace(/\s+/g,' ').trim();
   const key = txt.slice(0,80);
   if(el.dataset.k===key) return;
   el.dataset.k=key;
@@ -869,7 +869,7 @@ function onNodeTap(i){
     ui.sel=i; updateBoard(); updateBanner(); return;
   }
   const occ=occupants(i).map(pn).join('、');
-  toast(`<b>${esc(b.full)}</b>｜${T.name}：${T.desc}${occ?`<br>在這裡：${occ}`:''}`);
+  toast(`<b>${esc(b.full)}</b>｜${T.name}：${T.desc}${occ?L`<br>在這裡：${occ}`:''}`);
 }
 // 內容沒變就不重畫，手機上省很多
 function setHTML(el, html){ if(!el) return false; if(el._h===html) return false; el.innerHTML=html; el._h=html; return true; }
@@ -889,7 +889,7 @@ function updatePlayers(){
         <div class="pscore">${p.score}<small>分</small></div></div>
       <div class="pstats"><span class="coins">🪙 <b>${p.coins}</b></span><span title="溫泉"><i class="dot" style="--c:${TYPES.spring.color}"></i>${p.springs}</span><span title="香油錢"><i class="dot" style="--c:${TYPES.temple.color}"></i>${p.temple} 元</span><span title="偶遇"><i class="dot" style="--c:${TYPES.meet.color}"></i>${p.meets}</span></div>
       <div class="ppano">${PANO_KEYS.map(t=>panoStripSVG(t,p.pano[t])).join('')}</div>
-      <div class="psouv">${setsMini(p.sets)}</div>${p.bless.length?`<div class="pbless">${p.bless.map(id=>{const b=BLESS[id],[a,n]=b.prog(p),ok=a>=n;return `<span class="bchip ${ok?'ok':''}" title="${b.desc}">${ok?'✓':'籤'} ${b.god} ${ok?'':Math.min(a,n)+'/'+n}<b>+${b.pts}</b></span>`}).join('')}</div>`:''}<div class="psouv meals">${p.meals.length?p.meals.map(m=>`<span class="mini" style="--c:#b9493f" title="${esc(m.name)}">${mealArtSVG(m)}</span>`).join(''):'<span class="empty">尚未用餐</span>'}</div>
+      <div class="psouv">${setsMini(p.sets)}</div>${p.bless.length?`<div class="pbless">${p.bless.map(id=>{const b=BLESS[id],[a,n]=b.prog(p),ok=a>=n;return `<span class="bchip ${ok?'ok':''}" title="${b.desc}">${ok?'✓':'◇'} ${b.god} ${ok?'':Math.min(a,n)+'/'+n}<b>+${b.pts}</b></span>`}).join('')}</div>`:''}<div class="psouv meals">${p.meals.length?p.meals.map(m=>`<span class="mini" style="--c:#b9493f" title="${esc(m.name)}">${mealArtSVG(m)}</span>`).join(''):'<span class="empty">尚未用餐</span>'}</div>
       ${p.ach.length?`<div class="pach">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join('')}</div>`:''}
       <div class="pfoot"><span class="ability">✦ ${C.ability}</span>${hostSeatBtn(p)}<button class="link" data-id="${p.id}">行囊 ›</button></div></div>`;
   }).join('');
@@ -914,13 +914,13 @@ function updateBanner(){
   const b=$('#banner');
   if(!state){ b.innerHTML=''; b.classList.remove('show'); return; }
   b.classList.add('show');
-  if(state.over){ const r=ranking()[0]; b.innerHTML=`<span class="msg">旅程結束！${pn(r)} 以 <b>${r.score}</b> 分獲勝</span><button class="btn sm red" id="bRes">看結果</button>`; $('#bRes').onclick=showResults; return; }
+  if(state.over){ const r=ranking()[0]; b.innerHTML=`<span class="msg">${L`旅程結束！${pn(r)} 以 <b>${r.score}</b> 分獲勝`}</span><button class="btn sm red" id="bRes">看結果</button>`; $('#bRes').onclick=showResults; return; }
   const p=state.current!=null?P(state.current):null;
   if(!p){ b.innerHTML='<span class="msg">…</span>'; return; }
   const who=`<span class="who">${avatarHTML(p.char,p.color,32)}</span>`;
   if(ui.mode==='move'){
-    if(ui.sel==null) b.innerHTML=`${who}<span class="msg">輪到 ${pn(p)}：點選發亮的地點<small>不能越過下一站「${nextInns(p.pos,p).map(i=>esc(BOARD[i].full)).join('」或「')}」${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small></span>`;
-    else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">前往 <b>${esc(sp.full)}</b>・${progOf(ui.sel)-progOf(p.pos)} 格<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
+    if(ui.sel==null){ const nx=nextInns(p.pos,p).map(i=>esc(BOARD[i].full)); b.innerHTML=`${who}<span class="msg">${L`輪到 ${pn(p)}：點選發亮的地點`}<small>${nx.length>1?L`不能越過下一站「${nx[0]}」或「${nx[1]}」`:L`不能越過下一站「${nx[0]}」`}${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small></span>`; }
+    else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">${L`前往 <b>${esc(sp.full)}</b>・${progOf(ui.sel)-progOf(p.pos)} 格`}<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
   } else { const waitRemote = !p.ai && !isMine(p) && isOnline(); b.innerHTML=`${who}<span class="msg">${pn(p)} ${p.ai?'正在旅行中…':waitRemote?'正在自己的手機上決定…':'行動中…'}<small>${esc(BOARD[p.pos].full)}</small></span>`; }
 }
 function updateAll(){ updateBoard(); updatePlayers(); updateChips(); updateBanner(); renderLog(); renderLastAct(); if(isHost()) scheduleBroadcast(); }
@@ -949,9 +949,9 @@ function renderSetup(){
   renderRouteSeg($('#routeSeg'), v=>{ setupRoute=v; store.set('taiwandow-route',v); });
   $('#slots').innerHTML=setupCfg.map((c,i)=>{ const ch=c.char==='random'?null:CHAR[c.char];
     return `<div class="slot">${pawnFigure(COLORS[i],'',34)}
-      <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':'旅人'+(i+1)}" value="${esc(c.name)}">
+      <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':tr('旅人')+(i+1)}" value="${esc(c.name==='你'&&LANG!=='zh'?({en:'You',ja:'あなた',th:'คุณ'})[LANG]:c.name)}">
       <div class="segc"><button data-i="${i}" data-ai="0" class="${!c.ai?'on':''}">玩家</button><button data-i="${i}" data-ai="1" class="${c.ai?'on':''}">電腦</button></div>
-      <button class="charbtn" data-i="${i}">${ch?avatarHTML(ch.id,COLORS[i],40):'<span class="ce">🎲</span>'}<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
+      <button class="charbtn" data-i="${i}">${ch?avatarHTML(ch.id,COLORS[i],40):'<span class="ce">🎲</span>'}<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
   $('#slots').querySelectorAll('input.nm').forEach(el=>el.oninput=()=>{ setupCfg[+el.dataset.i].name=el.value.trim(); });
   $('#slots').querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{ setupCfg[+b.dataset.i].ai=b.dataset.ai==='1'; renderSetup(); });
   $('#slots').querySelectorAll('.charbtn').forEach(b=>b.onclick=()=>pickChar(+b.dataset.i));
@@ -998,7 +998,7 @@ function startGame(cfg, owners, routePref){
 }
 async function introThenLoop(){
   const my=RUN; NET.shownResults=false;
-  await reveal({ai:false,color:'#b9493f'}, state.players.map(p=>({t:'char', id:p.char, color:p.color, player:p.name===CHAR[p.char].name?'電腦':p.name})), '旅人們在基隆廟口集合，準備出發！', `本局開放：${openRouteText(state.open)}`, null, 4200);
+  await reveal({ai:false,color:'#b9493f'}, state.players.map(p=>({t:'char', id:p.char, color:p.color, player:p.name===CHAR[p.char].name?'電腦':p.name})), '旅人們在基隆廟口集合，準備出發！', L`本局開放：${openRouteText(state.open)}`, null, 4200);
   if(my===RUN) gameLoop();
 }
 async function resumeGame(){
@@ -1061,4 +1061,5 @@ $('#btnNew').onclick=()=>{ if(isHost() && state && state.over){ hostBackToRoom()
 $('#startBtn').onclick=startFromSetup; $('#resumeBtn').onclick=resumeGame;
 $('#zMe').onclick=()=>{ setFollow(true); if(state){ const p=state.current!=null?P(state.current):state.players[0]; camCenter(...NODE[p.pos], Math.max(cam.s,sDefault()), 500); } };
 $('#modal').addEventListener('click', e=>{ if(e.target.id==='modal' && $('#sheet').dataset.dismiss==='1') closeModal(); });
-$('#legend').innerHTML=Object.entries(TYPES).map(([k,T])=>`<span><svg viewBox="-10 -10 20 20" width="20" height="20" style="color:${k==='inn'?'#f0cd7a':T.color}"><circle r="9" fill="${k==='inn'?T.color:'#fffdf7'}" stroke="${k==='inn'?'#d8b26a':T.color}" stroke-width="1.6"/><g transform="scale(.78)">${ICON[k]}</g></svg>${T.name}</span>`).join('');
+const renderLegend=()=>$('#legend').innerHTML=Object.entries(TYPES).map(([k,T])=>`<span><svg viewBox="-10 -10 20 20" width="20" height="20" style="color:${k==='inn'?'#f0cd7a':T.color}"><circle r="9" fill="${k==='inn'?T.color:'#fffdf7'}" stroke="${k==='inn'?'#d8b26a':T.color}" stroke-width="1.6"/><g transform="scale(.78)">${ICON[k]}</g></svg>${T.name}</span>`).join('');
+renderLegend();

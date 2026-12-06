@@ -93,12 +93,12 @@ function blessArtSVG(b){
   <path d="M60 22q-2 -4 0 -8q2 -4 0 -8M66 26q-2 -4 0 -8" stroke="#c9c3b8" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M58 50l2 -22M64 50l1 -20M70 50l-1 -20" stroke="#b9493f" stroke-width=".9"/><circle cx="60" cy="27.6" r=".9" fill="#f2a43a"/><circle cx="65" cy="29.6" r=".9" fill="#f2a43a"/><circle cx="69" cy="29.6" r=".9" fill="#f2a43a"/><rect x="56" y="48" width="16" height="6" rx="2" fill="#a8693a"/>
   <rect x="26" y="8" width="28" height="46" rx="2" fill="#c8453a"/><rect x="28.4" y="10.4" width="23.2" height="41.2" rx="1.4" fill="none" stroke="${GOLD}" stroke-width=".9"/>
   <path d="M33 15q3 -3 7 0q4 -3 7 0" stroke="${GOLD}" stroke-width=".9" fill="none"/>${BLESS_SYM[b.sym]||''}
-  <text x="40" y="49" text-anchor="middle" font-size="4.6" font-weight="900" fill="${GOLD}" font-family="serif">${b.god}</text></svg>`;
+  <text x="40" y="49" text-anchor="middle" font-size="4.6" font-weight="900" fill="${GOLD}" font-family="serif" class="i18n">${b.god}</text></svg>`;
 }
 function blessCardHTML(id, o={}){
   const b = BLESS[id];
   let prog = '';
-  if(o.p){ const [a,n]=b.prog(o.p); const ok=a>=n; prog=`<div class="tc-prog ${ok?'ok':''}">${ok?'✓ 已達成':`進度 ${Math.min(a,n)} / ${n}`}</div>`; }
+  if(o.p){ const [a,n]=b.prog(o.p); const ok=a>=n; prog=`<div class="tc-prog ${ok?'ok':''}">${ok?'✓ 已達成':L`進度 ${Math.min(a,n)} / ${n}`}</div>`; }
   return `<div class="tcard bless ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:#b9493f">
     <div class="tc-band"><span>祝福籤</span><span class="coin pts">+${b.pts}</span></div>
     <div class="tc-art">${blessArtSVG(b)}</div><div class="tc-name">${b.god}<small>${b.title}</small></div>
