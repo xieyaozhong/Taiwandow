@@ -4,7 +4,7 @@
 
 const BROKERS = (()=>{
   const q = new URLSearchParams(location.search).get('broker');
-  if(q) return [q];
+  if(q) return q.split(',').filter(Boolean);
   return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 })();
 const TOPIC_ROOT = 'taiwandow/v1/';
@@ -50,7 +50,7 @@ class MiniMQTT {
     if(this.reconnecting || this.closedByUser) return;
     this.reconnecting=true;
     const wait = now ? 0 : Math.min(15000, 1000*Math.pow(2, this.retry++));
-    setTimeout(()=>{ if(this.closedByUser){ this.reconnecting=false; return; } this.connect().then(()=>{ this.reconnecting=false; this.onreconnect && this.onreconnect(); }).catch(()=>{ this.reconnecting=false; this._reconnect(); }); }, wait);
+    setTimeout(()=>{ if(this.closedByUser){ this.reconnecting=false; return; } this.connect().then(()=>{ this.reconnecting=false; if(this.closedByUser){ this.close(); return; } this.onreconnect && this.onreconnect(); }).catch(()=>{ this.reconnecting=false; this._reconnect(); }); }, wait);
   }
   _data(chunk){
     this.buf = MiniMQTT.cat(this.buf, chunk);
@@ -105,18 +105,58 @@ function setNetStatus(st){
   el.className='netpill '+(st==='online'?'ok':st==='reconnecting'?'warn':'');
   el.innerHTML = `${st==='online'?'●':'○'} ${NET.room}${isHost()?' · 房主':isClient()&&state&&!Object.values(state.owners||{}).includes(NET.id)?' · 觀戰':''}`;
 }
-async function connectBroker(list, onTry){
-  let lastErr;
-  for(let k=0;k<list.length;k++){
-    onTry && onTry(k);
-    const mq = new MiniMQTT(list[k], 'twd-'+NET.id+'-'+Math.random().toString(36).slice(2,6));
-    try{ await mq.connect(); return {mq, broker:list[k]}; }catch(e){ lastErr=e; }
+const newMQ = url => new MiniMQTT(url, 'twd-'+NET.id+'-'+Math.random().toString(36).slice(2,6));
+// 同時連好幾台，先連上的那台就用；其他的連上了也關掉
+function connectAny(list, timeout=9000){
+  return new Promise((resolve, reject)=>{
+    let left=list.length, won=false;
+    if(!left) return reject(new Error('no broker'));
+    list.forEach(url=>{
+      const mq=newMQ(url);
+      mq.connect(timeout).then(()=>{ if(won){ mq.close(); return; } won=true; resolve({mq, broker:url}); })
+        .catch(e=>{ if(--left===0 && !won) reject(e); });
+    });
+  });
+}
+/* 房主同時掛在每一台連得上的中繼伺服器：朋友不管連到哪一台都找得到房間，
+   其中一台慢、當掉或被網路擋住也不會斷。用起來跟單一連線一樣。 */
+class MultiMQ {
+  constructor(urls){ this.urls=urls; this.list=[]; this.closedByUser=false; this.onmessage=null; this.onstatus=null; this.onreconnect=null; }
+  get connected(){ return this.list.some(m=>m.connected); }
+  get url(){ const m=this.list.find(m=>m.connected); return m ? m.url : this.urls[0]; }
+  start(timeout=9000){
+    return new Promise((resolve, reject)=>{
+      let left=this.urls.length, done=false;
+      this.urls.forEach(url=>{
+        const mq=newMQ(url); this.list.push(mq);
+        mq.onmessage = (t,p,r) => this.onmessage && this.onmessage(t,p,r);
+        mq.onstatus = () => this._status();
+        mq.onreconnect = () => { this._status(); this.onreconnect && this.onreconnect(); };
+        mq.connect(timeout).then(()=>{
+          if(this.closedByUser){ mq.close(); return; }
+          if(!done){ done=true; resolve(this); } else mq.onreconnect();   // 晚一點才連上的那台：把房間資料補送過去
+        }).catch(()=>{
+          if(--left===0 && !done){ done=true; this.close(); reject(new Error('no broker')); return; }
+          if(!this.closedByUser) mq._reconnect();
+        });
+      });
+    });
   }
-  throw lastErr || new Error('no broker');
+  _status(){ this.onstatus && this.onstatus(this.connected ? 'online' : 'reconnecting'); }
+  subscribe(topic){ this.list.forEach(m=>m.subscribe(topic)); }
+  publish(topic, text, retain=false){ let ok=false; this.list.forEach(m=>{ if(m.publish(topic, text, retain)) ok=true; }); return ok; }
+  _reconnect(now){ this.list.forEach(m=>{ if(!m.connected) m._reconnect(now); }); }
+  close(){ this.closedByUser=true; this.list.forEach(m=>m.close()); }
+}
+async function hostConnect(){
+  const mq = await new MultiMQ(BROKERS).start();
+  NET.mq=mq; NET.broker=mq.url; NET.mode='host'; wireMQ();
+  mq.subscribe(T('c'));
+  return mq;
 }
 function wireMQ(){
   NET.mq.onmessage = onNetMessage;
-  NET.mq.onstatus = setNetStatus;
+  NET.mq.onstatus = st => { setNetStatus(st); if(isClient()) clientWatch(st); };
   NET.mq.onreconnect = () => { if(isHost()){ publishLobby(); broadcastNow(); } else sendToHost({t:'hello', name:NET.name, char:NET.char}); };
 }
 function sendToHost(obj){ if(NET.mq) NET.mq.publish(T('c'), JSON.stringify({...obj, from:NET.id})); }
@@ -125,9 +165,7 @@ function sendToHost(obj){ if(NET.mq) NET.mq.publish(T('c'), JSON.stringify({...o
 async function hostCreate(name, char){
   NET.name=name; NET.char=char;
   NET.room = roomCode();
-  const {mq, broker} = await connectBroker(BROKERS);
-  NET.mq=mq; NET.broker=broker; NET.mode='host'; wireMQ();
-  mq.subscribe(T('c'));
+  await hostConnect();
   NET.lobby=[{cid:NET.id, name, char, ai:false}];
   NET.started=false;
   publishLobby(); setNetStatus('online');
@@ -135,6 +173,7 @@ async function hostCreate(name, char){
 }
 function publishLobby(){
   if(!isHost()) return;
+  NET.lobbyAt=Date.now();
   NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute, round:NET.round||0}), true);
   renderLobby();
 }
@@ -219,7 +258,7 @@ function startPresenceLoop(){
         if(Date.now()-last>45000 && Date.now()-NET.waiter.since>45000){ addLog(p, L`${pn(p)} 斷線太久了`); takeOver(p.id, true); }
       }
       if(state) updatePlayers();
-    } else if(isClient()) sendToHost({t:'ping'});
+    } else if(isClient()) sendToHost(!NET.started && !NET.lobby.some(p=>p.cid===NET.id) ? {t:'hello', name:NET.name, char:NET.char||'random'} : {t:'ping'});
   }, 7000);
 }
 
@@ -228,29 +267,60 @@ async function clientJoin(code, name, char, hint){
   NET.name=name; NET.char=char; NET.room=code.toUpperCase();
   let order = BROKERS.slice();
   if(hint!=null && BROKERS[hint]) order = [BROKERS[hint], ...BROKERS.filter((_,k)=>k!==+hint)];
-  for(const url of order){
-    let mq;
-    try{ mq = new MiniMQTT(url, 'twd-'+NET.id+'-'+Math.random().toString(36).slice(2,6)); await mq.connect(); }catch(e){ continue; }
-    const found = await new Promise(res=>{
-      const t=setTimeout(()=>res(null), 3500);
-      mq.onmessage = (topic, payload) => { if(topic===TOPIC_ROOT+NET.room+'/lobby' && payload){ clearTimeout(t); res(payload); } };
-      mq.subscribe(TOPIC_ROOT+NET.room+'/lobby');
+  const lobbyT=T('lobby'), all=[];
+  let reached=false;
+  // 每一台同時找：先看有沒有留著的房間資料，再敲門請房主重送一次（有些伺服器不保留訊息）
+  const hit = await new Promise(res=>{
+    let left=order.length, over=false;
+    const end = v => { if(over) return; over=true; clearTimeout(giveUp); res(v); };
+    const giveUp = setTimeout(()=>end(null), 16000);
+    const miss = () => { if(--left===0) end(null); };
+    order.forEach(url=>{
+      const mq=newMQ(url); all.push(mq);
+      mq.connect(9000).then(()=>{
+        if(over) return;
+        reached=true;
+        mq.onmessage = (t,p) => { const m=t===lobbyT && parse(p); if(m && m.t==='lobby'){ clearInterval(knock); end({mq, url, payload:p}); } };
+        mq.subscribe(lobbyT);
+        const probe = () => { if(over){ clearInterval(knock); return; } mq.publish(T('c'), JSON.stringify({t:'probe', from:NET.id})); };
+        const knock = setInterval(probe, 1500); probe();
+        setTimeout(()=>{ clearInterval(knock); miss(); }, 6500);
+      }).catch(miss);
     });
-    if(!found){ mq.close(); continue; }
-    NET.mq=mq; NET.broker=url; NET.mode='client'; wireMQ();
-    onNetMessage(TOPIC_ROOT+NET.room+'/lobby', found);
-    mq.subscribe(T('state')); mq.subscribe(T('fx'));
-    sendToHost({t:'hello', name, char});
-    setNetStatus('online'); startPresenceLoop();
-    return true;
-  }
-  throw new Error('找不到這個房間（代碼錯誤，或房主已離開）');
+  });
+  all.forEach(m=>{ if(!hit || m!==hit.mq) m.close(); });
+  if(!hit) throw new Error(reached ? '找不到這個房間（請確認代碼，並請房主回到遊戲畫面）' : '連不上中繼伺服器，請確認網路後再試一次。');
+  const mq=hit.mq;
+  NET.mq=mq; NET.broker=hit.url; NET.mode='client'; wireMQ();
+  onNetMessage(lobbyT, hit.payload);
+  mq.subscribe(T('state')); mq.subscribe(T('fx'));
+  sendToHost({t:'hello', name, char});
+  setNetStatus('online'); startPresenceLoop();
+  return true;
+}
+// 連線的中繼伺服器斷太久：換一台（房主每一台都在）
+function clientWatch(st){
+  clearTimeout(NET.foT);
+  if(st==='reconnecting') NET.foT=setTimeout(clientFailover, 8000);
+}
+async function clientFailover(){
+  const old=NET.mq;
+  if(!isClient() || !old || old.connected || old.closedByUser) return;
+  try{
+    const {mq, broker} = await connectAny(BROKERS.filter(u=>u!==NET.broker).concat(NET.broker));
+    if(NET.mq!==old || old.connected || !isClient()){ mq.close(); return; }
+    old.close();
+    NET.mq=mq; NET.broker=broker; wireMQ();
+    mq.subscribe(T('lobby')); mq.subscribe(T('state')); mq.subscribe(T('fx'));
+    sendToHost({t:'hello', name:NET.name, char:NET.char||'random'});
+    setNetStatus('online');
+  }catch(e){ if(NET.mq===old && isClient()) NET.foT=setTimeout(clientFailover, 12000); }
 }
 function leaveRoom(){
   if(isClient()) sendToHost({t:'leave'});
   if(isHost() && NET.mq){ NET.mq.publish(T('lobby'), '', true); NET.mq.publish(T('state'), '', true); }
   if(NET.mq) NET.mq.close();
-  clearInterval(NET.presT);
+  clearInterval(NET.presT); clearTimeout(NET.foT);
   Object.assign(NET, {mode:'local', room:null, mq:null, lobby:[], started:false, pending:null, waiter:null, myPrompt:null, lastSeq:-1, shownResults:false});
   setNetStatus('');
 }
@@ -262,6 +332,7 @@ function onNetMessage(topic, payload){
   const m = parse(payload); if(!m) return;
   if(isHost() && kind==='c'){
     const from=m.from; if(typeof from!=='string') return;
+    if(m.t==='probe'){ if(Date.now()-(NET.lobbyAt||0)>700) publishLobby(); return; }
     NET.seen[from]=Date.now();
     if(m.t==='hello'){
       const name=String(m.name||'').slice(0,8), char=CHAR[m.char]?m.char:'random';

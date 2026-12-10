@@ -1006,8 +1006,7 @@ async function resumeGame(){
   if(s.net && s.owners){
     try{
       NET.room=s.net.room; NET.lobby=s.net.lobby||[]; NET.started=true; NET.name=(NET.lobby[0]||{}).name||'';
-      const {mq, broker} = await connectBroker([s.net.broker, ...BROKERS.filter(b=>b!==s.net.broker)]);
-      NET.mq=mq; NET.broker=broker; NET.mode='host'; wireMQ(); mq.subscribe(T('c')); startPresenceLoop();
+      await hostConnect(); startPresenceLoop();
       setNetStatus('online');
     }catch(e){ toast('連不上中繼伺服器，改成單機繼續'); s.owners=null; s.net=null; s.players.forEach(p=>{ if(!p.ai) p.ai = false; }); }
   }
