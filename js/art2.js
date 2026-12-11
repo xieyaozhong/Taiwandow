@@ -168,11 +168,14 @@ const ART_CACHE = new Map();
 const memo = (k, f) => { let v=ART_CACHE.get(k); if(v===undefined){ v=f(); ART_CACHE.set(k,v); } return v; };
 /* 肖像背景：依角色主色的水彩小場景（太陽、遠山、波浪、地面），每個人像一張旅行明信片 */
 function portraitBG(color){
+  const pid='bgw'+color.slice(1);
   return `<rect width="80" height="60" fill="${PAPER}"/>`
+    + `<defs><pattern id="${pid}" width="9" height="4.6" patternUnits="userSpaceOnUse"><path d="M0 4.4a4.5 4.5 0 0 1 9 0" fill="none" stroke="${tint(color,.55)}" stroke-width=".55"/><path d="M-4.5 2.2a4.5 4.5 0 0 1 9 0M4.5 2.2a4.5 4.5 0 0 1 9 0" fill="none" stroke="${tint(color,.55)}" stroke-width=".55"/></pattern>`
+    + `<clipPath id="${pid}c"><circle cx="40" cy="30" r="26.5"/></clipPath></defs>`
     + `<circle cx="40" cy="30" r="26.5" fill="${tint(color,.86)}"/>`
+    + `<rect x="13.5" y="3.5" width="53" height="53" fill="url(#${pid})" opacity=".16" clip-path="url(#${pid}c)"/>`
     + `<circle cx="40" cy="30" r="26.5" fill="none" stroke="${tint(color,.6)}" stroke-width=".55"/>`
-    + `<path d="M12 57.4Q40 55.4 68 57.4" stroke="${tint(color,.45)}" stroke-width=".7" fill="none"/>`
-    + sealSVG(71.5,50.5,6.5);
+    + `<path d="M12 57.4Q40 55.4 68 57.4" stroke="${tint(color,.45)}" stroke-width=".7" fill="none"/>`;
 }
 function portraitSVG(key){
   const P = PEOPLE[key]; if(!P) return '';
