@@ -23,15 +23,15 @@ function figFabric(kind, robe){
 function figHair0(st, hc){
   const dk = hc ? shade(hc,.18) : '#000';
   switch(st){
-    case 'long': return `<path d="M34.6 12Q33.8 4.6 40 4.2Q46.2 4.6 45.4 12L47 34Q45.6 36.4 43.8 34.6L43.4 16Q40 13.4 36.6 16L36.2 34.6Q34.4 36.4 33 34Z" fill="${hc}"/><path d="M35.4 14Q34.8 24 35.6 32M44.6 14Q45.2 24 44.4 32" stroke="${dk}" stroke-width=".55" fill="none" opacity=".6"/>`;
-    case 'bob': return `<path d="M34.4 13Q34 4.8 40 4.4Q46 4.8 45.6 13L46.2 20.6Q44.8 22 43.6 20.4L43.2 13.4Q40 11.6 36.8 13.4L36.4 20.4Q35.2 22 33.8 20.6Z" fill="${hc}"/>`;
-    case 'ponytail': return `<path d="M45.2 6.4Q51.4 7.4 50.6 17Q50.2 24 47.8 27.4Q46.6 18 44.6 10Z" fill="${hc}"/><path d="M34.8 11.6Q35.2 4.8 40 4.6Q44.8 4.8 45.2 11.6Q42.6 9.2 40 9.4Q37 9.2 34.8 11.6Z" fill="${hc}"/><circle cx="45.4" cy="6.8" r="1.25" fill="#d65a4e"/>`;
-    case 'bun': return `<circle cx="40" cy="3.6" r="2.9" fill="${hc}"/><path d="M34.8 11.8Q35.2 4.8 40 4.6Q44.8 4.8 45.2 11.8Q42.4 9.4 40 9.6Q37.4 9.4 34.8 11.8Z" fill="${hc}"/>`;
-    case 'curly': { let s=''; for(let a=175;a<=365;a+=24){ const r=a*Math.PI/180; s+=`<circle cx="${(40+Math.cos(r)*5).toFixed(1)}" cy="${(10.6+Math.sin(r)*5.4).toFixed(1)}" r="2.7" fill="${hc}"/>`; } return s; }
-    case 'messy': return `<path d="M34.6 12.4L35.4 6.8L37.4 8.6L38.6 4.6L40.6 7.6L42.8 4.8L43.8 8.2L45.6 6.6L45.4 12.4Q42.8 10 40 10.2Q37 10 34.6 12.4Z" fill="${hc}"/>`;
-    case 'buzz': return `<path d="M34.9 11.4Q35.4 5.2 40 5Q44.6 5.2 45.1 11.4Q42.6 9.4 40 9.5Q37.2 9.4 34.9 11.4Z" fill="${hc}"/>`;
-    case 'bald': return `<path d="M34.7 13.6Q34.2 8.6 36.4 6.2Q35.6 10 36 13.8Z" fill="${hc}"/><path d="M45.3 13.6Q45.8 8.6 43.6 6.2Q44.4 10 44 13.8Z" fill="${hc}"/>`;
-    case 'short': return `<path d="M34.6 12.6Q34.8 4.8 40 4.5Q45.2 4.8 45.4 12.6Q43.4 9.8 40.6 9.9Q36.8 10 34.6 12.6Z" fill="${hc}"/><path d="M36.4 7.2Q39.4 5.6 42.8 6.6" stroke="#fff" stroke-width=".8" fill="none" opacity=".22" stroke-linecap="round"/>`;
+    case 'long': return `<path d="M34.6 12Q33.8 4.6 40 4.2Q46.2 4.6 45.4 12L47 34Q45.6 36.4 43.8 34.6L43.6 13.6Q42 10.2 40 10Q38 10.2 36.4 13.6L36.2 34.6Q34.4 36.4 33 34Z" fill="${hc}"/><path d="M35.4 14Q34.8 24 35.6 32M44.6 14Q45.2 24 44.4 32" stroke="${dk}" stroke-width=".55" fill="none" opacity=".6"/>`;
+    case 'bob': return `<path d="M34.4 13Q34 4.8 40 4.4Q46 4.8 45.6 13L46.2 20.6Q44.8 22 43.6 20.4L43.4 12.6Q42 10 40 9.9Q38 10 36.6 12.6L36.4 20.4Q35.2 22 33.8 20.6Z" fill="${hc}"/>`;
+    case 'ponytail': return `<path d="M45.2 6.4Q51.4 7.4 50.6 17Q50.2 24 47.8 27.4Q46.6 18 44.6 10Z" fill="${hc}"/><path d="M34.8 11Q35.2 4.8 40 4.6Q44.8 4.8 45.2 11Q42.6 8.8 40 9Q37.2 8.8 34.8 11Z" fill="${hc}" stroke="${dk}" stroke-width=".35"/><circle cx="45.4" cy="6.8" r="1.25" fill="#d65a4e"/>`;
+    case 'bun': return `<circle cx="40" cy="3.6" r="2.9" fill="${hc}"/><path d="M34.8 11.2Q35.2 4.8 40 4.6Q44.8 4.8 45.2 11.2Q42.4 9 40 9.2Q37.4 9 34.8 11.2Z" fill="${hc}"/>`;
+    case 'curly': { let s=''; for(let a=180;a<=360;a+=24){ const r=a*Math.PI/180; s+=`<circle cx="${(40+Math.cos(r)*5).toFixed(1)}" cy="${(9.9+Math.sin(r)*5.2).toFixed(1)}" r="2.7" fill="${hc}"/>`; } return s; }
+    case 'messy': return `<path d="M34.6 11.6L35.4 6.8L37.4 8.6L38.6 4.6L40.6 7.6L42.8 4.8L43.8 8.2L45.6 6.6L45.4 11.6Q42.8 9.4 40 9.6Q37 9.4 34.6 11.6Z" fill="${hc}"/>`;
+    case 'buzz': return `<path d="M34.9 10.8Q35.4 5.2 40 5Q44.6 5.2 45.1 10.8Q42.6 9 40 9.1Q37.2 9 34.9 10.8Z" fill="${hc}" stroke="${dk}" stroke-width=".35"/>`;
+    case 'bald': return `<path d="M34.8 13.8Q34.5 9.4 36.2 7.2Q35.7 10.4 36 13.8Z" fill="${hc}"/><path d="M45.2 13.8Q45.5 9.4 43.8 7.2Q44.3 10.4 44 13.8Z" fill="${hc}"/>`;
+    case 'short': return `<path d="M34.6 11.8Q34.8 4.8 40 4.5Q45.2 4.8 45.4 11.8Q43.4 9.2 40.6 9.3Q36.8 9.4 34.6 11.8Z" fill="${hc}"/><path d="M36.4 7.2Q39.4 5.6 42.8 6.6" stroke="#fff" stroke-width=".8" fill="none" opacity=".22" stroke-linecap="round"/>`;
     default: return '';
   }
 }
@@ -42,13 +42,13 @@ function figHair(st, hc){
 }
 function figHat(hat, c){
   switch(hat){
-    case 'cap': return `<path d="M34.6 10.4Q35.2 4.6 40 4.4Q44.8 4.6 45.4 10.4Q40 8.6 34.6 10.4Z" fill="${c}"/><path d="M40 9.6Q46.4 8.8 49.6 10.8Q46.4 12 40 11.4Z" fill="${shade(c,.16)}"/><path d="M40 4.6Q39.4 7 39.8 9.6M36.8 5.4Q36.8 7.6 37.6 9.8M43.2 5.4Q43.2 7.6 42.4 9.8" stroke="${shade(c,.22)}" stroke-width=".45" fill="none" opacity=".7"/><circle cx="40" cy="4.5" r=".75" fill="${shade(c,.2)}"/>`;
-    case 'helmet': return `<path d="M34.2 11Q34.4 3.8 40 3.6Q45.6 3.8 45.8 11Q40 9.2 34.2 11Z" fill="${c}"/><path d="M37.4 4.4Q36.8 7 37 9.8M42.6 4.4Q43.2 7 43 9.8" stroke="#fff" stroke-width="1" fill="none" opacity=".65"/><path d="M34.6 11.4Q34.2 15 35.4 17.4M45.4 11.4Q45.8 15 44.6 17.4" stroke="#3b2a1a" stroke-width=".6" fill="none"/>`;
-    case 'straw': return `<path d="M27.5 11.6L40 3.4L52.5 11.6Q40 14.4 27.5 11.6Z" fill="#e3cf9e"/><path d="M32.4 9.6L40 4.4M47.6 9.6L40 4.4M36.4 10.8L40 4.6M43.6 10.8L40 4.6" stroke="#c9ab6e" stroke-width=".45"/><path d="M34.8 10.6Q40 12 45.2 10.6" stroke="#c0392b" stroke-width=".9" fill="none"/><path d="M31 10.9Q40 12.9 49 10.9M34.4 9.4Q40 11 45.6 9.4" stroke="#c9ab6e" stroke-width=".4" fill="none" opacity=".8"/>`;
-    case 'bucket': return `<path d="M35 10.6Q35.4 4.8 40 4.6Q44.6 4.8 45 10.6Z" fill="${c}"/><path d="M32.8 10.6Q40 13.2 47.2 10.6L46.6 12.6Q40 14.8 33.4 12.6Z" fill="${shade(c,.14)}"/><path d="M35.2 8.6Q40 10 44.8 8.6" stroke="${shade(c,.28)}" stroke-width="1.1" fill="none"/>`;
-    case 'beret': return `<ellipse cx="40.6" cy="6.4" rx="6.4" ry="2.5" fill="${c}"/><circle cx="40.6" cy="4.2" r=".8" fill="${shade(c,.2)}"/><path d="M35.4 6.2Q40.4 4.6 45.8 6" stroke="#fff" stroke-width=".7" fill="none" opacity=".3"/>`;
-    case 'band': return `<path d="M34.7 8.8Q40 6.6 45.3 8.8L45.2 10.8Q40 8.8 34.8 10.8Z" fill="${c}"/><path d="M37.6 8.3l.9.9l-.9.9l-.9-.9zM42.4 8.3l.9.9l-.9.9l-.9-.9z" fill="#fbf6ea" opacity=".9"/>`;
-    case 'hardhat': return `<path d="M34.4 10.8Q34.8 4.4 40 4.2Q45.2 4.4 45.6 10.8Z" fill="${c}"/><path d="M32.8 10.8Q40 12.8 47.2 10.8L47 12.4Q40 14.2 33 12.4Z" fill="${shade(c,.12)}"/><rect x="38.8" y="4" width="2.4" height="5" rx="1" fill="${shade(c,.1)}"/>`;
+    case 'cap': return `<path d="M34.6 10.2Q35.2 4.6 40 4.4Q44.8 4.6 45.4 10.2Q40 8.8 34.6 10.2Z" fill="${c}"/><ellipse cx="40" cy="10.7" rx="7" ry="1.5" fill="${shade(c,.16)}"/><path d="M40 4.6Q39.6 6.8 39.8 9.2M36.8 5.4Q36.9 7.4 37.5 9.4M43.2 5.4Q43.1 7.4 42.5 9.4" stroke="${shade(c,.22)}" stroke-width=".45" fill="none" opacity=".7"/><circle cx="40" cy="4.5" r=".75" fill="${shade(c,.2)}"/>`;
+    case 'helmet': return `<path d="M34.2 10.6Q34.4 3.8 40 3.6Q45.6 3.8 45.8 10.6Q40 9.2 34.2 10.6Z" fill="${c}"/><path d="M37.4 4.4Q36.8 6.8 37 9.4M42.6 4.4Q43.2 6.8 43 9.4" stroke="#fff" stroke-width="1" fill="none" opacity=".65"/><path d="M34.8 11Q34.5 14.6 35.6 17M45.2 11Q45.5 14.6 44.4 17" stroke="#3b2a1a" stroke-width=".6" fill="none"/>`;
+    case 'straw': return `<path d="M27.5 11.6L40 3.4L52.5 11.6Q40 14.4 27.5 11.6Z" fill="#e3cf9e"/><path d="M32.4 9.6L40 4.4M47.6 9.6L40 4.4M36.4 10.8L40 4.6M43.6 10.8L40 4.6" stroke="#c9ab6e" stroke-width=".45"/><path d="M35.6 9.2Q40 10.4 44.4 9.2" stroke="#c0392b" stroke-width=".9" fill="none"/><path d="M31 10.9Q40 12.9 49 10.9M34.4 9.4Q40 11 45.6 9.4" stroke="#c9ab6e" stroke-width=".4" fill="none" opacity=".8"/>`;
+    case 'bucket': return `<path d="M35 10.2Q35.4 4.8 40 4.6Q44.6 4.8 45 10.2Z" fill="${c}"/><path d="M32.8 10.2Q40 11.4 47.2 10.2L46.8 11.5Q40 12.5 33.2 11.5Z" fill="${shade(c,.14)}"/><path d="M35.2 8.4Q40 9.6 44.8 8.4" stroke="${shade(c,.28)}" stroke-width="1.1" fill="none"/>`;
+    case 'beret': return `<ellipse cx="40.6" cy="6.2" rx="6.4" ry="2.5" fill="${c}"/><circle cx="40.6" cy="4" r=".8" fill="${shade(c,.2)}"/><path d="M35.4 6Q40.4 4.4 45.8 5.8" stroke="#fff" stroke-width=".7" fill="none" opacity=".3"/>`;
+    case 'band': return `<path d="M34.7 8.6Q40 6.6 45.3 8.6L45.2 10.4Q40 8.6 34.8 10.4Z" fill="${c}"/><path d="M37.6 8.1l.9.9l-.9.9l-.9-.9zM42.4 8.1l.9.9l-.9.9l-.9-.9z" fill="#fbf6ea" opacity=".9"/>`;
+    case 'hardhat': return `<path d="M34.4 10.4Q34.8 4.4 40 4.2Q45.2 4.4 45.6 10.4Z" fill="${c}"/><path d="M32.8 10.4Q40 11.4 47.2 10.4L47 11.6Q40 12.4 33 11.6Z" fill="${shade(c,.12)}"/><rect x="38.8" y="4" width="2.4" height="5" rx="1" fill="${shade(c,.1)}"/>`;
     default: return '';
   }
 }
@@ -189,26 +189,27 @@ function figure(o){
   if(o.detail) s+=o.detail;
   // 鞋（鞋面高光＋鞋底）
   s+=`<ellipse cx="36.4" cy="58" rx="3.1" ry="1.4" fill="#4a3a30"/><ellipse cx="43.6" cy="58" rx="3.1" ry="1.4" fill="#4a3a30"/><path d="M34 57.4q2.4 -1 4.8 0M41.2 57.4q2.4 -1 4.8 0" stroke="#7a6250" stroke-width=".6" fill="none"/>`;
-  // 脖子陰影與頭（微側臉）
-  s+=`<path d="M38.5 16.4h3.4l.3 4.6q-2 1 -4 0z" fill="${shade(sk,.14)}"/><ellipse cx="40.2" cy="19.6" rx="2.6" ry="1" fill="${shade(sk,.3)}" opacity=".5"/>`;
-  s+=`<ellipse cx="35.2" cy="13.4" rx="1.1" ry="1.7" fill="${sk}"/><path d="M35 12.4q.9 .9 .2 2" stroke="${shade(sk,.28)}" stroke-width=".45" fill="none"/>`;
-  s+=`<path d="M34.9 11.6Q34.7 5.6 39.8 5.3Q44.9 5.6 45.1 10.8Q46.2 12.2 45.3 13.2Q45.7 14.6 44.6 15.4Q44.7 17.8 42.4 18.8Q39.8 19.8 37.4 18.5Q34.9 16.9 34.9 11.6Z" fill="${sk}"/>`;
-  s+=`<path d="M44.8 8.6Q45.4 12.6 43.8 16.4Q45.2 12.8 44.8 8.6Z" fill="${shade(sk,.13)}" opacity=".65"/>`;
+  // 脖子與頭（正面臉：雙眼對稱、五官居中，表情正常友善）
+  s+=`<path d="M38.4 16.6h3.2l.3 4.4q-1.9 1 -3.8 0z" fill="${shade(sk,.14)}"/><ellipse cx="40" cy="19.8" rx="2.5" ry=".95" fill="${shade(sk,.3)}" opacity=".45"/>`;
+  s+=`<ellipse cx="34.7" cy="13.2" rx="1" ry="1.6" fill="${sk}"/><ellipse cx="45.3" cy="13.2" rx="1" ry="1.6" fill="${sk}"/><path d="M34.6 12.4q.7 .8 .1 1.7M45.4 12.4q-.7 .8 -.1 1.7" stroke="${shade(sk,.28)}" stroke-width=".4" fill="none"/>`;
+  s+=`<path d="M34.8 11.4Q34.8 5.4 40 5.2Q45.2 5.4 45.2 11.4Q45.2 16.8 42.6 18.6Q40 19.9 37.4 18.6Q34.8 16.8 34.8 11.4Z" fill="${sk}"/>`;
   if(o.style&&!['long','bob','ponytail','curly'].includes(o.style)) s+=figHair(o.style,o.hc);
   if(o.hat) s+=figHat(o.hat,o.hatc||robe);
-  if(o.hat) s+=`<path d="M35.2 11.8Q40 13.4 44.8 11.8L44.6 13.2Q40 14.6 35.4 13.2Z" fill="#3b2a1a" opacity=".14"/>`;
-  // 五官：一兩筆
-  if(o.sunglasses) s+=`<path d="M37.2 10.9h3.4a1.3 1.3 0 0 1 0 2.6h-1.8a1.6 1.6 0 0 1 -1.6 -2.6Z M41.8 10.9h3.4a1.6 1.6 0 0 1 -1.6 2.6h-1.8a1.3 1.3 0 0 1 0 -2.6Z" fill="#2b2b33"/><path d="M40.6 11.5h1.2" stroke="#2b2b33" stroke-width=".7"/><path d="M42.4 11.4l1.8 -.5M37.8 11.4l1.6 -.5" stroke="#fff" stroke-width=".5" opacity=".55"/>`;
-  else if(o.eyes==='happy') s+=`<path d="M38.2 12.3q1.1 -1.3 2.2 0M42.2 12.3q1.1 -1.3 2.2 0" stroke="#3a2c22" stroke-width=".85" fill="none" stroke-linecap="round"/>`;
-  else s+=`<ellipse cx="43.1" cy="12" rx=".72" ry="1.05" fill="#33261c"/><circle cx="43.35" cy="11.6" r=".24" fill="#fff"/><ellipse cx="39.7" cy="12" rx=".55" ry=".9" fill="#33261c" opacity=".55"/>`;
-  s+=`<path d="M42.1 9.9q1.2 -.6 2.4 -.1" stroke="${o.browc||o.hc||'#3b2a1a'}" stroke-width=".8" fill="none" stroke-linecap="round"/>`;
-  if(o.mouth==='open') s+=`<ellipse cx="43.7" cy="15.9" rx=".95" ry="1.15" fill="#8a3a2e"/><ellipse cx="43.7" cy="16.5" rx=".55" ry=".45" fill="#e88a8a"/>`;
-  else if(o.mouth!=='none') s+=`<path d="M42.9 15.7q1 .8 2 .1" stroke="#8a3a2e" stroke-width=".7" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="41.6" cy="14.6" rx="1.5" ry=".9" fill="#f49a94" opacity=".32"/>`;
-  if(o.glasses) s+=`<g fill="#fff" fill-opacity=".13" stroke="${o.glasses}" stroke-width=".7"><circle cx="39.7" cy="12" r="2.2"/><circle cx="43.2" cy="12" r="2.2"/></g><path d="M41.9 11.8h-.4M37.5 11.6l-2 -.7M45.4 11.6l1.6 -.6" stroke="${o.glasses}" stroke-width=".7" fill="none"/><path d="M42.2 10.8l1.6 2.4" stroke="#fff" stroke-width=".5" opacity=".6"/>`;
-  if(o.mustache) s+=`<path d="M41.6 15.1q1.4 -1 2.8 -.2q1.2 -.7 2.2 .2q-1.2 .8 -2.4 .1q-1.4 .7 -2.6 -.1z" fill="${o.mustache}"/>`;
-  if(o.beard) s+=`<path d="M38.6 17.6Q40.6 21.4 44 18.6Q44.4 21.8 41.8 23Q38.8 22 38.6 17.6Z" fill="${o.beard}"/><path d="M40.2 19.4q.4 1.8 -.2 3.2M42.4 19q.2 1.6 -.6 2.8" stroke="${shade(o.beard,.18)}" stroke-width=".45" fill="none" opacity=".7"/>`;
-  if(o.freckles) s+=`<g fill="#c98a5a" opacity=".65"><circle cx="41.4" cy="14" r=".32"/><circle cx="42.6" cy="14.4" r=".32"/><circle cx="44" cy="14" r=".32"/></g>`;
+  if(o.hat) s+=`<path d="M35.4 10.9Q40 12 44.6 10.9L44.6 11.7Q40 12.7 35.4 11.7Z" fill="#3b2a1a" opacity=".1"/>`;
+  // 五官：雙眉、雙眼、小鼻、居中微笑、對稱腮紅
+  const browC=o.browc||o.hc||'#3b2a1a';
+  if(!o.sunglasses) s+=`<path d="M36.2 10.7q1.2 -.7 2.5 -.2M41.3 10.5q1.3 -.5 2.5 .2" stroke="${browC}" stroke-width=".75" fill="none" stroke-linecap="round"/>`;
+  if(o.sunglasses) s+=`<path d="M35.3 11.3h3.9a1.5 1.5 0 0 1 -.4 3h-3.1a1.5 1.5 0 0 1 -.4 -3Z M40.8 11.3h3.9a1.5 1.5 0 0 1 -.4 3h-3.1a1.5 1.5 0 0 1 -.4 -3Z" fill="#2b2b33"/><path d="M39.2 11.9h1.6M35.3 11.8l-1 -.4M44.7 11.8l1 -.4" stroke="#2b2b33" stroke-width=".7" fill="none"/><path d="M36.2 11.8l1.8 -.4M41.7 11.8l1.8 -.4" stroke="#fff" stroke-width=".5" opacity=".55"/>`;
+  else if(o.eyes==='happy') s+=`<g class="eye"><path d="M36.2 13q1.2 -1.4 2.4 0" stroke="#3a2c22" stroke-width=".9" fill="none" stroke-linecap="round"/></g><g class="eye"><path d="M41.4 13q1.2 -1.4 2.4 0" stroke="#3a2c22" stroke-width=".9" fill="none" stroke-linecap="round"/></g>`;
+  else s+=`<g class="eye"><ellipse cx="37.4" cy="12.7" rx=".66" ry="1" fill="#33261c"/><circle cx="37.62" cy="12.35" r=".22" fill="#fff"/></g><g class="eye"><ellipse cx="42.6" cy="12.7" rx=".66" ry="1" fill="#33261c"/><circle cx="42.82" cy="12.35" r=".22" fill="#fff"/></g>`;
+  s+=`<path d="M40.25 13.9q.35 .8 -.15 1.25" stroke="${shade(sk,.38)}" stroke-width=".5" fill="none" stroke-linecap="round"/>`;
+  if(o.mouth==='open') s+=`<path d="M38.7 16.1q1.3 .9 2.6 0q-.25 1.7 -1.3 1.7t-1.3 -1.7z" fill="#8a3a2e"/><ellipse cx="40" cy="17.3" rx=".62" ry=".38" fill="#e88a8a"/>`;
+  else if(o.mouth!=='none') s+=`<path d="M38.7 16.2q1.3 1 2.6 0" stroke="#8a3a2e" stroke-width=".75" fill="none" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="36.1" cy="14.9" rx="1.25" ry=".75" fill="#f49a94" opacity=".3"/><ellipse cx="43.9" cy="14.9" rx="1.25" ry=".75" fill="#f49a94" opacity=".3"/>`;
+  if(o.glasses) s+=`<g fill="#fff" fill-opacity=".13" stroke="${o.glasses}" stroke-width=".7"><circle cx="37.4" cy="12.7" r="2.05"/><circle cx="42.6" cy="12.7" r="2.05"/></g><path d="M39.45 12.5h1.1M35.35 12.3l-1.1 -.4M44.65 12.3l1.1 -.4" stroke="${o.glasses}" stroke-width=".7" fill="none"/><path d="M41.9 11.5l1.4 2.2" stroke="#fff" stroke-width=".5" opacity=".6"/>`;
+  if(o.mustache) s+=`<path d="M37.9 15.35q1.05 -.75 2.1 -.1q1.05 -.65 2.1 .1q-.95 .75 -2.1 .15q-1.15 .6 -2.1 -.15z" fill="${o.mustache}"/>`;
+  if(o.beard) s+=`<path d="M36.2 15.6Q36 20.6 40 22.4Q44 20.6 43.8 15.6Q42.8 18.9 40 19.2Q37.2 18.9 36.2 15.6Z" fill="${o.beard}"/><path d="M38.2 19.4q.3 1.4 -.2 2.4M41.8 19.4q-.3 1.4 .2 2.4" stroke="${shade(o.beard,.18)}" stroke-width=".45" fill="none" opacity=".7"/>`;
+  if(o.freckles) s+=`<g fill="#c98a5a" opacity=".65"><circle cx="37.2" cy="14.4" r=".3"/><circle cx="38.5" cy="14.8" r=".3"/><circle cx="41.5" cy="14.8" r=".3"/><circle cx="42.8" cy="14.4" r=".3"/></g>`;
   s+=o.extra||'';
   if(o.acc&&FIG_ACC[o.acc]){ s+=FIG_ACC[o.acc]; if(FIG_ACC_DETAIL[o.acc]) s+=FIG_ACC_DETAIL[o.acc];
     const g=FIG_GRIP[o.acc]; if(g) s+=handAt(g[0],g[1]); }
@@ -236,8 +237,8 @@ const FIG = {
   guide_field:{skin:SK.t,style:'none',hat:'straw',robe:'#4f6f9a',sash:'#fbfaf6',eyes:'happy',acc:'wheat'},
   grandma:{skin:SK.m,hc:'#c9c4bc',style:'bun',robe:'#d6403a',sash:'#a82e28',glasses:'#8a6a4a',eyes:'happy',acc:'bag',
     pattern:`<g fill="#fbe3e6">${[[33,44],[38,50],[45,45],[35,53],[47,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>`},
-  boss:{skin:SK.t,hc:'#1f1a17',style:'buzz',robe:'#2b2b33',sash:'#c9a43a',sunglasses:0,acc:'envelope',
-    extra:`<path d="M36.8 20.6Q40 24.4 43.2 20.6" stroke="#e2b84a" stroke-width="1.3" fill="none" stroke-dasharray="1.4 .8"/><path d="M36.4 9.8h3.2a1.2 1.2 0 0 1 0 2.4h-1.7a1.5 1.5 0 0 1 -1.5 -2.4Z M40.8 9.8h3.2a1.5 1.5 0 0 1 -1.5 2.4h-1.7a1.2 1.2 0 0 1 0 -2.4Z" fill="#2b2b33"/>`},
+  boss:{skin:SK.t,hc:'#1f1a17',style:'buzz',robe:'#2b2b33',sash:'#c9a43a',sunglasses:1,acc:'envelope',
+    extra:`<path d="M36.8 20.6Q40 24.4 43.2 20.6" stroke="#e2b84a" stroke-width="1.3" fill="none" stroke-dasharray="1.4 .8"/>`},
   keeper:{skin:SK.m,hc:'#b5b0a6',style:'buzz',robe:'#34507a',sash:'#e2c98a',eyes:'happy',beard:'#e9e6df',acc:'lantern'},
   dance:{skin:SK.t,hc:'#1f1a17',style:'long',hat:'band',hatc:'#c8453a',robe:'#c8453a',sash:'#f2c14e',eyes:'happy',pose:'raise',wide:1,
     pattern:`<path d="M28.6 44Q40 46.4 51.4 44M27.8 49.4Q40 52 52.2 49.4" stroke="#f2c14e" stroke-width="1" fill="none" stroke-dasharray="2.6 1.4" opacity=".75"/>`},
@@ -373,7 +374,7 @@ const FIG_JOB = {
   fortune:`<circle cx="27" cy="46" r="7.6" fill="#b9d2e8" opacity=".9"/><circle cx="24.4" cy="43" r="2" fill="#fff" opacity=".8"/><path d="M20 53h14l-2 3h-10z" fill="#5a4a7a"/><path d="M50 44h13M50 49h13" stroke="#8a6a3a" stroke-width="1.4"/><circle cx="54" cy="44" r="1.8" fill="#c8453a"/><circle cx="59" cy="44" r="1.8" fill="#f2c14e"/><circle cx="56" cy="49" r="1.8" fill="#5aa04a"/>`,
   santaizi:`<rect x="13" y="34" width="10" height="18" rx="1.6" fill="#2b2b33"/><circle cx="18" cy="40" r="3" fill="#4a4a52"/><circle cx="18" cy="47" r="2" fill="#4a4a52"/><rect x="57" y="34" width="10" height="18" rx="1.6" fill="#2b2b33"/><circle cx="62" cy="40" r="3" fill="#4a4a52"/><circle cx="62" cy="47" r="2" fill="#4a4a52"/><text x="18" y="29" font-size="9" fill="#e0607a">♪</text><text x="58" y="27" font-size="8" fill="#3d86b8">♫</text>`,
   backpacker:`<g transform="translate(56,42) rotate(6)"><path d="M-8-5L0-7l8 2v10L0 7l-8-2z" fill="#f4e9cc"/><path d="M-5 2q4-4 8-1" stroke="#d65a4e" stroke-width=".9" fill="none" stroke-dasharray="1.4 1"/></g>`,
-  auntie:`<path d="M15 7q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0l-1 4.6H16z" fill="#d6403a"/><path d="M15 7q6.2-4.4 12.5 0v4.6H16zM40 7q6.2-4.4 12.5 0v4.6H40z" fill="#fbfaf6"/><g transform="translate(40,50)"><rect x="-14" y="-3" width="28" height="6" rx="1.4" fill="#4a3a30"/><path d="M-9-3l-2-8M-3-3l-1-9M3-3l1-9M9-3l2-8" stroke="#c9a876" stroke-width="1.1"/><circle cx="-10" cy="-12" r="2.2" fill="#d9774b"/><circle cx="-4" cy="-13" r="2.2" fill="#c85a3a"/><circle cx="4" cy="-13" r="2.2" fill="#e8a33a"/><circle cx="11" cy="-12" r="2.2" fill="#d9774b"/></g>`,
+  auntie:`<g transform="translate(0,-3.6)"><path d="M15 7q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0l-1 4.6H16z" fill="#d6403a"/><path d="M15 7q6.2-4.4 12.5 0v4.6H16zM40 7q6.2-4.4 12.5 0v4.6H40z" fill="#fbfaf6"/></g><g transform="translate(40,50)"><rect x="-14" y="-3" width="28" height="6" rx="1.4" fill="#4a3a30"/><path d="M-9-3l-2-8M-3-3l-1-9M3-3l1-9M9-3l2-8" stroke="#c9a876" stroke-width="1.1"/><circle cx="-10" cy="-12" r="2.2" fill="#d9774b"/><circle cx="-4" cy="-13" r="2.2" fill="#c85a3a"/><circle cx="4" cy="-13" r="2.2" fill="#e8a33a"/><circle cx="11" cy="-12" r="2.2" fill="#d9774b"/></g>`,
   teafarmer:`<g transform="translate(25,47)"><ellipse rx="6.4" ry="5" fill="#7a4b36"/><path d="M6-2q6-3 8-8l2 1q-2 8-9 10z" fill="#7a4b36"/><path d="M-6-2q-6 0-5 5" stroke="#7a4b36" stroke-width="2" fill="none"/><circle cy="-5.4" r="1.6" fill="#5a3826"/></g>`,
   mazu:`<path d="M20 52h40" stroke="#8a5a33" stroke-width="2.2" stroke-linecap="round"/><path d="M24 52v-7h10v7M46 52v-7h10v7" fill="#c8453a"/><path d="M22 45h14M44 45h14" stroke="#f2c14e" stroke-width="1.6"/>`,
   migrant:`<path d="M30.5 22.6l4.6 2.6v17l-6.8-1.6zM49.5 22.6l-4.6 2.6v17l6.8-1.6z" fill="#e2d24a"/><path d="M29.6 32h4.4M46 32h4.4M29.2 40h4.8M46 40h4.8" stroke="#fbfaf6" stroke-width="2"/><rect x="26" y="47" width="28" height="4.4" rx="1.4" fill="#7a5a36"/><rect x="31" y="47.8" width="4" height="3" fill="#5a4030"/><rect x="45" y="47.8" width="4" height="3" fill="#5a4030"/>`,
@@ -382,7 +383,7 @@ const FIG_JOB = {
   w_tower:`<g transform="translate(26,44)"><path d="M-8 12h16M-6.4 12V-10h12.8V12" fill="#e8e2d4" stroke="#9a8a76"/><path d="M-8.4-10h16.8l-2.4-4H-6z" fill="#8a5a3a"/><path d="M-4-4h3v4h-3zM1-4h3v4H1zM-4 3h3v4h-3zM1 3h3v4H1z" fill="#5a6a7a"/></g>`,
   w_mlm:`<g transform="translate(25,48)"><rect x="-8" y="0" width="16" height="8" rx="1.2" fill="#d9607a"/><rect x="-6" y="-8" width="12" height="8" rx="1.2" fill="#f2a0b4"/><rect x="-4" y="-15" width="8" height="7" rx="1.2" fill="#fbfaf6" stroke="#e58aa0"/><circle cy="-11.4" r="1.8" fill="#d9607a"/></g>`,
   w_survey:`<g transform="translate(26,47)"><path d="M-8-6h16l-1.6 13h-12.8z" fill="#5aa04a"/><ellipse cy="-6" rx="8" ry="1.8" fill="#3f7a34"/><path d="M0-1l1.6 3l3.4.5l-2.4 2.4l.6 3.4L0 6.6l-3.2 1.7l.6-3.4L-5 2.5l3.4-.5z" fill="#fbfaf6" transform="translate(0,-3) scale(.8)"/></g>`,
-  w_swing:`<path d="M14 22q-6 10 0 22M66 22q6 10 0 22" stroke="#e8913a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="3 2.4"/><path d="M34.6 9.2q5.4-2.2 10.8 0l-.3 2.4q-5.1-2-10.2 0z" fill="#fbfaf6"/>`,
+  w_swing:`<path d="M14 22q-6 10 0 22M66 22q6 10 0 22" stroke="#e8913a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="3 2.4"/><path d="M34.6 8.2q5.4-2 10.8 0l-.3 2.2q-5.1-1.8-10.2 0z" fill="#fbfaf6"/>`,
   w_influencer:`<circle cx="58" cy="24" r="8.6" fill="none" stroke="#fbfaf6" stroke-width="2.6"/><circle cx="58" cy="24" r="8.6" fill="none" stroke="#e8c9d2" stroke-width=".8"/><path d="M58 33v10" stroke="#3b3b3b" stroke-width="1.6"/>`,
   w_monk:`<path d="M29 23l18 13-3 5L27 29z" fill="#e8913a"/><path d="M29 23l18 13" stroke="#c96a26" stroke-width="1.2"/>`,
   ranger:`<path d="M54 44L64 18" stroke="#7a5a36" stroke-width="1.8" stroke-linecap="round"/><circle cx="64" cy="15" r="7" fill="#cfe4ec" opacity=".55" stroke="#7a9aaa" stroke-width="1.2"/><path d="M59 12q5 3 10 0M59 18q5-3 10 0" stroke="#9ab2c4" stroke-width=".6" fill="none"/><ellipse cx="26" cy="46" rx="3.4" ry="2.7" fill="#7a5a3a"/><circle cx="21.6" cy="42.4" r="1.5" fill="#7a5a3a"/><circle cx="25" cy="41.4" r="1.5" fill="#7a5a3a"/><circle cx="28.6" cy="42.4" r="1.5" fill="#7a5a3a"/>`,
@@ -393,7 +394,7 @@ const FIG_JOB = {
 for(const k in FIG){ if(PEOPLE[k]) PEOPLE[k].art = figure(Object.assign({},FIG[k],
   {fabric:FIG_FABRIC[k], pose:FIG[k].pose||FIG_POSE[k], detail:FIG_DETAIL[k], job:FIG_JOB[k]}, FIG_LAYER[k]||{})); }
 PEOPLE.w_couple.art = `<g transform="translate(-11,4) scale(.93)">${figure({skin:SK.l,hc:'#3b2a1a',style:'ponytail',robe:'#e98aa0',sash:'#c45a78',mouth:'open',fabric:'floral',inner:'#fff3f6',
-  extra:`<path d="M37.4 9.6l3.2 1.2M45.6 9.6l-3.2 1.2" stroke="#3b2a1a" stroke-width=".9" stroke-linecap="round"/>`})}</g>`
+  extra:`<path d="M36.1 10.1l2.7 1.1M43.9 10.1l-2.7 1.1" stroke="#3b2a1a" stroke-width=".9" stroke-linecap="round"/>`})}</g>`
   + `<g transform="translate(22,7) scale(.89)">${figure({skin:SK.m,hc:'#2b2420',style:'short',robe:'#5b86c0',sash:'#3a6396',fabric:'stripe',inner:'#eaf2f8',buttons:'#3a6396'})}</g>`
   + `<g transform="translate(40,20)"><path d="M-1 5Q-9-2-6-7Q-3-10 0-6L-1.6-2L1.4-4L-.6 0L1.8 1.4Z" fill="#e0607a"/><path d="M1 5Q9-2 6-7Q3-10 0-6L1.4-4L-.6 0L1.8 1.4Z" fill="#c8455e"/></g>`
   + `<path d="M14 14q4-4 8 0M58 12q4-4 8 0" stroke="#8a7a6a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
