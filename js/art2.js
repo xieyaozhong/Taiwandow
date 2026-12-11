@@ -181,14 +181,14 @@ function portraitSVG(key){
   const P = PEOPLE[key]; if(!P) return '';
   const seed = [...key].reduce((a,c)=>a+c.charCodeAt(0),0);
   // 人物微偏左下、縮小一號，讓天空留白；右下小印章點綴
-  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<g transform="translate(0.5,2.6) scale(.96)"><g class="breathe">${P.art}</g></g>${sealSVG(72.5,51.5)}</svg>`);
+  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<g transform="translate(2.2,1) scale(.945)"><g class="breathe">${P.art}</g></g>${sealSVG(72.5,51.5)}</svg>`);
 }
 function avatarHTML(key, ring, size=40){
   return memo(`a:${key}:${ring}:${size}`, ()=>avatarHTML0(key, ring, size));
 }
 function avatarHTML0(key, ring, size=40){
   const P = PEOPLE[key];
-  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="24.5 -1 31 31" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<g class="breathe">${P.art}</g></svg></span>`;
+  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="${P.crop||'26.3 2.4 27.4 27.4'}" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<g class="breathe">${P.art}</g></svg></span>`;
 }
 function charCardHTML(id, o={}){
   const C = CHAR[id], P = PEOPLE[id];
