@@ -572,3 +572,18 @@ html[data-lang="en"] .hero .en,html[data-lang="th"] .hero .en{display:none}
 html:not([data-lang="zh"]) .tc-band{gap:4px}
 html:not([data-lang="zh"]) .tc-band>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.bless .tc-art text.i18n{font-size:3.1px}
+
+/* 斷線玩家回到遊戲 */
+.claimbar{position:absolute;left:50%;transform:translateX(-50%);top:122px;z-index:5;max-width:calc(100% - 28px);padding:8px 16px;border:0;border-radius:999px;background:var(--red,#b9493f);color:#fff;font:800 13px/1.3 var(--sans);box-shadow:0 8px 20px -10px rgba(120,30,20,.7);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:claimPulse 2.4s ease-in-out infinite}
+.claimbar[hidden]{display:none}
+@keyframes claimPulse{0%,100%{box-shadow:0 8px 20px -10px rgba(120,30,20,.7)}50%{box-shadow:0 8px 26px -6px rgba(185,73,63,.85)}}
+.claimlist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.claimopt{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1.5px solid var(--pc);border-radius:14px;background:var(--paper,#fffdf8);text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.claimopt .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.claimopt .ct b{font-size:16px}
+.claimopt .ct small{color:var(--muted);font-size:12px}
+@media (max-width:520px){ body.online .brand h1{display:none} }
+.claimopt i{font-style:normal;color:var(--muted);font-size:20px}
+.rejoin{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#fbe8c8;border:1px solid #e9c98d}
+.rejoin p{flex:1;min-width:160px;margin:0;font-weight:700;color:#6b4a10}
+.rejoin .btn{flex:none}

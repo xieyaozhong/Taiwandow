@@ -88,6 +88,7 @@ const NET = {
   lobby:[], started:false, seen:{}, pending:null, waiter:null, nonce:0, seq:0, lastSeq:-1,
   myPrompt:null, bcastT:0, status:'', shownResults:false,
 };
+const SESSION_KEY='taiwandow-session';
 NET.id = (store.get('taiwandow-cid')) || ('c'+Math.random().toString(36).slice(2,10));
 store.set('taiwandow-cid', NET.id);
 const T = k => TOPIC_ROOT + NET.room + '/' + k;
@@ -99,6 +100,7 @@ function ownerOf(p){ return state && state.owners ? state.owners[p.id] : null; }
 function roomCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=A[rnd(A.length)]; return s; }
 function setNetStatus(st){
   NET.status=st;
+  document.body.classList.toggle('online', isOnline());
   const el=document.getElementById('netpill'); if(!el) return;
   if(!isOnline()){ el.hidden=true; return; }
   el.hidden=false;
@@ -150,7 +152,7 @@ class MultiMQ {
 }
 async function hostConnect(){
   const mq = await new MultiMQ(BROKERS).start();
-  NET.mq=mq; NET.broker=mq.url; NET.mode='host'; wireMQ();
+  NET.mq=mq; NET.broker=mq.url; NET.mode='host'; NET.hostSince=Date.now(); wireMQ();
   mq.subscribe(T('c'));
   return mq;
 }
@@ -174,7 +176,8 @@ async function hostCreate(name, char){
 function publishLobby(){
   if(!isHost()) return;
   NET.lobbyAt=Date.now();
-  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute, round:NET.round||0}), true);
+  const open=openSeats(); NET.openKey=open.join(',');
+  NET.mq.publish(T('lobby'), JSON.stringify({t:'lobby', host:NET.id, room:NET.room, players:NET.lobby, started:NET.started, route:setupRoute, round:NET.round||0, open}), true);
   renderLobby();
 }
 function lobbyAddAI(){ if(NET.lobby.length>=5) return; NET.lobby.push({cid:'ai-'+Math.random().toString(36).slice(2,6), name:'', char:'random', ai:true}); publishLobby(); }
@@ -248,6 +251,37 @@ function takeOver(pid, on){
   if(on && NET.waiter && NET.waiter.pid===pid) NET.waiter.finish(NET.waiter.aiFn());
   updateAll(); broadcastNow();
 }
+/* ---------- 斷線的玩家回到遊戲 ---------- */
+// 空出來的位置：玩家的位置（不是電腦、不是房主），而且已經被電腦代打、或那個人 20 秒沒消息
+function openSeats(){
+  if(!isHost() || !NET.started || !state || !state.owners || state.over) return [];
+  const now=Date.now();
+  return state.players.filter(p=>{
+    const o=state.owners[p.id];
+    return o && o!=='ai' && o!==NET.id && (p.ai || now-(NET.seen[o]||NET.hostSince||0) > 20000);
+  }).map(p=>p.id);
+}
+// 同一台裝置回來：位置本來就是他的，電腦代打就交還；換了裝置：名字對得上唯一一個空位就自動接回去
+function rejoinSeat(cid, name){
+  if(!state || !state.owners || state.over) return;
+  const mine=state.players.find(p=>state.owners[p.id]===cid);
+  if(mine){
+    if(mine.ai){ mine.ai=false; addLog(mine, L`${pn(mine)} 回到遊戲`); updateAll(); }
+    return;
+  }
+  const same=openSeats().map(P).filter(p=>p.name===name);
+  if(same.length===1) reseat(same[0], cid);
+}
+function reseat(p, cid){
+  const old=state.owners[p.id];
+  state.owners[p.id]=cid;
+  const lp=NET.lobby.find(x=>x.cid===old); if(lp) lp.cid=cid;
+  NET.seen[cid]=Date.now();
+  p.ai=false;
+  addLog(p, L`${pn(p)} 改由另一台裝置繼續`);
+  if(state.net) state.net.lobby=NET.lobby;
+  updateAll(); broadcastNow(); publishLobby();
+}
 function startPresenceLoop(){
   clearInterval(NET.presT);
   NET.presT = setInterval(()=>{
@@ -258,6 +292,7 @@ function startPresenceLoop(){
         if(Date.now()-last>45000 && Date.now()-NET.waiter.since>45000){ addLog(p, L`${pn(p)} 斷線太久了`); takeOver(p.id, true); }
       }
       if(state) updatePlayers();
+      if(NET.started && openSeats().join(',')!==(NET.openKey||'')) publishLobby();
     } else if(isClient()) sendToHost(!NET.started && !NET.lobby.some(p=>p.cid===NET.id) ? {t:'hello', name:NET.name, char:NET.char||'random'} : {t:'ping'});
   }, 7000);
 }
@@ -296,6 +331,7 @@ async function clientJoin(code, name, char, hint){
   mq.subscribe(T('state')); mq.subscribe(T('fx'));
   sendToHost({t:'hello', name, char});
   setNetStatus('online'); startPresenceLoop();
+  store.set(SESSION_KEY, {room:NET.room, b:Math.max(0, BROKERS.indexOf(NET.broker)), at:Date.now()});
   return true;
 }
 // 連線的中繼伺服器斷太久：換一台（房主每一台都在）
@@ -318,11 +354,12 @@ async function clientFailover(){
 }
 function leaveRoom(){
   if(isClient()) sendToHost({t:'leave'});
+  store.del(SESSION_KEY);
   if(isHost() && NET.mq){ NET.mq.publish(T('lobby'), '', true); NET.mq.publish(T('state'), '', true); }
   if(NET.mq) NET.mq.close();
   clearInterval(NET.presT); clearTimeout(NET.foT);
-  Object.assign(NET, {mode:'local', room:null, mq:null, lobby:[], started:false, pending:null, waiter:null, myPrompt:null, lastSeq:-1, shownResults:false});
-  setNetStatus('');
+  Object.assign(NET, {mode:'local', room:null, mq:null, lobby:[], started:false, pending:null, waiter:null, myPrompt:null, lastSeq:-1, shownResults:false, open:[]});
+  setNetStatus(''); updateClaim();
 }
 
 /* ---------- message handling ---------- */
@@ -339,8 +376,14 @@ function onNetMessage(topic, payload){
       const ex=NET.lobby.find(p=>p.cid===from);
       if(ex){ if(!NET.started){ ex.name=name; ex.char=char; } }
       else if(!NET.started && NET.lobby.length<5) NET.lobby.push({cid:from, name, char, ai:false});
+      if(NET.started) rejoinSeat(from, name);
       publishLobby(); if(state && NET.started) broadcastNow();
     } else if(m.t==='pick' && !NET.started){ const ex=NET.lobby.find(p=>p.cid===from); if(ex && (CHAR[m.char]||m.char==='random')){ ex.char=m.char; publishLobby(); } }
+    else if(m.t==='claim' && NET.started && state && state.owners && !state.over){
+      const p=P(m.pid);
+      if(p && !Object.values(state.owners).includes(from) && openSeats().includes(p.id)) reseat(p, from);
+      else publishLobby();
+    }
     else if(m.t==='leave' && !NET.started){ NET.lobby=NET.lobby.filter(p=>p.cid!==from); publishLobby(); }
     else if(m.t==='ans' && NET.waiter && m.nonce===NET.waiter.nonce){
       const w=NET.waiter, p=P(w.pid);
@@ -355,6 +398,7 @@ function onNetMessage(topic, payload){
     const wasStarted=NET.started, prevRound=NET.round;
     NET.lobby=Array.isArray(m.players)?m.players:[]; NET.started=!!m.started; NET.route=['W','E','random'].includes(m.route)?m.route:'random';
     NET.round = Number.isInteger(m.round) ? m.round : 0;
+    NET.open = Array.isArray(m.open) ? m.open.filter(Number.isInteger) : [];
     // 房主回到房間：關掉結算、打開房間畫面；中途觀戰的人也可以加入下一局
     if(!NET.started && (wasStarted || (prevRound!=null && prevRound!==NET.round))){
       NET.myPrompt=null; NET.shownResults=false;
@@ -362,7 +406,7 @@ function onNetMessage(topic, payload){
       if(!NET.lobby.some(p=>p.cid===NET.id)) sendToHost({t:'hello', name:NET.name, char:NET.char||'random'});
       showSetup();
     }
-    renderLobby();
+    renderLobby(); updateClaim();
   } }
   else if(kind==='state' && m.t==='state' && m.state){ if(typeof m.seq==='number' && m.seq<NET.lastSeq && m.seq>3) return; NET.lastSeq=m.seq; applyRemoteState(m.state, m.pending); }
   else if(kind==='fx' && m.t==='fx' && state) handleFx(m);
@@ -391,6 +435,27 @@ function applyRemoteState(s, pending){
     closeModal();
   }
   if(state.over && !NET.shownResults){ NET.shownResults=true; setTimeout(showResults, 900); }
+  if(state.over) store.del(SESSION_KEY);
+  updateClaim();
+}
+/* 觀戰中的人：有玩家斷線時，可以接手那個位置 */
+const iHaveSeat = () => !!(state && state.owners && Object.values(state.owners).includes(NET.id));
+function updateClaim(){
+  const b=document.getElementById('claimBar'); if(!b) return;
+  const open=(NET.open||[]).filter(id=>state && P(id));
+  const show = isClient() && NET.started && state && !state.over && !iHaveSeat() && open.length>0;
+  b.hidden=!show;
+  if(show) b.innerHTML = open.length===1 ? L`🙋 ${esc(P(open[0]).name)} 斷線了，接手這個位置 ›` : L`🙋 有 ${open.length} 位玩家斷線，接手位置 ›`;
+  b.onclick=openClaimSheet;
+}
+function openClaimSheet(){
+  const open=(NET.open||[]).map(P).filter(Boolean);
+  if(!open.length || iHaveSeat()) return;
+  const sh=openModal(`<h2>回到遊戲</h2><p class="sub">選一個斷線玩家的位置接著玩（分數、卡片都會保留）。如果是你自己剛剛斷線，選你原本的位置。</p>
+    <div class="claimlist">${open.map(p=>`<button class="claimopt" data-pid="${p.id}" style="--pc:${p.color}">${avatarHTML(p.char,p.color,40)}<span class="ct"><b>${esc(p.name)}</b><small>${CHAR[p.char].title}・${CHAR[p.char].name}・${p.score} 分</small></span><i>›</i></button>`).join('')}</div>
+    <div class="acts"><button class="btn ghost" id="claimNo">繼續觀戰</button></div>`, true);
+  sh.querySelectorAll('.claimopt').forEach(b=>b.onclick=()=>{ closeModal(); sendToHost({t:'claim', pid:+b.dataset.pid}); toast('接手中…'); });
+  sh.querySelector('#claimNo').onclick=closeModal;
 }
 async function handleFx(m){
   switch(m.fx){

@@ -41,14 +41,19 @@ function setBusy(b, on, label){ b.disabled=on; if(on){ b.dataset.label=b.textCon
     catch(e){ $('#onErr').textContent='連不上中繼伺服器，請確認網路後再試一次。'; }
     setBusy(b,false);
   };
-  $('#btnJoin').onclick=async()=>{
-    const b=$('#btnJoin'), code=$('#onCode').value.trim().toUpperCase(); $('#onErr').textContent=''; onlineSave();
+  const joinNow=async(hint, btn)=>{
+    const b=btn||$('#btnJoin'), code=$('#onCode').value.trim().toUpperCase(); $('#onErr').textContent=''; onlineSave();
     if(code.length!==5){ $('#onErr').textContent='房間代碼是 5 個字元喔。'; return; }
     setBusy(b,true,'尋找中…');
-    try{ await clientJoin(code, $('#onName').value.trim()||'旅人', onlineChar, new URLSearchParams(location.search).get('b')); renderLobby(); }
-    catch(e){ $('#onErr').textContent=e.message||'加入失敗'; }
+    try{ await clientJoin(code, $('#onName').value.trim()||'旅人', onlineChar, hint); renderLobby(); const r=$('#rejoinBar'); if(r) r.remove(); }
+    catch(e){
+      $('#onErr').textContent=e.message||'加入失敗';
+      const ses=store.get('taiwandow-session');
+      if(ses && ses.room===code && /^找不到/.test(e.message||'')){ store.del('taiwandow-session'); const r=$('#rejoinBar'); if(r) r.remove(); }
+    }
     setBusy(b,false);
   };
+  $('#btnJoin').onclick=()=>joinNow(new URLSearchParams(location.search).get('b'));
   $('#btnLang').onclick=pickLang; $('#btnLang2').onclick=pickLang;
   // 換語言：重畫所有畫面上的文字
   window.addEventListener('langchange', ()=>{
@@ -61,4 +66,14 @@ function setBusy(b, on, label){ b.disabled=on; if(on){ b.dataset.label=b.textCon
   showSetup();
   const q=new URLSearchParams(location.search);
   if(q.get('room')){ switchMode('online'); $('#onCode').value=q.get('room').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); }
+  // 上次連線玩到一半（關掉分頁、手機把網頁收掉、換瀏覽器以外的情況）：一鍵回到那一局
+  const ses=store.get('taiwandow-session');
+  if(ses && /^[A-Z0-9]{5}$/.test(ses.room||'') && Date.now()-(ses.at||0) < 8*3600e3){
+    switchMode('online');
+    if(!q.get('room')) $('#onCode').value=ses.room;
+    const bar=document.createElement('div'); bar.className='rejoin'; bar.id='rejoinBar';
+    bar.innerHTML=`<p>${L`你在房間 <b>${ses.room}</b> 的連線遊戲中斷了`}</p><button class="btn red" id="btnRejoin">回到遊戲</button>`;
+    $('#onlineForm').prepend(bar);
+    $('#btnRejoin').onclick=()=>{ $('#onCode').value=ses.room; joinNow(ses.b, $('#btnRejoin')); };
+  } else if(ses) store.del('taiwandow-session');
 })();
