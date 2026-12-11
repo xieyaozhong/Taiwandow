@@ -89,7 +89,7 @@ const nameCls = n => n.length>=6 ? ' small' : '';
 souvArtSVG = function(c){
   return memo('s:'+c.name, ()=>{
   const S = SOUV_CATS[c.cat], r = SOUV_BY_NAME[c.name];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="${S.color}" opacity=".09"/><ellipse cx="46" cy="27" rx="22" ry="16" fill="${S.color}" opacity=".07"/>${SOUV_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${stageBG(S.color,[...c.name].reduce((a,ch)=>a+ch.charCodeAt(0),0))}${SOUV_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
   });
 };
 souvCardHTML = function(c, o={}){
@@ -101,7 +101,7 @@ souvCardHTML = function(c, o={}){
 mealArtSVG = function(c){
   return memo('m:'+c.name, ()=>{
   const r = MEAL_BY_NAME[c.name];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="#b9493f" opacity=".06"/>${MEAL_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${stageBG('#b9493f',[...c.name].reduce((a,ch)=>a+ch.charCodeAt(0),0))}<path d="M6 52.5h68" stroke="#c9a878" stroke-width="1.1" opacity=".5"/><path d="M10 55h60" stroke="#c9a878" stroke-width=".7" opacity=".35"/>${MEAL_ART[(r&&r.art)||c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
   });
 };
 mealCardHTML = function(c, o={}){

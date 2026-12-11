@@ -699,3 +699,92 @@ html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.
   .tcard.pick{transition:none}
   .tc-progbar b{transition:none}
 }
+
+/* ---- 人物／卡片細緻化第二級：卡框角飾、徽章浮雕、文字層級 ---- */
+.tcard{
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(255,255,255,.92),transparent 55%),
+    radial-gradient(ellipse at 88% 108%,color-mix(in srgb,var(--c) 13%,transparent),transparent 52%),
+    repeating-linear-gradient(0deg,rgba(138,110,70,.03) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(138,110,70,.022) 0 1px,transparent 1px 5px),
+    linear-gradient(#fffef9,#fdf6e6);
+}
+.tcard::before{
+  border-width:1px;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255,253,248,.55),
+    inset 0 0 0 3.5px color-mix(in srgb,var(--c) 16%,#efe3cb);
+}
+.tcard .tc-band{
+  letter-spacing:.14em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(59,42,26,.28),inset 0 -6px 8px -6px rgba(59,42,26,.4);
+}
+.tcard .tc-band>span:first-child{position:relative;padding-left:13px}
+.tcard .tc-band>span:first-child::before{
+  content:"";position:absolute;left:1px;top:50%;width:7px;height:7px;
+  transform:translateY(-50%) rotate(45deg);
+  background:rgba(255,253,248,.85);
+  box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--c) 72%,#3b2a1a);
+}
+.tcard .coin{
+  border:1px solid rgba(160,116,26,.55);
+  box-shadow:inset 0 0 0 1.6px rgba(255,250,230,.75),inset 0 -2px 0 #c99a1e,inset 0 1px 1px rgba(255,255,255,.9),0 1.5px 3px rgba(59,42,26,.32);
+  font-variant-numeric:tabular-nums;
+}
+.tcard .coin.pts{border-color:color-mix(in srgb,var(--c) 42%,#e2d3b8)}
+.tcard .tc-art{
+  box-shadow:
+    inset 0 0 0 2px rgba(255,253,248,.7),
+    inset 0 0 0 3px color-mix(in srgb,var(--c) 14%,#eadfc9),
+    inset 0 -12px 18px -12px rgba(60,40,20,.5),
+    inset 0 8px 12px -10px rgba(255,255,255,.85);
+}
+.tcard .tc-name{
+  letter-spacing:.06em;line-height:1.28;
+  text-shadow:0 1px 0 rgba(255,253,248,.9);
+}
+.tcard .tc-name small{letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.tcard .tc-text{line-height:1.5;letter-spacing:.02em}
+.tcard .tc-text b{font-variant-numeric:tabular-nums}
+.tc-pips i{
+  background:radial-gradient(circle at 35% 30%,#fffdf6,#e9dfc9 72%);
+}
+.tc-pips i.on{
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 72%);
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 30%,#fff),0 1px 2.5px rgba(60,40,20,.35);
+}
+.tc-progbar{
+  box-shadow:inset 0 1px 2px rgba(60,40,20,.22),inset 0 0 0 1px rgba(255,253,248,.5);
+}
+.tc-progbar b{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px),
+    linear-gradient(90deg,#e0a83a,#c8453a);
+}
+.tcard .tc-prog.ok .tc-progbar b{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px),
+    linear-gradient(90deg,#8fbf6a,#3f7a35);
+}
+.tcard.tier3::before,.tcard.ani.rare::before{
+  box-shadow:inset 0 0 0 1px rgba(242,193,78,.6),inset 0 0 0 3.5px rgba(242,193,78,.22),0 0 10px -4px rgba(217,166,58,.65);
+}
+.tcard.ani.uncommon::before{
+  box-shadow:inset 0 0 0 1px rgba(185,194,198,.55),inset 0 0 0 3.5px rgba(185,194,198,.2);
+}
+.tcard.bless .tc-art{border-color:rgba(217,166,58,.55)}
+.tcard.pano .tc-num{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,#e2d3b8),0 1px 3px rgba(60,40,20,.25);
+  font-variant-numeric:tabular-nums;
+}
+.tcard .tc-from{
+  box-shadow:inset 0 0 0 1px rgba(226,211,184,.8),0 1px 3px rgba(60,40,20,.2);
+  letter-spacing:.08em;
+}
+/* 小卡簡化：省去內層雙框與菱形標記，避免糊成一團 */
+.cardrow.sm .tcard::before{box-shadow:none}
+.cardrow.sm .tcard .tc-band>span:first-child{padding-left:0}
+.cardrow.sm .tcard .tc-band>span:first-child::before{display:none}
+@media (prefers-reduced-motion:reduce){
+  .tc-progbar b{transition:none}
+}

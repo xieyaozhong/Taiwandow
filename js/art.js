@@ -69,13 +69,44 @@ const PANO_ART = {
   field: `<rect width="180" height="90" fill="url(#pSkyField)"/><g fill="#fff" opacity=".85"><ellipse cx="40" cy="16" rx="16" ry="4"/><ellipse cx="52" cy="13" rx="9" ry="3.5"/><ellipse cx="140" cy="20" rx="14" ry="3.5"/></g><circle cx="158" cy="12" r="9" fill="url(#pSun)"/><path d="M0 44Q24 30 50 38T100 34T150 40T180 36V56H0Z" fill="#aebfcd"/><path d="M0 50Q30 42 64 48T130 46T180 48V58H0Z" fill="#9fbd8e"/><rect y="50" width="180" height="40" fill="url(#pField)"/>${Array.from({length:17},(_,i)=>i-8).map(k=>`<path d="M${90+k*4} 50L${90+k*30} 90" stroke="#c99c35" stroke-width=".5" opacity=".55"/>`).join('')}<path d="M0 58Q45 55 90 58T180 58M0 66Q45 62 90 66T180 66M0 77Q45 72 90 77T180 77" stroke="#f3d77f" stroke-width="1.2" fill="none" opacity=".85"/><path d="M84 90L88.6 50H91.4L96 90Z" fill="#efe3c6" opacity=".95"/><g transform="translate(116,51)"><path d="M0 0V-12" stroke="#5a4030" stroke-width="1.4"/><ellipse cx="0" cy="-17" rx="9" ry="7" fill="#5f8a4c"/><ellipse cx="-3" cy="-19.4" rx="5" ry="4" fill="#77a35f"/></g><path d="M18 27q3 -3 6 0q3 -3 6 0M30 22q2.4 -2.4 4.8 0q2.4 -2.4 4.8 0" stroke="#fff" stroke-width="1.2" fill="none"/><g transform="translate(166,74)"><ellipse rx="3" ry="1.6" fill="#fff"/><path d="M2 -1q2 -4 1 -6" stroke="#fff" stroke-width=".9" fill="none"/><path d="M0 1.5v3" stroke="#d9a63a" stroke-width=".5"/></g><g transform="translate(146,73)"><path d="M-3 0Q-3.5 -6 0 -7Q3.5 -6 3 0Z" fill="#4a6fa5"/><circle cy="-8.5" r="1.8" fill="#f2dcc4"/><path d="M-5.2 -9.2L0 -13.2L5.2 -9.2Q0 -8.2 -5.2 -9.2Z" fill="#dcc08a"/></g>`,
 };
 const PANO_W = {mt:240, sea:300, field:180};
+/* 全景細節層：霧帶、步道、波光、農舍、前景稻穗等前後景 */
+PANO_ART.mt += `<g fill="#fff" opacity=".5"><ellipse cx="52" cy="52" rx="34" ry="3.4"/><ellipse cx="168" cy="47" rx="40" ry="3"/><ellipse cx="112" cy="63" rx="30" ry="2.8"/></g>
+<path d="M96 88q8 -6 4 -10q-3 -3 3 -6q5 -2 3 -6" stroke="#e9dfc6" stroke-width="1.1" fill="none" opacity=".8"/>
+<g transform="translate(196,68)"><rect x="-5" y="-4" width="10" height="6" fill="#f4efe6"/><path d="M-6.4 -4L0 -8.6L6.4 -4Z" fill="#b9493f"/><rect x="-1.4" y="-1.4" width="2.8" height="3.4" fill="#7a4a26"/><rect x="2.6" y="-7.6" width="1.6" height="3" fill="#8a7a66"/><path d="M3.4 -9q-1.4 -2.4 0 -4.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".8"/></g>
+${pines([[34,76,.75],[150,78,.85],[160,81,.6],[64,83,.55],[92,74,.5]])}
+<g fill="#fff" opacity=".85"><circle cx="128" cy="84" r=".8"/><circle cx="132" cy="86" r=".7"/><circle cx="44" cy="86" r=".8"/><circle cx="228" cy="85" r=".7"/></g>`;
+PANO_ART.sea += `<path d="M218 54h34M224 59h22M229 64h12M232 69h7" stroke="#fde2b0" stroke-width="1" opacity=".75" stroke-linecap="round"/>
+<g transform="translate(96,58) scale(.8)"><path d="M-9 0H9L6 3.6H-6Z" fill="#3d6a8a"/><path d="M0 -10V0" stroke="#5a4030" stroke-width=".7"/><path d="M.6 -10L7 -3.4H.6Z" fill="#fbfaf6"/><path d="M-.6 -8L-5.4 -3.4H-.6Z" fill="#f2d48a"/></g>
+<g transform="translate(196,70) scale(.62)"><path d="M-9 0H9L6 3.6H-6Z" fill="#b9493f"/><path d="M0 -10V0" stroke="#5a4030" stroke-width=".7"/><path d="M.6 -10L7 -3.4H.6Z" fill="#fbfaf6"/></g>
+<path d="M13 15L52 34L13 40Z" fill="#fbe6a6" opacity=".28"/>
+<path d="M58 84q7 -3 14 0M84 88q7 -3 14 0M120 85q7 -3 14 0" stroke="#fff" stroke-width="1" fill="none" opacity=".55" stroke-linecap="round"/>
+<g fill="#fff" opacity=".8"><circle cx="140" cy="76" r=".8"/><circle cx="168" cy="82" r=".7"/><circle cx="206" cy="78" r=".8"/><circle cx="70" cy="72" r=".7"/></g>`;
+PANO_ART.field += `<g transform="translate(24,47)"><rect x="-8" y="-5" width="16" height="7" fill="#f4efe6"/><path d="M-9.6 -5L0 -10.6L9.6 -5Z" fill="#b9493f"/><rect x="-1.8" y="-2" width="3.6" height="4" fill="#7a4a26"/><rect x="3.6" y="-3.6" width="3" height="2.6" fill="#9fd3dc"/><path d="M-9 2h18" stroke="#c9bfa9" stroke-width=".8"/></g>
+<g transform="translate(58,58)"><path d="M0 10V-8" stroke="#8a6a3a" stroke-width="1.3"/><path d="M-6 -3H6" stroke="#8a6a3a" stroke-width="1.1"/><path d="M-4.6 -9.4L0 -13L4.6 -9.4Q0 -8.4 -4.6 -9.4Z" fill="#dcc08a"/><circle cy="-6.6" r="2.2" fill="#f2dcc4"/><path d="M-3.4 -3l3.4 5l3.4 -5l-.8 8h-5.2z" fill="#4f6f9a"/></g>
+<path d="M104 90q2 -14 8 -26M112 90q1 -12 6 -22" stroke="#a8c8d8" stroke-width="1.6" fill="none" opacity=".65"/>
+${[[8,88],[16,90],[128,89],[170,88],[176,90]].map(([x,y])=>`<path d="M${x} ${y}q-1 -6 -3 -9M${x+2} ${y}q0 -7 1 -10M${x+4} ${y}q1 -6 3.4 -8.6" stroke="#c99c35" stroke-width="1" fill="none"/><g fill="#e3b84e"><ellipse cx="${x-3}" cy="${y-9.6}" rx="1" ry="2"/><ellipse cx="${x+3}" cy="${y-10.6}" rx="1" ry="2"/><ellipse cx="${x+7.4}" cy="${y-9.2}" rx="1" ry="2"/></g>`).join('')}`;
 
-const SPRING_ART = `<path d="M8 46q2 -12 14 -10q4 -8 14 -4" fill="#b7c9a6"/><path d="M50 30q8 -10 18 -2q6 2 6 10" fill="#a9bf98"/><ellipse cx="40" cy="45" rx="29" ry="8.5" fill="url(#pSpring)"/><ellipse cx="34" cy="43" rx="12" ry="2.4" fill="#fff" opacity=".45"/>${[[12,46,6,3.4],[20,52,6,3],[60,52,7,3.2],[69,45,6,3.6],[40,54,6,2.6],[28,38,5,2.4],[54,38,5,2.6]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#a39d90"/><ellipse cx="${x-1}" cy="${y-1}" rx="${a*.6}" ry="${b*.45}" fill="#c3bdb1"/>`).join('')}<path d="M30 36q-4 -6 0 -12q4 -6 0 -12M40 34q-4 -6 0 -12q4 -6 0 -12M50 36q-4 -6 0 -12q4 -6 0 -12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".95"/><path d="M66 16q4 -2 6 2q-4 2 -6 -2zM62 12q3 -3 6 0q-3 3 -6 0z" fill="#d9774b" opacity=".8"/>`;
+const SPRING_ART = `<path d="M8 46q2 -12 14 -10q4 -8 14 -4" fill="#b7c9a6"/><path d="M50 30q8 -10 18 -2q6 2 6 10" fill="#a9bf98"/><ellipse cx="40" cy="45" rx="29" ry="8.5" fill="url(#pSpring)"/><ellipse cx="34" cy="43" rx="12" ry="2.4" fill="#fff" opacity=".45"/>${[[12,46,6,3.4],[20,52,6,3],[60,52,7,3.2],[69,45,6,3.6],[40,54,6,2.6],[28,38,5,2.4],[54,38,5,2.6]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#a39d90"/><ellipse cx="${x-1}" cy="${y-1}" rx="${a*.6}" ry="${b*.45}" fill="#c3bdb1"/>`).join('')}<path d="M30 36q-4 -6 0 -12q4 -6 0 -12M40 34q-4 -6 0 -12q4 -6 0 -12M50 36q-4 -6 0 -12q4 -6 0 -12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".95"/><path d="M66 16q4 -2 6 2q-4 2 -6 -2zM62 12q3 -3 6 0q-3 3 -6 0z" fill="#d9774b" opacity=".8"/>
+<ellipse cx="40" cy="45" rx="17" ry="4.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".5"/><ellipse cx="40" cy="45" rx="24" ry="6.6" fill="none" stroke="#fff" stroke-width=".7" opacity=".35"/>
+<g transform="translate(9,34)"><path d="M-3.4 -8L0 -11.4L3.4 -8Z" fill="#8d8778"/><rect x="-2.4" y="-8" width="4.8" height="4.6" rx=".8" fill="#a39d90"/><rect x="-1.3" y="-7.2" width="2.6" height="3" fill="#f6c47e"/><rect x="-3" y="-3.4" width="6" height="1.4" fill="#8d8778"/><rect x="-1.1" y="-2" width="2.2" height="7" fill="#a39d90"/><rect x="-3.2" y="5" width="6.4" height="1.8" rx=".6" fill="#8d8778"/></g>
+<path d="M72 8v30M76 12v26" stroke="#7a9a5a" stroke-width="2.2" stroke-linecap="round"/><path d="M70.6 16h2.8M70.6 26h2.8M74.6 22h2.8" stroke="#5f7f45" stroke-width="1"/><path d="M72 12q-5 -3 -8 -1q4 3 8 1zM76 18q-5 -3 -8 -1q4 3 8 1z" fill="#8fbf6a"/>
+<path d="M14 12l1.6 2.6l2.6 -.8l-1.8 2.2l2.2 1.6l-3 .2l-.4 3l-1.6 -2.6l-2.8 .8l1.8 -2.4l-2.2 -1.6l3 -.2z" fill="#d97a4b" opacity=".85"/><path d="M22 7l1.2 2l2 -.6l-1.4 1.8l1.8 1.2l-2.4 .2l-.3 2.4l-1.3 -2l-2.2 .6l1.4 -1.9l-1.8 -1.2l2.4 -.2z" fill="#e89a5a" opacity=".8"/>
+<path d="M25 33q-3 -5 0 -10q3 -5 0 -10M55 33q-3 -5 0 -10q3 -5 0 -10" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".7"/>`;
+
+/* 卡圖舞台背景：柔光、地面、散景光點、角落小枝葉，讓插畫有前後景 */
+function stageBG(color, seed=0){
+  const dx=(seed%5-2)*3;
+  return `<ellipse cx="40" cy="30" rx="35" ry="26" fill="${color}" opacity=".08"/><ellipse cx="${46+dx}" cy="25" rx="21" ry="15" fill="${color}" opacity=".07"/>
+  <ellipse cx="40" cy="53.5" rx="30" ry="4.2" fill="#3b2a1a" opacity=".07"/>
+  <g fill="#fff" opacity=".55"><circle cx="${9+dx}" cy="12" r="1.1"/><circle cx="${71-dx}" cy="16" r="1.4"/><circle cx="${64-dx}" cy="8" r=".8"/><circle cx="${15+dx}" cy="22" r=".7"/></g>
+  <path d="M2 58q1 -5 4 -7M5.4 58q.4 -4 2.6 -6M78 58q-1 -5 -4 -7M74.6 58q-.4 -4 -2.6 -6" stroke="#7aa35a" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".55"/>
+  <ellipse cx="6" cy="50" rx="2.2" ry="1.1" fill="#8fbf6a" opacity=".6" transform="rotate(-32 6 50)"/><ellipse cx="74" cy="50" rx="2.2" ry="1.1" fill="#8fbf6a" opacity=".6" transform="rotate(32 74 50)"/>`;
+}
 
 /* ---------- builders ---------- */
 function souvArtSVG(c){
   const S = SOUV_CATS[c.cat];
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="31" rx="34" ry="25" fill="${S.color}" opacity=".09"/><ellipse cx="46" cy="27" rx="22" ry="16" fill="${S.color}" opacity=".07"/>${SOUV_ART[c.name]||''}</svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${stageBG(S.color,[...c.name].reduce((a,ch)=>a+ch.charCodeAt(0),0))}${SOUV_ART[c.name]||''}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
 }
 function souvCardHTML(c, o={}){
   const S = SOUV_CATS[c.cat];
@@ -126,5 +157,12 @@ function pawnFigure(color, letter, size=34){
   <circle cx="-1.05" cy="-12.5" r=".42" fill="#3b2a1a"/><circle cx="1.05" cy="-12.5" r=".42" fill="#3b2a1a"/><path d="M-.9 -10.9q.9 .8 1.8 0" stroke="#8a3a2a" stroke-width=".5" fill="none" stroke-linecap="round"/><ellipse cx="-1.9" cy="-11.5" rx=".8" ry=".5" fill="#f08c8c" opacity=".55"/><ellipse cx="1.9" cy="-11.5" rx=".8" ry=".5" fill="#f08c8c" opacity=".55"/>
   <path d="M-7.2 -13.4L0 -19.2L7.2 -13.4Q0 -11.7 -7.2 -13.4Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".5"/>
   <path d="M-4.6 -15.6Q0 -14.2 4.6 -15.6" stroke="#c8453a" stroke-width="1" fill="none"/>
+  <path d="M-6 -14.4Q0 -12.9 6 -14.4M-3.4 -17Q0 -15.9 3.4 -17" stroke="#b8975a" stroke-width=".45" fill="none" opacity=".8"/>
+  <path d="M-1.7 -13.6q.7 -.4 1.4 0M.3 -13.6q.7 -.4 1.4 0" stroke="#5a4030" stroke-width=".45" fill="none" stroke-linecap="round"/><circle cy="-11.9" r=".32" fill="#e0b494"/>
+  <path d="M-4.9 -8.6Q-6.2 -4.6 -5.6 -.8M4.9 -8.6Q6.2 -4.6 5.6 -.8" stroke="${shade(color,.22)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <circle cx="-5.6" cy="-.4" r=".95" fill="#f6e6d2"/><circle cx="5.6" cy="-.4" r=".95" fill="#f6e6d2"/>
+  <rect x="-1.1" y="-2.3" width="2.2" height="1.5" rx=".4" fill="none" stroke="#f2c14e" stroke-width=".55"/>
+  <path d="M3.4 -7.6h3.6M5.2 -9.6v3" stroke="#8a5527" stroke-width=".55"/><circle cx="5.2" cy="-5" r=".5" fill="#f2c14e"/>
+  <path d="M-3.8 -5.2q3.8 1 7.6 0" stroke="rgba(255,255,255,.4)" stroke-width=".5" fill="none" stroke-dasharray="1 .8"/>
   ${letter?`<text y="-3.4" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff" stroke="rgba(59,42,26,.35)" stroke-width=".25">${letter}</text>`:''}</svg>`;
 }
