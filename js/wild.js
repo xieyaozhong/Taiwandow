@@ -74,7 +74,7 @@ function aniArtSVG(id){
 function aniCardHTML(id, o={}){
   const A=ANIMALS[id]; if(!A) return '';
   const G=ANI_GROUP[A.g];
-  return `<div class="tcard ani ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:${G.color}">
+  return `<div class="tcard ani ${A.pts>=5?'rare':A.pts>=4?'uncommon':''} ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:${G.color}">
     <div class="tc-band"><span>${A.tag}</span><span class="coin pts">${A.pts}</span></div>
     <div class="tc-art">${aniArtSVG(id)}<span class="tc-from">${G.name}</span></div>
     <div class="tc-name${A.name.length>=5?' small':''}">${A.name}</div><div class="tc-text">${A.note}</div>${o.extra||''}</div>`;

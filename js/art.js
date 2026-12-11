@@ -88,7 +88,7 @@ function panoCardHTML(t, i, o={}){
   const PN = PANOS[t];
   return `<div class="tcard pano ${o.cls||''}" ${o.t?`data-t="${t}"`:''} style="--c:${TYPES[t].color}">
     <div class="tc-art">${panoSlice(t,i)}</div><span class="tc-num">${i+1}</span>
-    <div class="tc-name small">${PN.full}<small>${i+1} / ${PN.n}</small></div>${o.extra||''}</div>`;
+    <div class="tc-name small">${PN.full}<small>${i+1} / ${PN.n}</small></div><div class="tc-pips">${Array.from({length:PN.n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>${o.extra||''}</div>`;
 }
 function panoStripSVG(t, have){
   const W = PANO_W[t], n = PANOS[t].n;
@@ -116,5 +116,15 @@ function encCardHTML(k, o={}){
     <div class="tc-text">${E.text}<b>${E.eff}</b></div></div>`;
 }
 function pawnFigure(color, letter, size=34){
-  return `<svg class="pfig" viewBox="-10 -22 20 25" width="${size*0.8}" height="${size}" xmlns="http://www.w3.org/2000/svg"><ellipse cy=".5" rx="6.5" ry="2" fill="#3b2a1a" opacity=".2"/><path d="M-5 0C-5.6 -6 -4 -10.5 0 -10.5C4 -10.5 5.6 -6 5 0Z" fill="${color}"/><circle cy="-12.6" r="3" fill="#f6e6d2"/><path d="M-7 -13.2L0 -18.8L7 -13.2Q0 -11.6 -7 -13.2Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".5"/>${letter?`<text y="-3.6" text-anchor="middle" font-size="5.4" font-weight="800" fill="#fff">${letter}</text>`:''}</svg>`;
+  return `<svg class="pfig" viewBox="-10 -22 20 25" width="${size*0.8}" height="${size}" xmlns="http://www.w3.org/2000/svg"><ellipse cy=".6" rx="6.8" ry="2.1" fill="#3b2a1a" opacity=".22"/><ellipse cy=".3" rx="5.6" ry="1.7" fill="none" stroke="${color}" stroke-width=".8" opacity=".65"/>
+  <rect x="3.4" y="-9.6" width="3.6" height="6.4" rx="1.4" fill="#a8693a"/><path d="M3.4 -6.4h3.6" stroke="#8a5527" stroke-width=".7"/>
+  <path d="M-5 0C-5.6 -6 -4 -10.5 0 -10.5C4 -10.5 5.6 -6 5 0Z" fill="${color}" stroke="rgba(59,42,26,.35)" stroke-width=".5"/>
+  <path d="M5 0C5.4 -4.6 4.4 -8.6 1.8 -10.2Q3.6 -5 3.4 0Z" fill="#1a1008" opacity=".16"/><path d="M-5 0C-5.4 -4.6 -4.4 -8.6 -1.8 -10.2Q-3.6 -5 -3.4 0Z" fill="#fff" opacity=".14"/>
+  <path d="M-3.4 -9.4Q0 -7.6 3.4 -9.4L2.8 -7.4Q0 -6 -2.8 -7.4Z" fill="#f6e6d2"/>
+  <path d="M-4.8 -1.6H4.8" stroke="rgba(255,255,255,.55)" stroke-width=".8"/>
+  <circle cy="-12.7" r="3.05" fill="#f6e6d2" stroke="rgba(59,42,26,.3)" stroke-width=".4"/>
+  <circle cx="-1.05" cy="-12.5" r=".42" fill="#3b2a1a"/><circle cx="1.05" cy="-12.5" r=".42" fill="#3b2a1a"/><path d="M-.9 -10.9q.9 .8 1.8 0" stroke="#8a3a2a" stroke-width=".5" fill="none" stroke-linecap="round"/><ellipse cx="-1.9" cy="-11.5" rx=".8" ry=".5" fill="#f08c8c" opacity=".55"/><ellipse cx="1.9" cy="-11.5" rx=".8" ry=".5" fill="#f08c8c" opacity=".55"/>
+  <path d="M-7.2 -13.4L0 -19.2L7.2 -13.4Q0 -11.7 -7.2 -13.4Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".5"/>
+  <path d="M-4.6 -15.6Q0 -14.2 4.6 -15.6" stroke="#c8453a" stroke-width="1" fill="none"/>
+  ${letter?`<text y="-3.4" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff" stroke="rgba(59,42,26,.35)" stroke-width=".25">${letter}</text>`:''}</svg>`;
 }

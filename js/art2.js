@@ -37,15 +37,22 @@ function hairFront(st,hx,hy,rx,ry,hc){
 }
 function faceSVG(o,hx,hy,hc){
   const ex=4.3, ey=hy+1.2, sk=o.skin||SK.l; let s='';
-  if(o.eyes==='happy') s+=`<path d="M${hx-ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0M${hx+ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0" stroke="#3b2a1a" stroke-width="1" fill="none" stroke-linecap="round"/>`;
-  else s+=`<path d="M${hx-ex-1.8} ${ey-1.1}q1.8 -1.4 3.6 0M${hx+ex-1.8} ${ey-1.1}q1.8 -1.4 3.6 0" stroke="#2b2420" stroke-width=".6" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="${hx-ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx+ex}" cy="${ey}" r="1.4" fill="${o.eyec||'#3b2a1a'}"/><circle cx="${hx-ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/><circle cx="${hx+ex+.45}" cy="${ey-.5}" r=".45" fill="#fff"/>`;
-  s+=`<path d="M${hx-ex-1.8} ${ey-3.4}q1.8 -1 3.6 0M${hx+ex-1.8} ${ey-3.4}q1.8 -1 3.6 0" stroke="${o.browc||hc}" stroke-width=".95" fill="none" stroke-linecap="round"/>`;
-  s+=`<path d="M${hx-.7} ${hy+4.4}q.7 .7 1.4 0" stroke="${shade(sk,.25)}" stroke-width=".7" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="${hx-6.8}" cy="${hy+5}" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".32"/><ellipse cx="${hx+6.8}" cy="${hy+5}" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".32"/>`;
+  // 眼窩柔影，讓五官有層次而不是貼在臉上
+  s+=`<ellipse cx="${hx-ex}" cy="${ey-.4}" rx="2.7" ry="1.9" fill="${shade(sk,.13)}" opacity=".35"/><ellipse cx="${hx+ex}" cy="${ey-.4}" rx="2.7" ry="1.9" fill="${shade(sk,.13)}" opacity=".35"/>`;
+  if(o.eyes==='happy') s+=`<path d="M${hx-ex-1.9} ${ey+.7}q1.9 -2.4 3.8 0M${hx+ex-1.9} ${ey+.7}q1.9 -2.4 3.8 0" stroke="#3b2a1a" stroke-width="1.05" fill="none" stroke-linecap="round"/><path d="M${hx-ex-1.6} ${ey+1.7}q1.6 .7 3.2 0M${hx+ex-1.6} ${ey+1.7}q1.6 .7 3.2 0" stroke="${shade(sk,.3)}" stroke-width=".45" fill="none" opacity=".55"/>`;
+  else {
+    const eye=(cx)=>`<g class="eye"><path d="M${cx-2.05} ${ey}Q${cx} ${ey-2.15} ${cx+2.05} ${ey}Q${cx} ${ey+1.55} ${cx-2.05} ${ey}Z" fill="#fffdf8"/><circle cx="${cx}" cy="${ey-.1}" r="1.42" fill="${o.eyec||'#4a3421'}"/><circle cx="${cx}" cy="${ey-.1}" r=".68" fill="#241a12"/><circle cx="${cx+.48}" cy="${ey-.62}" r=".42" fill="#fff"/><circle cx="${cx-.5}" cy="${ey+.42}" r=".2" fill="#fff" opacity=".8"/><path d="M${cx-2.1} ${ey-.1}Q${cx} ${ey-2.3} ${cx+2.1} ${ey-.1}" stroke="#2b2420" stroke-width=".78" fill="none" stroke-linecap="round"/><path d="M${cx-1.7} ${ey+1.15}Q${cx} ${ey+1.8} ${cx+1.7} ${ey+1.15}" stroke="${shade(sk,.32)}" stroke-width=".42" fill="none" opacity=".6"/></g>`;
+    s+=eye(hx-ex)+eye(hx+ex);
+  }
+  // 眉毛：粗到細的兩段筆觸
+  s+=`<path d="M${hx-ex-2} ${ey-3.2}q2 -1.25 4.1 -.35M${hx+ex-2.1} ${ey-3.55}q2.1 -.9 4.1 .35" stroke="${o.browc||hc}" stroke-width="1.05" fill="none" stroke-linecap="round"/><path d="M${hx-ex-1.7} ${ey-2.75}q1.7 -.8 3.5 -.25M${hx+ex-1.8} ${ey-3}q1.8 -.55 3.5 .25" stroke="${o.browc||hc}" stroke-width=".5" fill="none" stroke-linecap="round" opacity=".45"/>`;
+  // 鼻樑 + 鼻頭 + 鼻翼
+  s+=`<path d="M${hx+.55} ${hy+1.6}q.5 1.7 -.15 2.9" stroke="${shade(sk,.22)}" stroke-width=".55" fill="none" stroke-linecap="round" opacity=".7"/><path d="M${hx-1.05} ${hy+4.75}q1.05 .8 2.1 0" stroke="${shade(sk,.3)}" stroke-width=".65" fill="none" stroke-linecap="round"/><circle cx="${hx-.85}" cy="${hy+4.55}" r=".28" fill="${shade(sk,.35)}" opacity=".6"/><circle cx="${hx+.85}" cy="${hy+4.55}" r=".28" fill="${shade(sk,.35)}" opacity=".6"/>`;
+  s+=`<ellipse cx="${hx-6.9}" cy="${hy+5.1}" rx="2.5" ry="1.45" fill="#f08c8c" opacity=".26"/><ellipse cx="${hx+6.9}" cy="${hy+5.1}" rx="2.5" ry="1.45" fill="#f08c8c" opacity=".26"/><ellipse cx="${hx-6.9}" cy="${hy+4.9}" rx="1.5" ry=".85" fill="#f6a6a6" opacity=".3"/><ellipse cx="${hx+6.9}" cy="${hy+4.9}" rx="1.5" ry=".85" fill="#f6a6a6" opacity=".3"/>`;
   const my=hy+7.2;
-  if(o.mouth==='open') s+=`<path d="M${hx-2.2} ${my-.4}q2.2 3.4 4.4 0z" fill="#8a3a2a"/>`;
-  else if(o.mouth==='grin') s+=`<path d="M${hx-3} ${my-.6}q3 3.6 6 0z" fill="#fff" stroke="#8a3a2a" stroke-width=".8" stroke-linejoin="round"/>`;
-  else s+=`<path d="M${hx-2.6} ${my-.4}q2.6 2.2 5.2 0" stroke="#8a3a2a" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+  if(o.mouth==='open') s+=`<path d="M${hx-2.3} ${my-.5}q2.3 3.7 4.6 0q-2.3 -.9 -4.6 0z" fill="#8a3a2a"/><path d="M${hx-1.5} ${my+1.5}q1.5 .9 3 0q-.4 1.3 -1.5 1.3q-1.1 0 -1.5 -1.3z" fill="#d97a7a"/><path d="M${hx-2.3} ${my-.5}q2.3 -1 4.6 0" stroke="#a85a4a" stroke-width=".55" fill="none"/>`;
+  else if(o.mouth==='grin') s+=`<path d="M${hx-3.1} ${my-.7}q3.1 3.9 6.2 0z" fill="#fff" stroke="#8a3a2a" stroke-width=".8" stroke-linejoin="round"/><path d="M${hx-2.2} ${my+.55}h4.4M${hx} ${my-.35}v2.1" stroke="#e3d5c2" stroke-width=".45"/>`;
+  else s+=`<path d="M${hx-2.7} ${my-.5}q1.35 1.15 2.7 1.15q1.35 0 2.7 -1.15q-1.35 .35 -2.7 .1q-1.35 .25 -2.7 -.1z" fill="#c97a6a" opacity=".75"/><path d="M${hx-2.7} ${my-.5}q2.7 2.3 5.4 0" stroke="#8a3a2a" stroke-width=".85" fill="none" stroke-linecap="round"/>`;
   if(o.mustache) s+=`<path d="M${hx-4} ${hy+5.6}q2 -1.6 4 -.4q2 -1.2 4 .4q-2 1.2 -4 .2q-2 1 -4 -.2z" fill="${o.mustache}"/>`;
   if(o.beard) s+=`<path d="M${hx-2} ${hy+9.6}q2 3.4 4 0" fill="${o.beard}"/>`;
   if(o.freckles) s+=`<g fill="#c98a5a" opacity=".65"><circle cx="${hx-7.4}" cy="${hy+3.6}" r=".42"/><circle cx="${hx-6}" cy="${hy+4.3}" r=".42"/><circle cx="${hx-7}" cy="${hy+5.1}" r=".42"/><circle cx="${hx+7.4}" cy="${hy+3.6}" r=".42"/><circle cx="${hx+6}" cy="${hy+4.3}" r=".42"/><circle cx="${hx+7}" cy="${hy+5.1}" r=".42"/></g>`;
@@ -57,20 +64,30 @@ function person(o){
   let s = o.bg||'';
   s += hairBack(o.style,hx,hy,rx,ry,hc);
   s += o.back||'';
-  s += `<path d="M11 61Q13 42.5 40 40Q67 42.5 69 61Z" fill="${o.shirt}"/>`;
+  s += `<path d="M11 61Q13 42.5 40 40Q67 42.5 69 61Z" fill="${o.shirt}" stroke="rgba(59,42,26,.22)" stroke-width=".7"/>`;
   // 衣服的明暗：右側陰影、左肩受光
   s += `<path d="M69 61Q67.4 44.6 47 41Q60.6 46.4 61.4 61Z" fill="#1a1008" opacity=".1"/><path d="M11 61Q12.6 44.6 33 41Q19.6 45.6 18.6 61Z" fill="#fff" opacity=".09"/>`;
-  s += `<path d="M36 ${hy+8}h8v8.5q-4 2.4 -8 0z" fill="${shade(sk,.1)}"/>`;
+  // 袖子與衣紋：手臂輪廓、布料褶皺
+  s += `<path d="M15.5 46.5Q14 53 14.6 61M64.5 46.5Q66 53 65.4 61" stroke="rgba(26,16,8,.18)" stroke-width=".8" fill="none"/><path d="M24 52q1.6 3.4 1.2 9M56 52q-1.6 3.4 -1.2 9M32 57q8 1.6 16 0" stroke="rgba(26,16,8,.1)" stroke-width=".7" fill="none"/>`;
+  s += `<path d="M36 ${hy+8}h8v8.5q-4 2.4 -8 0z" fill="${shade(sk,.1)}"/><path d="M36.4 ${hy+9.6}q3.6 2.2 7.2 0l-.4 2.6q-3.2 1.6 -6.4 0z" fill="${shade(sk,.24)}" opacity=".55"/>`;
   s += o.collar||'';
   s += `<ellipse cx="${hx-rx+.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}" stroke="${shade(sk,.16)}" stroke-width=".4"/><ellipse cx="${hx+rx-.4}" cy="${hy+1.5}" rx="2.3" ry="3.1" fill="${sk}" stroke="${shade(sk,.16)}" stroke-width=".4"/>`;
   s += `<ellipse cx="${hx-rx+.2}" cy="${hy+1.6}" rx="1" ry="1.7" fill="${shade(sk,.14)}"/><ellipse cx="${hx+rx-.2}" cy="${hy+1.6}" rx="1" ry="1.7" fill="${shade(sk,.14)}"/>`;
-  s += `<ellipse cx="${hx}" cy="${hy}" rx="${rx}" ry="${ry}" fill="${sk}" stroke="${shade(sk,.17)}" stroke-width=".45"/>`;
+  // 頭型：額頭寬、下顎收分到小下巴（不用正橢圓）
+  const head = `M${hx-rx} ${hy-ry*.25}Q${hx-rx} ${hy-ry} ${hx} ${hy-ry}Q${hx+rx} ${hy-ry} ${hx+rx} ${hy-ry*.25}Q${hx+rx} ${hy+ry*.42} ${hx+rx*.58} ${hy+ry*.82}Q${hx+rx*.3} ${hy+ry*1.04} ${hx} ${hy+ry*1.04}Q${hx-rx*.3} ${hy+ry*1.04} ${hx-rx*.58} ${hy+ry*.82}Q${hx-rx} ${hy+ry*.42} ${hx-rx} ${hy-ry*.25}Z`;
+  s += `<path d="${head}" fill="${sk}" stroke="${shade(sk,.2)}" stroke-width=".5"/>`;
   // 臉的立體感：右側陰影、額頭受光、下巴陰影
-  s += `<path d="M${hx+rx*.3} ${hy-ry*.96}A${rx} ${ry} 0 0 1 ${hx+rx*.3} ${hy+ry*.96}Q${hx+rx*1.12} ${hy} ${hx+rx*.3} ${hy-ry*.96}Z" fill="${shade(sk,.11)}" opacity=".6"/>`;
-  s += `<ellipse cx="${hx-rx*.36}" cy="${hy-ry*.4}" rx="${rx*.3}" ry="${ry*.17}" fill="#fff" opacity=".22" transform="rotate(-18 ${hx-rx*.36} ${hy-ry*.4})"/>`;
+  s += `<path d="M${hx+rx*.34} ${hy-ry*.94}Q${hx+rx} ${hy-ry*.7} ${hx+rx} ${hy-ry*.25}Q${hx+rx} ${hy+ry*.42} ${hx+rx*.58} ${hy+ry*.82}Q${hx+rx*.42} ${hy+ry*.6} ${hx+rx*.44} ${hy}Q${hx+rx*.44} ${hy-ry*.6} ${hx+rx*.34} ${hy-ry*.94}Z" fill="${shade(sk,.11)}" opacity=".55"/>`;
+  s += `<ellipse cx="${hx-rx*.36}" cy="${hy-ry*.42}" rx="${rx*.3}" ry="${ry*.17}" fill="#fff" opacity=".22" transform="rotate(-18 ${hx-rx*.36} ${hy-ry*.42})"/>`;
+  s += `<path d="M${hx-rx*.4} ${hy+ry*.88}Q${hx} ${hy+ry*1.1} ${hx+rx*.4} ${hy+ry*.88}Q${hx} ${hy+ry*.98} ${hx-rx*.4} ${hy+ry*.88}Z" fill="${shade(sk,.16)}" opacity=".5"/>`;
   s += faceSVG(o,hx,hy,hc);
   s += hairFront(o.style,hx,hy,rx,ry,hc);
-  if(o.style && o.style!=='bald' && o.style!=='none') s += `<path d="M${hx-rx*.62} ${hy-ry*.6}Q${hx-rx*.22} ${hy-ry*1.16} ${hx+rx*.36} ${hy-ry*1.04}" stroke="#fff" stroke-width="1.1" fill="none" opacity=".22" stroke-linecap="round"/>`;
+  if(o.style && o.style!=='bald' && o.style!=='none'){
+    s += `<path d="M${hx-rx*.62} ${hy-ry*.6}Q${hx-rx*.22} ${hy-ry*1.16} ${hx+rx*.36} ${hy-ry*1.04}" stroke="#fff" stroke-width="1.1" fill="none" opacity=".22" stroke-linecap="round"/>`;
+    // 髮絲走向
+    s += `<path d="M${hx-rx*.7} ${hy-ry*.34}Q${hx-rx*.34} ${hy-ry*.92} ${hx+rx*.1} ${hy-ry*.98}M${hx-rx*.42} ${hy-ry*.52}Q${hx-rx*.1} ${hy-ry*1.02} ${hx+rx*.44} ${hy-ry*.9}M${hx+rx*.66} ${hy-ry*.4}Q${hx+rx*.4} ${hy-ry*.84} ${hx+rx*.08} ${hy-ry*.94}" stroke="${shade(hc,-.55)}" stroke-width=".5" fill="none" opacity=".4" stroke-linecap="round"/>`;
+    s += `<path d="M${hx-rx*.8} ${hy-ry*.1}Q${hx-rx*.5} ${hy-ry*.7} ${hx-rx*.05} ${hy-ry*.86}" stroke="rgba(26,16,8,.28)" stroke-width=".55" fill="none" stroke-linecap="round"/>`;
+  }
   s += o.front||'';
   return s;
 }
@@ -141,16 +158,28 @@ const PEOPLE = {
 
 const ART_CACHE = new Map();
 const memo = (k, f) => { let v=ART_CACHE.get(k); if(v===undefined){ v=f(); ART_CACHE.set(k,v); } return v; };
+/* 肖像背景：依角色主色的水彩小場景（太陽、遠山、波浪、地面），每個人像一張旅行明信片 */
+function portraitBG(color, seed=0){
+  const dx = (seed%3-1)*7;
+  return `<rect width="80" height="60" fill="${tint(color,.9)}"/>
+  <circle cx="${63+dx}" cy="13" r="10" fill="${color}" opacity=".16"/><circle cx="${63+dx}" cy="13" r="5.2" fill="#f6c47e" opacity=".55"/>
+  <path d="M0 40L13 29L22 35L33 25L45 36L56 29L68 37L80 30V60H0Z" fill="${color}" opacity=".16"/>
+  <path d="M0 47Q13 41 27 46T54 45T80 46V60H0Z" fill="${color}" opacity=".2"/>
+  <path d="M4 52q4 -2.4 8 0t8 0M58 54q4 -2.4 8 0t8 0" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>
+  <path d="M9 14q2 -2 4 0q2 -2 4 0M15 9q1.6 -1.6 3.2 0q1.6 -1.6 3.2 0" stroke="${shade(color,.25)}" stroke-width=".7" fill="none" opacity=".55" stroke-linecap="round"/>
+  <ellipse cx="40" cy="58" rx="27" ry="3.4" fill="#3b2a1a" opacity=".1"/>`;
+}
 function portraitSVG(key){
   const P = PEOPLE[key]; if(!P) return '';
-  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="28" r="25" fill="${P.color}" opacity=".14"/><circle cx="56" cy="16" r="9" fill="${P.color}" opacity=".08"/>${P.art}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
+  const seed = [...key].reduce((a,c)=>a+c.charCodeAt(0),0);
+  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<circle cx="40" cy="29" r="24.5" fill="#fffdf8" opacity=".42"/><g class="breathe">${P.art}</g><rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
 }
 function avatarHTML(key, ring, size=40){
   return memo(`a:${key}:${ring}:${size}`, ()=>avatarHTML0(key, ring, size));
 }
 function avatarHTML0(key, ring, size=40){
   const P = PEOPLE[key];
-  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="17 4 46 46" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="80" height="60" fill="${tint(P.color,.86)}"/><circle cx="40" cy="28" r="25" fill="${P.color}" opacity=".18"/>${P.art}</svg></span>`;
+  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="17 4 46 46" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<circle cx="40" cy="28" r="25" fill="#fffdf8" opacity=".38"/><g class="breathe">${P.art}</g></svg></span>`;
 }
 function charCardHTML(id, o={}){
   const C = CHAR[id], P = PEOPLE[id];

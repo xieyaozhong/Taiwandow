@@ -98,7 +98,7 @@ function blessArtSVG(b){
 function blessCardHTML(id, o={}){
   const b = BLESS[id];
   let prog = '';
-  if(o.p){ const [a,n]=b.prog(o.p); const ok=a>=n; prog=`<div class="tc-prog ${ok?'ok':''}">${ok?'✓ 已達成':L`進度 ${Math.min(a,n)} / ${n}`}</div>`; }
+  if(o.p){ const [a,n]=b.prog(o.p); const ok=a>=n; prog=`<div class="tc-prog ${ok?'ok':''}"><span>${ok?'✓ 已達成':L`進度 ${Math.min(a,n)} / ${n}`}</span><i class="tc-progbar"><b style="width:${Math.round(Math.min(a,n)/n*100)}%"></b></i></div>`; }
   return `<div class="tcard bless ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:#b9493f">
     <div class="tc-band"><span>祝福籤</span><span class="coin pts">+${b.pts}</span></div>
     <div class="tc-art">${blessArtSVG(b)}</div><div class="tc-name">${b.god}<small>${b.title}</small></div>

@@ -94,7 +94,7 @@ souvArtSVG = function(c){
 };
 souvCardHTML = function(c, o={}){
   const S = SOUV_CATS[c.cat];
-  return `<div class="tcard souv ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:${S.color}">
+  return `<div class="tcard souv tier${c.cost} ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:${S.color}">
     <div class="tc-band"><span>${S.name}</span><span class="coin">${c.cost}</span></div>
     <div class="tc-art">${souvArtSVG(c)}${fromTag(c.name)}</div><div class="tc-name${nameCls(c.name)}">${c.name}</div>${o.extra||''}</div>`;
 };
@@ -105,7 +105,7 @@ mealArtSVG = function(c){
   });
 };
 mealCardHTML = function(c, o={}){
-  return `<div class="tcard meal ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.free?'data-free="1"':''} style="--c:#b9493f">
+  return `<div class="tcard meal tier${c.cost} ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.free?'data-free="1"':''} style="--c:#b9493f">
     <div class="tc-band"><span>小吃 +6</span><span class="coin">${o.price!=null?o.price:c.cost}</span></div>
     <div class="tc-art">${mealArtSVG(c)}${fromTag(c.name)}</div><div class="tc-name${nameCls(c.name)}">${c.name}</div>${o.extra||''}</div>`;
 };
