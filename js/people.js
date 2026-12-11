@@ -212,6 +212,7 @@ function figure(o){
   s+=o.extra||'';
   if(o.acc&&FIG_ACC[o.acc]){ s+=FIG_ACC[o.acc]; if(FIG_ACC_DETAIL[o.acc]) s+=FIG_ACC_DETAIL[o.acc];
     const g=FIG_GRIP[o.acc]; if(g) s+=handAt(g[0],g[1]); }
+  if(o.job) s+=o.job; // 職業標誌層：剪影級道具/制服特徵，一眼辨識
   return s;
 }
 const FIG = {
@@ -222,7 +223,7 @@ const FIG = {
     extra:`<path d="M58 16l1 -1a.95.95 0 0 1 1.35 1.35L58 18.7l-2.35 -2.35A.95.95 0 0 1 57 15z" fill="#e58aa0"/>`},
   chief:{skin:SK.m,hc:'#9a948a',style:'bald',robe:'#f2ede0',sash:'#c8453a',trim:'#c9bfa9',glasses:'#5a4a3a',mouth:'open',acc:'megaphone',
     pattern:`<path d="M31.4 45.4L48.8 38.8L49.6 41L32.2 47.8Z" fill="#c8453a"/>`},
-  grandpa:{skin:SK.m,hc:'#efefe9',browc:'#c9c4bc',style:'bald',robe:'#c9b48c',sash:'#8a6f4a',glasses:'#7a6a4a',eyes:'happy',mustache:'#efefe9',acc:'cup'},
+  grandpa:{skin:SK.m,hc:'#efefe9',browc:'#c9c4bc',style:'bald',robe:'#c9b48c',sash:'#8a6f4a',glasses:'#7a6a4a',eyes:'happy',mustache:'#efefe9',acc:'book',back:`<rect x="11" y="15" width="17" height="24" rx="1.4" fill="#33523f"/><rect x="11" y="15" width="17" height="24" rx="1.4" fill="none" stroke="#8a6a3a" stroke-width="1.4"/><path d="M14.5 21h10M14.5 25.5h7M14.5 30h10M14.5 34.5h6" stroke="#fbfaf6" stroke-width="1" opacity=".85"/>`},
   hipster:{skin:SK.l,hc:'#3b2a1a',style:'bob',hat:'beret',hatc:'#8d5a4a',robe:'#d9b54a',sash:'#8d5a4a',glasses:'#3b2a1a',acc:'book'},
   devotee:{skin:SK.m,hc:'#2b2420',style:'curly',robe:'#a793c9',sash:'#7a63a8',eyes:'happy',pose:'pray',acc:'incense'},
   busker:{skin:SK.m,hc:'#1f1a17',style:'long',hat:'band',hatc:'#d65a4e',robe:'#4f7fa8',sash:'#2f5a80',mouth:'open',acc:'guitar'},
@@ -258,7 +259,7 @@ const FIG = {
     extra:`<path d="M33.2 12.4Q31.8 20 34.4 26L36.4 24Q34.8 18 35.6 13Z" fill="#d6403a"/><path d="M46.8 12.4Q48.2 20 45.6 26L43.6 24Q45.2 18 44.4 13Z" fill="#d6403a"/>`},
   mazu:{skin:SK.m,style:'none',hat:'cap',hatc:'#f2c14e',robe:'#f2c14e',sash:'#c8453a',acc:'flag',
     pattern:`<path d="M33 21.4L35.4 33.6L32.6 34.4L30.6 24Z M47 21.4L44.6 33.6L47.4 34.4L49.4 24Z" fill="#fbfaf6"/>`},
-  migrant:{skin:SK.t,hc:'#2b2420',style:'short',hat:'cap',hatc:'#4f6b45',robe:'#4a5866',sash:'#e2d24a',acc:'phone',
+  migrant:{skin:SK.t,hc:'#2b2420',style:'short',hat:'hardhat',hatc:'#f2c14e',robe:'#4a5866',sash:'#e2d24a',acc:'phone',
     pattern:`<path d="M28.6 44Q40 46 51.4 44M28 49.4Q40 51.6 52 49.4" stroke="#c9ced2" stroke-width="1.5" fill="none"/>`,
     back:`<path d="M25 24q-4 12 0 24h7l-1.4 -23z" fill="#7a6a4a"/>`},
   atayal:{skin:SK.t,hc:'#2b2420',style:'short',robe:'#efe8da',sash:'#c8302a',acc:'bird',
@@ -278,7 +279,7 @@ const FIG = {
   volcano:{skin:SK.l,hc:'#2b2420',style:'bob',hat:'hardhat',hatc:'#f2c14e',robe:'#3a3a46',sash:'#c8453a',acc:'tablet'},
   consort:{skin:SK.l,hc:'#1f1a22',style:'bun',robe:'#a3589a',sash:'#f2c14e',wide:1,acc:'hourglass',
     extra:`<path d="M28.6 7.6Q28 1.8 33.4 1.2H46.6Q52 1.8 51.4 7.6Q40 5.4 28.6 7.6Z" fill="#231c2e"/><circle cx="34" cy="4" r="1.7" fill="#e0607a"/><circle cx="46" cy="4" r="1.7" fill="#e0607a"/><circle cx="40" cy="3.6" r="2.2" fill="#f08aa8"/><path d="M50.6 7.4q1.8 6 .8 12.6M52.2 7q2.4 6 1.6 11.4" stroke="#c8453a" stroke-width=".65" fill="none"/><circle cx="51.4" cy="20.4" r=".9" fill="#f2c14e"/>`},
-  kungfu:{skin:SK.m,hc:'#3e3832',browc:'#231d18',style:'buzz',hat:'band',hatc:'#c8453a',robe:'#26262e',sash:'#f2efe6',mustache:'#3e3832',beard:'#3e3832',acc:'shuttlecock',
+  kungfu:{skin:SK.m,hc:'#3e3832',browc:'#231d18',style:'buzz',hat:'band',hatc:'#c8453a',robe:'#26262e',sash:'#f2efe6',mustache:'#3e3832',beard:'#3e3832',
     pattern:`<path d="M40 27.4V56" stroke="#f2efe6" stroke-width=".6" opacity=".7"/>${[30,36,42,48].map(y=>`<path d="M37.8 ${y}h4.4" stroke="#f2efe6" stroke-width="1" stroke-linecap="round"/>`).join('')}`},
 };
 /* 每位角色的服裝細節配置：布料圖案、內衫/背心層次、姿勢、專屬小細節 */
@@ -346,8 +347,53 @@ const FIG_DETAIL = {
   consort:`<path d="M31.4 44.4q2.2-2.2 4.4 0M44.2 44.4q2.2-2.2 4.4 0" stroke="#f2c14e" stroke-width=".9" fill="none"/><circle cx="40" cy="28.8" r="1.6" fill="#7fb3a3"/>`,
   kungfu:`<path d="M31.4 41.4h4.6" stroke="#f2efe6" stroke-width=".7" opacity=".8"/>`,
 };
+/* 職業標誌：每位至少一個剪影級道具/制服特徵，不看名字也能一眼辨識。
+   道具刻意放大、放在身前或身側，棋子裁切（x17–63,y4–50）內也看得見。 */
+const FIG_JOB = {
+  photo:`<path d="M40 41L31 57M40 41L49 57M40 41V57" stroke="#3b3b40" stroke-width="1.7" stroke-linecap="round"/><path d="M52 24l1.8 3.4l3.8.6l-2.8 2.6l.7 3.8l-3.5-1.8l-3.4 1.8l.7-3.8l-2.8-2.6l3.8-.6z" fill="#f2c14e"/>`,
+  courier:`<path d="M23 57q1-10 9-12h16q8 2 9 12z" fill="#f08a3e"/><path d="M30 47q10-3 20 0l-1 4H31z" fill="#3a3f47"/><circle cx="31" cy="57" r="3.4" fill="#23262c"/><circle cx="49" cy="57" r="3.4" fill="#23262c"/><path d="M49 46q3-8 1-13" stroke="#3a3f47" stroke-width="1.8" fill="none"/><ellipse cx="49" cy="31" rx="3.2" ry="2.2" fill="#b9d2da" stroke="#3a3f47"/>`,
+  foodie:`<g transform="translate(33,45)"><path d="M-10-3h20q-1 8-10 8q-9 0-10-8z" fill="#d6403a"/><ellipse cy="-3" rx="10" ry="2.4" fill="#f6d488"/><path d="M-7-4q3-2 6 0t7 0" stroke="#e8a33a" stroke-width="1.5" fill="none"/><path d="M4-5q1-5-1-8M8-5q2-5 0-9" stroke="#c98a3a" stroke-width="1.1" fill="none"/><path d="M2-13l7-5M6-14l7-4" stroke="#8a5a33" stroke-width="1.1" stroke-linecap="round"/></g>`,
+  chief:`<path d="M30.5 22.6l4.6 2.6v17l-6.8-1.6zM49.5 22.6l-4.6 2.6v17l6.8-1.6z" fill="#c8453a"/><path d="M30 30h3.6M46.4 30h3.6" stroke="#f2c14e" stroke-width="1.6"/><g transform="translate(24,44) rotate(-8)"><rect x="-5" y="-7" width="10" height="14" rx="1" fill="#fbfaf6" stroke="#c9bfa9"/><path d="M-3-3h6M-3 0h6M-3 3h4" stroke="#c8453a" stroke-width="1"/></g>`,
+  grandpa:`<path d="M49 30L61 18" stroke="#8a6a3a" stroke-width="1.6" stroke-linecap="round"/><circle cx="49" cy="30" r="2" fill="#f0c49c"/>`,
+  hipster:`<g transform="translate(55,44)"><path d="M-4-5h8l-1 10h-6z" fill="#fbfaf6"/><path d="M-4-5h8" stroke="#8d5a4a" stroke-width="1.6"/><path d="M-2-8q-1-2 0-4M2-8q-1-2 0-4" stroke="#c9b8a8" stroke-width=".9" fill="none"/></g><circle cx="24" cy="47" r="7" fill="#2b2b33"/><circle cx="24" cy="47" r="2.4" fill="#d9b54a"/>`,
+  devotee:`<g transform="translate(40,47) scale(1.35)"><path d="M0 4Q-7-2-9-8Q-3-7 0-2Q3-7 9-8Q7-2 0 4Z" fill="#e58aa0"/><path d="M0 4Q-3-3 0-9Q3-3 0 4Z" fill="#f3b8c6"/></g>`,
+  busker:`<path d="M22 57q8-4 16 0l-2 3H24z" fill="#8a5a33"/><circle cx="28" cy="55" r="1.6" fill="#f2c14e"/><circle cx="33" cy="55.6" r="1.4" fill="#e2b84a"/><text x="57" y="22" font-size="10" fill="#4f6f9a">♪</text>`,
+  tycoon:`<g transform="translate(24,48)"><rect x="-7" y="-9" width="14" height="17" rx="2" fill="#34507a"/><path d="M-3-9v-3h6v3" stroke="#5a6a7a" stroke-width="1.6" fill="none"/><rect x="-5" y="-5" width="4" height="3" fill="#f2c14e"/><rect x="1" y="0" width="4" height="3" fill="#e58aa0"/><path d="M-7 3h14" stroke="#fbfaf6" stroke-width="1.2"/></g>`,
+  student:`<path d="M31 21l9 6 9-6 3 4-12 7-12-7z" fill="#2f4a7a"/><path d="M33 23l7 4.6L47 23" stroke="#fbfaf6" stroke-width="1.2" fill="none"/><path d="M37 30h6l-3 6z" fill="#d6403a"/><rect x="16.6" y="27" width="10" height="19" rx="4.4" fill="#d65a4e"/><path d="M16.6 33q5 2.6 10 0v4q-5 2.4-10 0z" fill="#b84a42"/><rect x="19.4" y="38" width="4.6" height="6" rx="1.6" fill="#f2c14e"/>`,
+  guide_mt:`<rect x="15" y="22" width="13" height="24" rx="4.5" fill="#d9774b"/><rect x="18" y="27" width="7" height="8" rx="2" fill="#b85a30"/><path d="M56 18L52 56" stroke="#6b6b6b" stroke-width="1.8" stroke-linecap="round"/><path d="M54 19l7 2.4-7 2.6z" fill="#c8453a"/><circle cx="27" cy="50" r="4.4" fill="none" stroke="#c9a876" stroke-width="1.8"/>`,
+  guide_sea:`<path d="M28 23l7 3v18l-9-2zM52 23l-7 3v18l9-2z" fill="#f08a3e"/><path d="M24 50L58 16" stroke="#7a5a36" stroke-width="1.5" stroke-linecap="round"/><path d="M58 16q4 8 1 14" stroke="#9ab2c4" stroke-width=".7" fill="none"/><circle cx="59" cy="31" r="1.3" fill="#d6403a"/>`,
+  guide_field:`<path d="M55 34q7 1 6 8q-6 1-8-4" fill="none" stroke="#c9ced2" stroke-width="2.2"/><path d="M55 34l-3 8" stroke="#8a5a33" stroke-width="2" stroke-linecap="round"/>`,
+  grandma:`<g transform="translate(23,46) scale(1.25)"><ellipse cy="-4" rx="8.6" ry="2.6" fill="#d9b47a"/><path d="M-8.6-4h17.2l-1.6 7h-14z" fill="#c9a160"/><path d="M-7-1h14M-6.4 1.6h12.8" stroke="#a87f3d" stroke-width=".8"/><ellipse cy="-5.4" rx="4.6" ry="1.8" fill="#fbf3e2"/></g>`,
+  boss:`<g transform="translate(26,42) rotate(-14)"><rect x="-4" y="-8" width="8" height="16" rx="1" fill="#d6403a"/><circle cy="1" r="2.4" fill="#f2c14e"/></g><g transform="translate(33,44) rotate(4)"><rect x="-4" y="-8" width="8" height="16" rx="1" fill="#c8322a"/><circle cy="1" r="2.4" fill="#f2c14e"/></g>`,
+  keeper:`<g transform="translate(24,46)"><path d="M-5-6h10l-1.4 12h-7.2z" fill="#8a5a33"/><path d="M-3-6L-5-14M0-6V-15M3-6l2-8" stroke="#d9b47a" stroke-width="1.3" stroke-linecap="round"/><path d="M-5-2h10" stroke="#c8453a" stroke-width="1.4"/></g>`,
+  dance:`<g transform="translate(40,49)"><ellipse cy="-5" rx="11" ry="3.4" fill="#f4e9cc"/><path d="M-11-5h22l-2.4 9h-17.2z" fill="#a8322a"/><path d="M-9 0h18" stroke="#f2c14e" stroke-width="1.6" stroke-dasharray="3 2"/></g><path d="M28 34l-6-6M52 34l6-6" stroke="#8a5a33" stroke-width="1.8" stroke-linecap="round"/>`,
+  taxi:`<path d="M22 57q2-7 9-8h18q7 1 9 8z" fill="#f2c14e"/><circle cx="29" cy="57" r="3" fill="#2b2b33"/><circle cx="51" cy="57" r="3" fill="#2b2b33"/>`,
+  punk:`<g transform="translate(40,49)"><ellipse cy="-5" rx="10" ry="3.2" fill="#f4e9cc"/><path d="M-10-5h20l-2 8h-16z" fill="#2f5a80"/><path d="M-8 0h16" stroke="#f2c14e" stroke-width="1.5"/></g><path d="M26 36l-5-7M54 36l5-7" stroke="#8a5a33" stroke-width="2" stroke-linecap="round"/><path d="M28 30q3 2 2 6M52 30q-3 2-2 6" stroke="#3d6a8a" stroke-width="1.6" fill="none"/>`,
+  cyclist:`<circle cx="25" cy="51" r="7.4" fill="none" stroke="#3b3b3b" stroke-width="1.7"/><path d="M25 51L38 40l10 11M38 40h-8M48 51L40 38" stroke="#2f8fa0" stroke-width="1.8" fill="none"/>`,
+  fortune:`<circle cx="27" cy="46" r="7.6" fill="#b9d2e8" opacity=".9"/><circle cx="24.4" cy="43" r="2" fill="#fff" opacity=".8"/><path d="M20 53h14l-2 3h-10z" fill="#5a4a7a"/><path d="M50 44h13M50 49h13" stroke="#8a6a3a" stroke-width="1.4"/><circle cx="54" cy="44" r="1.8" fill="#c8453a"/><circle cx="59" cy="44" r="1.8" fill="#f2c14e"/><circle cx="56" cy="49" r="1.8" fill="#5aa04a"/>`,
+  santaizi:`<rect x="13" y="34" width="10" height="18" rx="1.6" fill="#2b2b33"/><circle cx="18" cy="40" r="3" fill="#4a4a52"/><circle cx="18" cy="47" r="2" fill="#4a4a52"/><rect x="57" y="34" width="10" height="18" rx="1.6" fill="#2b2b33"/><circle cx="62" cy="40" r="3" fill="#4a4a52"/><circle cx="62" cy="47" r="2" fill="#4a4a52"/><text x="18" y="29" font-size="9" fill="#e0607a">♪</text><text x="58" y="27" font-size="8" fill="#3d86b8">♫</text>`,
+  backpacker:`<g transform="translate(56,42) rotate(6)"><path d="M-8-5L0-7l8 2v10L0 7l-8-2z" fill="#f4e9cc"/><path d="M-5 2q4-4 8-1" stroke="#d65a4e" stroke-width=".9" fill="none" stroke-dasharray="1.4 1"/></g>`,
+  auntie:`<path d="M15 7q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0q6.2-4.4 12.5 0l-1 4.6H16z" fill="#d6403a"/><path d="M15 7q6.2-4.4 12.5 0v4.6H16zM40 7q6.2-4.4 12.5 0v4.6H40z" fill="#fbfaf6"/><g transform="translate(40,50)"><rect x="-14" y="-3" width="28" height="6" rx="1.4" fill="#4a3a30"/><path d="M-9-3l-2-8M-3-3l-1-9M3-3l1-9M9-3l2-8" stroke="#c9a876" stroke-width="1.1"/><circle cx="-10" cy="-12" r="2.2" fill="#d9774b"/><circle cx="-4" cy="-13" r="2.2" fill="#c85a3a"/><circle cx="4" cy="-13" r="2.2" fill="#e8a33a"/><circle cx="11" cy="-12" r="2.2" fill="#d9774b"/></g>`,
+  teafarmer:`<g transform="translate(25,47)"><ellipse rx="6.4" ry="5" fill="#7a4b36"/><path d="M6-2q6-3 8-8l2 1q-2 8-9 10z" fill="#7a4b36"/><path d="M-6-2q-6 0-5 5" stroke="#7a4b36" stroke-width="2" fill="none"/><circle cy="-5.4" r="1.6" fill="#5a3826"/></g>`,
+  mazu:`<path d="M20 52h40" stroke="#8a5a33" stroke-width="2.2" stroke-linecap="round"/><path d="M24 52v-7h10v7M46 52v-7h10v7" fill="#c8453a"/><path d="M22 45h14M44 45h14" stroke="#f2c14e" stroke-width="1.6"/>`,
+  migrant:`<path d="M30.5 22.6l4.6 2.6v17l-6.8-1.6zM49.5 22.6l-4.6 2.6v17l6.8-1.6z" fill="#e2d24a"/><path d="M29.6 32h4.4M46 32h4.4M29.2 40h4.8M46 40h4.8" stroke="#fbfaf6" stroke-width="2"/><rect x="26" y="47" width="28" height="4.4" rx="1.4" fill="#7a5a36"/><rect x="31" y="47.8" width="4" height="3" fill="#5a4030"/><rect x="45" y="47.8" width="4" height="3" fill="#5a4030"/>`,
+  atayal:`<path d="M58 14Q48 30 58 48" stroke="#7a4a26" stroke-width="1.9" fill="none"/><path d="M58 14L58 48" stroke="#d9cfc0" stroke-width=".7"/><path d="M58 31H44" stroke="#c9a876" stroke-width="1.3"/><path d="M44 31l4-2v4z" fill="#c9ced2"/><g transform="translate(23,45)"><path d="M-6-6h12l-1.6 12h-8.8z" fill="#c8302a"/><path d="M-4-1l2 2l-2 2l-2-2zM2-1l2 2l-2 2l-2-2z" fill="#fbf6ea"/></g>`,
+  w_sister:`<g transform="translate(27,43) rotate(-7)"><rect x="-9" y="-7" width="18" height="14" rx="1.4" fill="#7a4a5a"/><rect x="-7" y="-5" width="6" height="10" fill="#fbfaf6"/><rect x="1" y="-5" width="6" height="10" fill="#fbfaf6"/><circle cx="-4" cy="-1" r="1.8" fill="#e8c39c"/><circle cx="4" cy="-1" r="1.8" fill="#e8c39c"/><path d="M-6.4 4q2.4-2.6 4.8 0M1.6 4q2.4-2.6 4.8 0" stroke="#7a8a9a" stroke-width="1.4" fill="none"/></g><path d="M56 24l1.4-1.4a1.3 1.3 0 0 1 1.9 1.9L56 28l-3.3-3.3a1.3 1.3 0 0 1 1.9-1.9z" fill="#e58aa0"/>`,
+  w_tower:`<g transform="translate(26,44)"><path d="M-8 12h16M-6.4 12V-10h12.8V12" fill="#e8e2d4" stroke="#9a8a76"/><path d="M-8.4-10h16.8l-2.4-4H-6z" fill="#8a5a3a"/><path d="M-4-4h3v4h-3zM1-4h3v4H1zM-4 3h3v4h-3zM1 3h3v4H1z" fill="#5a6a7a"/></g>`,
+  w_mlm:`<g transform="translate(25,48)"><rect x="-8" y="0" width="16" height="8" rx="1.2" fill="#d9607a"/><rect x="-6" y="-8" width="12" height="8" rx="1.2" fill="#f2a0b4"/><rect x="-4" y="-15" width="8" height="7" rx="1.2" fill="#fbfaf6" stroke="#e58aa0"/><circle cy="-11.4" r="1.8" fill="#d9607a"/></g>`,
+  w_survey:`<g transform="translate(26,47)"><path d="M-8-6h16l-1.6 13h-12.8z" fill="#5aa04a"/><ellipse cy="-6" rx="8" ry="1.8" fill="#3f7a34"/><path d="M0-1l1.6 3l3.4.5l-2.4 2.4l.6 3.4L0 6.6l-3.2 1.7l.6-3.4L-5 2.5l3.4-.5z" fill="#fbfaf6" transform="translate(0,-3) scale(.8)"/></g>`,
+  w_swing:`<path d="M14 22q-6 10 0 22M66 22q6 10 0 22" stroke="#e8913a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="3 2.4"/><path d="M34.6 9.2q5.4-2.2 10.8 0l-.3 2.4q-5.1-2-10.2 0z" fill="#fbfaf6"/>`,
+  w_influencer:`<circle cx="58" cy="24" r="8.6" fill="none" stroke="#fbfaf6" stroke-width="2.6"/><circle cx="58" cy="24" r="8.6" fill="none" stroke="#e8c9d2" stroke-width=".8"/><path d="M58 33v10" stroke="#3b3b3b" stroke-width="1.6"/>`,
+  w_monk:`<path d="M29 23l18 13-3 5L27 29z" fill="#e8913a"/><path d="M29 23l18 13" stroke="#c96a26" stroke-width="1.2"/>`,
+  ranger:`<path d="M54 44L64 18" stroke="#7a5a36" stroke-width="1.8" stroke-linecap="round"/><circle cx="64" cy="15" r="7" fill="#cfe4ec" opacity=".55" stroke="#7a9aaa" stroke-width="1.2"/><path d="M59 12q5 3 10 0M59 18q5-3 10 0" stroke="#9ab2c4" stroke-width=".6" fill="none"/><ellipse cx="26" cy="46" rx="3.4" ry="2.7" fill="#7a5a3a"/><circle cx="21.6" cy="42.4" r="1.5" fill="#7a5a3a"/><circle cx="25" cy="41.4" r="1.5" fill="#7a5a3a"/><circle cx="28.6" cy="42.4" r="1.5" fill="#7a5a3a"/>`,
+  volcano:`<g transform="translate(23,44) scale(1.3)"><path d="M-11 11L-3-6h6l8 17z" fill="#6a5a52"/><path d="M-3-6h6l-1.6 4h-2.8z" fill="#e86f3a"/><path d="M0-2q-1 5 1 8M-1-6q-3-4 0-8M2-6q3-4 0-8" stroke="#e86f3a" stroke-width="1.4" fill="none" stroke-linecap="round"/></g><path d="M30 24l18 14-2.6 4.4L28 29z" fill="#3d6aa8"/>`,
+  consort:`<g transform="translate(24,41) rotate(-18) scale(1.3)"><path d="M0 10L-9-8Q0-13 9-8Z" fill="#f6d9e2"/><path d="M0 10L-6-9M0 10V-11M0 10L6-9" stroke="#c98aa0" stroke-width=".8"/><circle cy="-6" r="2" fill="#e0607a"/></g>`,
+  kungfu:`<g transform="translate(58,42)"><rect x="-2.6" y="-16" width="5.2" height="30" rx="2" fill="#a8763e"/><path d="M-2.6-8h-7M2.6-4h7M-2.6 4h-6" stroke="#8a5f30" stroke-width="2.6" stroke-linecap="round"/><path d="M0 14v6M-5 20h10" stroke="#7a4a26" stroke-width="2"/></g><circle cx="27" cy="36" r="4.2" fill="#f0c49c"/><path d="M24 34.4h6M24 37.4h6" stroke="#d9a878" stroke-width=".8"/>`,
+};
 for(const k in FIG){ if(PEOPLE[k]) PEOPLE[k].art = figure(Object.assign({},FIG[k],
-  {fabric:FIG_FABRIC[k], pose:FIG[k].pose||FIG_POSE[k], detail:FIG_DETAIL[k]}, FIG_LAYER[k]||{})); }
+  {fabric:FIG_FABRIC[k], pose:FIG[k].pose||FIG_POSE[k], detail:FIG_DETAIL[k], job:FIG_JOB[k]}, FIG_LAYER[k]||{})); }
 PEOPLE.w_couple.art = `<g transform="translate(-11,4) scale(.93)">${figure({skin:SK.l,hc:'#3b2a1a',style:'ponytail',robe:'#e98aa0',sash:'#c45a78',mouth:'open',fabric:'floral',inner:'#fff3f6',
   extra:`<path d="M37.4 9.6l3.2 1.2M45.6 9.6l-3.2 1.2" stroke="#3b2a1a" stroke-width=".9" stroke-linecap="round"/>`})}</g>`
-  + `<g transform="translate(22,7) scale(.89)">${figure({skin:SK.m,hc:'#2b2420',style:'short',robe:'#5b86c0',sash:'#3a6396',fabric:'stripe',inner:'#eaf2f8',buttons:'#3a6396'})}</g>`;
+  + `<g transform="translate(22,7) scale(.89)">${figure({skin:SK.m,hc:'#2b2420',style:'short',robe:'#5b86c0',sash:'#3a6396',fabric:'stripe',inner:'#eaf2f8',buttons:'#3a6396'})}</g>`
+  + `<g transform="translate(40,20)"><path d="M-1 5Q-9-2-6-7Q-3-10 0-6L-1.6-2L1.4-4L-.6 0L1.8 1.4Z" fill="#e0607a"/><path d="M1 5Q9-2 6-7Q3-10 0-6L1.4-4L-.6 0L1.8 1.4Z" fill="#c8455e"/></g>`
+  + `<path d="M14 14q4-4 8 0M58 12q4-4 8 0" stroke="#8a7a6a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
