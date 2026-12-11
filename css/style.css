@@ -65,7 +65,10 @@ header.top{position:sticky;top:0;z-index:30;height:calc(var(--hdr) + env(safe-ar
 .cart-t{font-size:21px;font-weight:900;fill:#3b342c;letter-spacing:.3em}
 .cart-s{font-size:7.4px;fill:#8a7f72;letter-spacing:.12em}
 .road-under{fill:none;stroke:#f7f0e0;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
-.road{fill:none;stroke:#a88a62;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:.1 4.2;stroke-linejoin:round}
+.road{fill:none;stroke:#a88a62;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:.1 4.2;stroke-linejoin:round}
+.road-w{stroke:#b45a41}
+.road-e{stroke:#3d7fa8}
+.road-shared{stroke:#c9a45c;stroke-width:2}
 .node{cursor:pointer;transition:opacity .25s}
 .node .hit{fill:transparent}
 .node .ring{fill:#fffdf7;stroke:var(--c);stroke-width:1.7}
@@ -587,3 +590,22 @@ html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.
 .rejoin{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#fbe8c8;border:1px solid #e9c98d}
 .rejoin p{flex:1;min-width:160px;margin:0;font-weight:700;color:#6b4a10}
 .rejoin .btn{flex:none}
+
+/* ---- 建模／玩法優化：站點底座、可選強調、旅程進度 ---- */
+.node .base{fill:var(--c);opacity:.14;pointer-events:none}
+.node.inn .base{fill:#d8b26a;opacity:.22}
+.node.closed .base{opacity:.05}
+#mapFg.moving .node.legal .ring{stroke-width:2.5}
+#mapFg.moving .node.legal .lbl{fill:#3b342c;font-size:7.6px}
+#mapFg.moving .node.legal .base{opacity:.3}
+.node.legal .hit{r:17}
+.pawn .ground{opacity:.3}
+.journey{height:5px;border-radius:99px;background:var(--paper2);margin:7px 0 2px;overflow:hidden;position:relative}
+.journey i{display:block;height:100%;border-radius:99px;background:var(--pc);transition:width .5s ease}
+.chip{position:relative;overflow:hidden;padding-bottom:5px}
+.chip .cprog{position:absolute;left:0;bottom:0;height:3px;background:var(--pc);opacity:.75;transition:width .5s ease}
+.banner .preview{display:block;color:var(--red);font-weight:700;font-size:12.5px;margin-top:2px}
+@media (prefers-reduced-motion:reduce){
+  .node.legal .halo,.pawn.active .bob,.pawn.walking .bob,.pawn.acting .bob,.pawn.active .mark,.pawn.acting .mark,.claimbar{animation:none}
+  .journey i,.chip .cprog{transition:none}
+}

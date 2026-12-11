@@ -563,22 +563,82 @@ function showResults(){
   if(sh.querySelector('#rAgain')) sh.querySelector('#rAgain').onclick=()=>{closeModal(); if(isHost()){ NET.started=false; hostStart(); return; } const cfg=store.get(CFG_KEY); if(cfg) startGame(cfg); else showSetup();};
 }
 
+/* =================== 終局預估（透明計分） =================== */
+// 若旅程現在結束，這位旅人還會拿到的終局加分（香油排名＋四項成就＋動物最多＋已達成祝福籤）
+function projectedEndBonus(p){
+  const ps=state.players; let bonus=0; const parts=[];
+  if(p.temple>0){
+    const vals=[...new Set(ps.filter(q=>q.temple>0).map(q=>q.temple))].sort((a,b)=>b-a);
+    const r=vals.indexOf(p.temple), v=r<3?[10,7,4][r]:2;
+    bonus+=v; parts.push(L`香油排名 +${v}`);
+  }
+  ACHS.forEach(a=>{
+    const max=Math.max(...ps.map(a.key));
+    if(max>0 && a.key(p)===max){ const v=3+(p.char==='grandpa'?1:0); bonus+=v; parts.push(L`${a.name} +${v}`); }
+  });
+  const mx=Math.max(0,...ps.map(q=>(q.animals||[]).length));
+  if(mx>0 && (p.animals||[]).length===mx){ bonus+=4; parts.push(L`動物最多 +4`); }
+  p.bless.forEach(id=>{ const b=BLESS[id]; if(blessDone(p,b)){ bonus+=b.pts; parts.push(L`祝福籤「${b.title}」 +${b.pts}`); } });
+  return {bonus, parts, total:p.score+bonus};
+}
+// 選點預覽：用這位旅人目前的收藏，估算停在該地點的大致收益（給真人決策參考）
+function movePreview(p,i){
+  const t=BOARD[i].type;
+  switch(t){
+    case 'inn': return p.coins>=1 ? L`夜市小吃 +6 分（花 1～3 元）` : L`身上沒錢，可能吃不到小吃`;
+    case 'farm': return L`打工換宿 +3 元`;
+    case 'spring': return L`泡湯 +2～3 分${p.char==='grandpa'||p.char==='kungfu'?'（含你的加成）':''}`;
+    case 'shop': return p.coins>=1 ? L`翻 3 件在地伴手禮，成套分數 1→3→5→7` : L`身上沒錢，買不了伴手禮`;
+    case 'temple': return L`添香油每元 +1 分，還能擲筊求祝福籤`;
+    case 'meet': return L`偶遇選擇題，結果依角色而定`;
+    case 'eco': return L`找台灣特有動物（免費探索或 2 元請導遊）`;
+    default: { const PN=PANOS[t], k=p.pano[t];
+      return L`${PN.name}第 ${k+1} 張 +${k+1} 分${k+1===PN.n&&state.panoAward[t]==null?'，首位收齊再 +3':''}（目前 ${k}/${PN.n}）`; }
+  }
+}
+
 /* =================== AI =================== */
 function aiSpaceValue(p,i){
   const t=BOARD[i].type, ch=p.char; let v=0;
+  const others=state.players.filter(q=>q!==p);
+  const race=(key,mine)=>{ const best=Math.max(0,...others.map(key)); return mine>=best&&mine>0?.7:mine===best-1?.45:0; };
   switch(t){
-    case 'inn': v=.6; break;
+    case 'inn': {
+      // 先到夜市先挑小吃；沒錢到夜市則幾乎沒收益
+      const ahead=others.filter(q=>progOf(q.pos)<progOf(i)).length;
+      v = p.coins>=1 ? 1.1+ahead*.35 : -.4;
+      if(ch==='photo'||ch==='courier'||ch==='cyclist') v+=.8;
+      break; }
     case 'farm': v = p.coins<2?5.5 : p.coins<5?3.6 : p.coins<8?2.3 : 1.1; break;
-    case 'eco': v = ecoSpaceValue(p,i); break;
-    case 'shop': v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0; if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2; if(ch==='migrant') v*=.67; break;
-    case 'spring': v=2.6+(ch==='grandpa'||ch==='kungfu'?1.3:0); break;
-    case 'temple': v = (p.coins>=6?2.6 : p.coins>=3?1.6 : p.coins>=1?.9 : .2) + 1.4; if(ch==='devotee'||ch==='punk') v+=1.3; break;
-    case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0); if(ch==='migrant') v*=.67; break;
-    default: { const PN=PANOS[t], k=p.pano[t]; v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0); }
+    case 'eco': v = ecoSpaceValue(p,i) + race(q=>(q.animals||[]).length,(p.animals||[]).length); break;
+    case 'shop': {
+      v = p.coins>=5?3.8 : p.coins>=3?2.8 : p.coins>=1?1.2 : 0;
+      const biggest=Math.max(0,...p.sets.map(s=>s.length));
+      if(biggest>=3) v+=1.1; else if(biggest===2) v+=.5;      // 快湊滿一組時老街更值錢
+      v += race(q=>q.souvN,p.souvN);
+      if((ch==='tycoon'||ch==='hipster')&&p.coins>=2) v+=1.2;
+      if(ch==='migrant') v*=.67;
+      break; }
+    case 'spring': v=2.6+(ch==='grandpa'||ch==='kungfu'?1.3:0)+race(q=>q.springs,p.springs); break;
+    case 'temple': {
+      v = (p.coins>=6?2.6 : p.coins>=3?1.6 : p.coins>=1?.9 : .2) + 1.4;
+      const bestOther=Math.max(0,...others.map(q=>q.temple));
+      if(p.temple>=bestOther&&p.temple>0) v+=.6;               // 守住香油排名
+      else if(bestOther-p.temple<=3&&p.coins>=2) v+=.8;        // 追得上就值得捐
+      if(ch==='devotee'||ch==='punk') v+=1.3;
+      break; }
+    case 'meet': v=3.1+(ch==='busker'?2:0)+(ch==='chief'?.6:0)+race(q=>q.meets,p.meets); if(ch==='migrant') v*=.67; break;
+    default: { const PN=PANOS[t], k=p.pano[t];
+      v = k>=PN.n ? 0 : k+1+((k+1===PN.n&&state.panoAward[t]==null)?3:0)+(k===0?.4:0);
+      // 有人也快收齊同一幅畫時，搶先一步更重要
+      if(state.panoAward[t]==null && others.some(q=>q.pano[t]>=PN.n-1) && k>=PN.n-2) v+=.8;
+    }
   }
   if(t==='farm' && progOf(nextInnIdx(p.pos,p))-progOf(i)<5 && p.coins<3) v+=1.5;
   if(ch==='atayal' && isMountain(i)) v+=1.3;
   if(ch==='kungfu' && t==='sea' && v>0) v+=1;
+  // 祝福籤進度：停的地點若正好推進籤的條件，額外加值
+  if(p.bless.length && !blessDone(p,BLESS[p.bless[0]])) v+=.15;
   return v;
 }
 function aiBranchBonus(p,i){
@@ -589,20 +649,46 @@ function aiBranchBonus(p,i){
 }
 function aiValue(p,i){
   const d=progOf(i)-progOf(p.pos);
-  return aiSpaceValue(p,i) - .85*(d-1) + aiBranchBonus(p,i) + Math.random()*.7;
+  let v=aiSpaceValue(p,i) - .82*(d-1) + aiBranchBonus(p,i) + Math.random()*.55;
+  // 佔位價值：後面的旅人若也想要這一格，先佔先贏
+  const behind=state.players.filter(q=>q!==p && progOf(q.pos)<=progOf(p.pos) && progOf(q.pos)<progOf(i));
+  if(behind.length && BOARD[i].type!=='inn'){
+    const theirBest=Math.max(...behind.map(q=>aiSpaceValue(q,i)));
+    if(theirBest>3) v+=Math.min(.9,(theirBest-3)*.22);
+  }
+  // 跳過的代價：路過的高價值地點多半會被後面的人拿走
+  if(d>1){
+    const skipped=reachable(p.pos,blockedFor(p)).filter(j=>progOf(j)>progOf(p.pos)&&progOf(j)<progOf(i)&&BOARD[j].type!=='inn');
+    if(skipped.length) v-=.1*Math.max(...skipped.map(j=>aiSpaceValue(p,j)));
+  }
+  return v;
 }
 function aiChooseMove(p){ const L=legalMoves(p); let best=L[L.length-1], bv=-1e9; for(const i of L){ const v=aiValue(p,i); if(v>bv){bv=v;best=i;} } return best; }
+// 還剩幾座夜市要吃飯，決定現在該留多少錢
+const innsLeft = p => INNS.filter(i=>progOf(i)>progOf(p.pos)).length;
 function aiShop(p,cards){
-  let best=[], bv=.01; const reserve=2;
+  let best=[], bv=.01;
+  const reserve = innsLeft(p)>=2 ? 2 : innsLeft(p)===1 ? 1 : 0;
   for(let m=1;m<(1<<cards.length);m++){
     const idx=[...cards.keys()].filter(i=>m&(1<<i)), sel=idx.map(i=>cards[i]), cost=shopPrice(p,sel);
     if(cost>p.coins) continue;
-    const pts=simSouvPoints(p,sel), left=p.coins-cost, v=pts-cost*1.05-(left<reserve?(reserve-left)*1.6:0);
+    const pts=simSouvPoints(p,sel), left=p.coins-cost;
+    const coinW = p.coins<=3?1.25:1.0;
+    const v=pts-cost*coinW-(left<reserve?(reserve-left)*1.7:0);
     if(v>bv){bv=v;best=idx;}
   }
   return best;
 }
-const aiTemple = p => p.coins>=9?3 : p.coins>=5?2 : p.coins>=2?1 : 0;
+function aiTemple(p){
+  if(p.coins<=0) return 0;
+  const reserve = innsLeft(p)>=1 ? 2 : 0;                    // 留吃飯錢
+  const budget = Math.max(0, p.coins-reserve);
+  const bestOther=Math.max(0,...state.players.filter(q=>q!==p).map(q=>q.temple));
+  let want = p.coins>=9?3 : p.coins>=5?2 : p.coins>=2?1 : 0;
+  if(bestOther-p.temple>=1 && bestOther-p.temple<=3) want=Math.max(want, Math.min(3,bestOther-p.temple+1));
+  if(innsLeft(p)===0) want=3;                                 // 最後一段，錢留著沒用
+  return Math.max(0, Math.min(3, want, budget || (p.coins>=6?1:0)));
+}
 function aiPickBless(p,cards){
   const val=c=>{ const b=BLESS[c.id], [a,n]=b.prog(p); return b.pts*Math.min(1,(a+1)/(n+.5)) + (a>=n?2:0); };
   return val(cards[0])>=val(cards[1])?0:1;
@@ -617,7 +703,13 @@ function aiMeal(p,display,top){
   const opts=display.map((c,i)=>({c,i,price:mealPrice(p,c)})).filter(o=>!hasEaten(p,o.c)&&o.price<=p.coins);
   if(!opts.length) return null;
   opts.sort((a,b)=>a.price-b.price);
-  return {idx:(p.coins-opts[opts.length-1].price>=3 ? opts[opts.length-1] : opts[0]).i};
+  const cheap=opts[0], pricey=opts[opts.length-1];
+  if(cheap===pricey) return {idx:cheap.i};
+  // 小吃都是 +6 分：只有在拚美食家成就、或錢多到花不完時才點貴的
+  const bestOther=Math.max(0,...state.players.filter(q=>q!==p).map(q=>q.mealSpent));
+  const chasing = p.mealSpent+pricey.c.cost>bestOther && p.mealSpent+cheap.c.cost<=bestOther;
+  const rich = p.coins-pricey.price>=6 || innsLeft(p)===0;
+  return {idx:(chasing||rich ? pricey : cheap).i};
 }
 
 /* =================== dialogs =================== */
@@ -735,8 +827,10 @@ function scoreRows(p){
     D.bless = p.bless.length ? L`${p.bless.length} 支籤，旅程結束時才算` : '';
   }
   Object.keys(BD_LABEL).forEach(k=>{ const v=p.bd[k]||0; if(v || (k==='bless' && p.bless.length)) rows.push({k, v, d:D[k]||''}); });
+  const proj = state.over ? null : projectedEndBonus(p);
   return `<div class="scoretbl">${rows.map(r=>`<div class="sr"><b>${BD_LABEL[r.k]}</b><span>${r.d}</span><em class="${r.v<0?'neg':''}">${sg(r.v)}</em></div>`).join('')||'<p class="empty">還沒有得分</p>'}
-    <div class="sr tot"><b>合計</b><span>${state.over?'終局加分已算進去':'終局還會加：香油排名、四項成就、祝福籤、動物最多'}</span><em>${p.score}</em></div></div>`;
+    ${proj&&proj.bonus?`<div class="sr"><b>終局預估</b><span>${proj.parts.join('、')}</span><em>+${proj.bonus}</em></div>`:''}
+    <div class="sr tot"><b>合計</b><span>${state.over?'終局加分已算進去':proj&&proj.bonus?L`若現在結束，預估總分 ${proj.total}`:'終局還會加：香油排名、四項成就、祝福籤、動物最多'}</span><em>${p.score}</em></div></div>`;
 }
 function openCollection(p, o={}){
   const C=CHAR[p.char];
@@ -837,7 +931,7 @@ function buildPawns(){
 // 地圖棋子：角色肖像做成的立牌
 function pawnTokenSVG(p){
   const c=p.color, P=PEOPLE[p.char];
-  return `<g class="bob"><ellipse class="shadow" cy=".9" rx="7.4" ry="2.3"/><path d="M-3.8 .4L-2.3 -5.6H2.3L3.8 .4Z" fill="${shade(c,.18)}"/><rect x="-5" y="-.5" width="10" height="1.9" rx=".95" fill="${shade(c,.32)}"/><circle class="mark" r="12.4" cy="-13.4" stroke="${c}"/><circle cy="-13.4" r="9.6" fill="${c}"/><circle cy="-13.4" r="8.3" fill="#fbf6ea"/>${P?`<svg x="-8.1" y="-21.5" width="16.2" height="16.2" viewBox="17 4 46 46" overflow="hidden"><defs><clipPath id="pk${p.id}"><circle cx="40" cy="27" r="23"/></clipPath></defs><g clip-path="url(#pk${p.id})">${P.art}</g></svg>`:''}<circle cy="-13.4" r="8.3" fill="none" stroke="#fff" stroke-width=".9"/><path d="M-6.4 -18.6a8.3 8.3 0 0 1 9 -3.2" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/></g>`;
+  return `<g class="bob"><ellipse class="ground" cy="1.1" rx="9.2" ry="3" fill="${c}"/><ellipse class="shadow" cy=".9" rx="7.4" ry="2.3"/><path d="M-3.8 .4L-2.3 -5.6H2.3L3.8 .4Z" fill="${shade(c,.18)}"/><rect x="-5" y="-.5" width="10" height="1.9" rx=".95" fill="${shade(c,.32)}"/><circle class="mark" r="12.4" cy="-13.4" stroke="${c}"/><circle cy="-13.4" r="9.6" fill="${c}"/><circle cy="-13.4" r="8.3" fill="#fbf6ea"/>${P?`<svg x="-8.1" y="-21.5" width="16.2" height="16.2" viewBox="17 4 46 46" overflow="hidden"><defs><clipPath id="pk${p.id}"><circle cx="40" cy="27" r="23"/></clipPath></defs><g clip-path="url(#pk${p.id})">${P.art}</g></svg>`:''}<circle cy="-13.4" r="8.3" fill="none" stroke="#fff" stroke-width=".9"/><path d="M-6.4 -18.6a8.3 8.3 0 0 1 9 -3.2" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/></g>`;
 }
 function pawnXY(p){
   const [x,y]=NODE[p.pos], here=occupants(p.pos), k=here.indexOf(p);
@@ -875,7 +969,7 @@ function onNodeTap(i){
 function setHTML(el, html){ if(!el) return false; if(el._h===html) return false; el.innerHTML=html; el._h=html; return true; }
 function updateChips(){
   if(!state){ setHTML($('#chips'),''); return; }
-  if(!setHTML($('#chips'), state.players.map(p=>`<button class="chip ${state.current===p.id&&!state.over?'on':''}" data-id="${p.id}" style="--pc:${p.color}">${avatarHTML(p.char,p.color,24)}<b>${p.score}</b><small>🪙${p.coins}</small></button>`).join(''))) return;
+  if(!setHTML($('#chips'), state.players.map(p=>`<button class="chip ${state.current===p.id&&!state.over?'on':''}" data-id="${p.id}" style="--pc:${p.color}" title="${esc(BOARD[p.pos].full)}">${avatarHTML(p.char,p.color,24)}<b>${p.score}</b><small>🪙${p.coins}</small><span class="cprog" style="width:${Math.round(progOf(p.pos)/progOf(LAST)*100)}%"></span></button>`).join(''))) return;
   $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>openCollection(P(+b.dataset.id)));
 }
 function updatePlayers(){
@@ -887,6 +981,7 @@ function updatePlayers(){
       <div class="phead"><span class="avwrap">${avatarHTML(p.char,p.color,44)}<span class="avpawn">${pawnFigure(p.color,initial(p),20)}</span></span>
         <div class="pname">${esc(p.name)}${p.ai?' <span class="ai">電腦</span>':''}${isOnline()&&state.owners&&state.owners[p.id]===NET.id?' <span class="ai you">你</span>':''}${netDot(p)}<small>${C.emo} ${C.title}・${C.name}</small></div>
         <div class="pscore">${p.score}<small>分</small></div></div>
+      <div class="journey" title="${esc(BOARD[p.pos].full)}"><i style="width:${Math.round(progOf(p.pos)/progOf(LAST)*100)}%"></i></div>
       <div class="pstats"><span class="coins">🪙 <b>${p.coins}</b></span><span title="溫泉"><i class="dot" style="--c:${TYPES.spring.color}"></i>${p.springs}</span><span title="香油錢"><i class="dot" style="--c:${TYPES.temple.color}"></i>${p.temple} 元</span><span title="偶遇"><i class="dot" style="--c:${TYPES.meet.color}"></i>${p.meets}</span></div>
       <div class="ppano">${PANO_KEYS.map(t=>panoStripSVG(t,p.pano[t])).join('')}</div>
       <div class="psouv">${setsMini(p.sets)}</div>${p.bless.length?`<div class="pbless">${p.bless.map(id=>{const b=BLESS[id],[a,n]=b.prog(p),ok=a>=n;return `<span class="bchip ${ok?'ok':''}" title="${b.desc}">${ok?'✓':'◇'} ${b.god} ${ok?'':Math.min(a,n)+'/'+n}<b>+${b.pts}</b></span>`}).join('')}</div>`:''}<div class="psouv meals">${p.meals.length?p.meals.map(m=>`<span class="mini" style="--c:#b9493f" title="${esc(m.name)}">${mealArtSVG(m)}</span>`).join(''):'<span class="empty">尚未用餐</span>'}</div>
@@ -919,8 +1014,12 @@ function updateBanner(){
   if(!p){ b.innerHTML='<span class="msg">…</span>'; return; }
   const who=`<span class="who">${avatarHTML(p.char,p.color,32)}</span>`;
   if(ui.mode==='move'){
-    if(ui.sel==null){ const nx=nextInns(p.pos,p).map(i=>esc(BOARD[i].full)); b.innerHTML=`${who}<span class="msg">${L`輪到 ${pn(p)}：點選發亮的地點`}<small>${nx.length>1?L`不能越過下一站「${nx[0]}」或「${nx[1]}」`:L`不能越過下一站「${nx[0]}」`}${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small></span>`; }
-    else { const sp=BOARD[ui.sel], T=TYPES[sp.type]; b.innerHTML=`${who}<span class="msg">${L`前往 <b>${esc(sp.full)}</b>・${progOf(ui.sel)-progOf(p.pos)} 格`}<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
+    if(ui.sel==null){ const nx=nextInns(p.pos,p).map(i=>esc(BOARD[i].full));
+      const guide = p.pos===0 ? `<span class="preview">${L`小訣竅：落後的人先走——走得慢可以多玩幾站，走得快可以搶先佔位`}</span>` : '';
+      b.innerHTML=`${who}<span class="msg">${L`輪到 ${pn(p)}：點選發亮的地點`}<small>${nx.length>1?L`不能越過下一站「${nx[0]}」或「${nx[1]}」`:L`不能越過下一站「${nx[0]}」`}${canRideClosed(p)?'；灰色的未開放路線至少要走 2 格':''}</small>${guide}</span>`; }
+    else { const sp=BOARD[ui.sel], T=TYPES[sp.type], steps=progOf(ui.sel)-progOf(p.pos);
+      const skipped = ui.legal.filter(j=>progOf(j)>progOf(p.pos)&&progOf(j)<progOf(ui.sel)).length;
+      b.innerHTML=`${who}<span class="msg">${L`前往 <b>${esc(sp.full)}</b>・${steps} 格`}<small><i class="dot" style="--c:${T.color}"></i>${T.name}：${T.desc}</small><span class="preview">${movePreview(p,ui.sel)}${skipped?L`・會跳過 ${skipped} 個可停的地點`:''}</span></span><button class="btn red go" id="bGo">出發</button>`; $('#bGo').onclick=()=>ui.resolve&&ui.resolve(ui.sel); }
   } else { const waitRemote = !p.ai && !isMine(p) && isOnline(); b.innerHTML=`${who}<span class="msg">${pn(p)} ${p.ai?'正在旅行中…':waitRemote?'正在自己的手機上決定…':'行動中…'}<small>${esc(BOARD[p.pos].full)}</small></span>`; }
 }
 function updateAll(){ updateBoard(); updatePlayers(); updateChips(); updateBanner(); renderLog(); renderLastAct(); if(isHost()) scheduleBroadcast(); }

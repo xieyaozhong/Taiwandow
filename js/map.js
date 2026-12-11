@@ -139,6 +139,15 @@ function bgSVG(){
   const ridge2 = chains.map(c=>`<path d="${smoothPath(c,false)}" stroke="#a9c296" stroke-width="26" stroke-linecap="round" fill="none"/>`).join('');
   const r = mulberry(5); let blot='';
   for(let k=0;k<26;k++){ blot+=`<ellipse cx="${f1(r()*MAP.W)}" cy="${f1(r()*MAP.H)}" rx="${f1(40+r()*120)}" ry="${f1(30+r()*80)}" fill="${r()<.5?'#cfe0e4':'#e9f1f1'}"/>`; }
+  // 西部平原的田野拼布（嘉南／彰化平原一帶，水彩色塊，路線與站點會蓋在上面）
+  const rf = mulberry(17); let fields='';
+  const fieldCols=['#e7d894','#d9e2ae','#cfe0b4','#f0dfa8','#e2d7a4'];
+  for(let k=0;k<150;k++){
+    const pt=proj(120.02+rf()*.72, 22.55+rf()*2.15);
+    if(!pip(pt,COAST)) continue;
+    const w=16+rf()*30, h=9+rf()*18, a=(rf()-.5)*24;
+    fields+=`<rect x="${f1(pt[0]-w/2)}" y="${f1(pt[1]-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="3" fill="${fieldCols[k%fieldCols.length]}" opacity="${(.16+rf()*.16).toFixed(2)}" transform="rotate(${f1(a)} ${f1(pt[0])} ${f1(pt[1])})"/>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${MAP.W}" height="${MAP.H}" viewBox="0 0 ${MAP.W} ${MAP.H}">
   <defs>
     <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4eeee"/><stop offset="1" stop-color="#d7e6e8"/></linearGradient>
@@ -152,13 +161,18 @@ function bgSVG(){
   </defs>
   <rect width="${MAP.W}" height="${MAP.H}" fill="url(#sea)"/>
   <g filter="url(#b26)" opacity=".55">${blot}</g>
+  <ellipse cx="790" cy="120" rx="210" ry="150" fill="#fbe3b8" opacity=".35" filter="url(#b26)"/>
+  <path d="${coast} ${isl}" fill="none" stroke="#b9d4dc" stroke-width="86" opacity=".45" filter="url(#b26)"/>
   <path d="${coast} ${isl}" fill="none" stroke="#c4dde1" stroke-width="40" filter="url(#b14)"/>
+  <path d="${coast} ${isl}" fill="none" stroke="#d9e8e4" stroke-width="20" opacity=".7" filter="url(#b6)"/>
   <path d="${coast} ${isl}" fill="none" stroke="#f1efe1" stroke-width="9" filter="url(#b6)"/>
   <path d="${coast} ${isl}" fill="url(#land)"/>
   <g clip-path="url(#landclip)">
+    ${fields}
     <g filter="url(#b26)" opacity=".85">${ridge}</g>
     <g filter="url(#b14)" opacity=".7">${ridge2}</g>
     <ellipse cx="${proj(120.35,23.4)[0]}" cy="${proj(120.35,23.4)[1]}" rx="70" ry="160" fill="#f5ecc8" opacity=".55" filter="url(#b26)"/>
+    <ellipse cx="${proj(121.55,23.6)[0]}" cy="${proj(121.55,23.6)[1]}" rx="46" ry="330" fill="#9db8a4" opacity=".28" filter="url(#b26)"/>
   </g>
   <path d="${coast} ${isl}" fill="#000" filter="url(#tex)"/>
   <rect width="${MAP.W}" height="${MAP.H}" filter="url(#grain)"/>
@@ -257,9 +271,16 @@ function fgSVG(nPlayers, closedList){
   s += `<g transform="translate(800,1140)"><circle r="22" fill="#fbf8f1" opacity=".75" stroke="#cbbf9f" stroke-width=".7"/><path d="M0 -18L4 0L0 18L-4 0Z" fill="#cbbf9f"/><path d="M0 -18L4 0H-4Z" fill="#b9493f"/><path d="M-18 0L0 -3L18 0L0 3Z" fill="#ddd2b8"/><text y="-24" text-anchor="middle" class="cart-s">北</text></g>`;
   // road
   const isClosedEdge = k => closed.has(EDGES[k][0]) || closed.has(EDGES[k][1]);
-  const openD = EDGE_D.filter((_,k)=>!isClosedEdge(k)).join(''), closedD = EDGE_D.filter((_,k)=>isClosedEdge(k)).join('');
+  const closedD = EDGE_D.filter((_,k)=>isClosedEdge(k)).join('');
+  // 開放路線依所屬線別上色：西部暖赭、東部海藍、共同路段（基隆出發／墾丁會合）金色
+  const routeOfEdge = k => BOARD[EDGES[k][1]].route || BOARD[EDGES[k][0]].route || '';
+  const openByRoute = {W:'', E:'', '':''};
+  EDGE_D.forEach((d,k)=>{ if(!isClosedEdge(k)) openByRoute[routeOfEdge(k)] += d; });
   if(closedD) s += `<path class="road-closed-under" d="${closedD}"/><path class="road-closed" d="${closedD}"/>`;
-  s += `<path class="road-under" d="${openD}"/><path class="road" d="${openD}"/>`;
+  s += `<path class="road-under" d="${openByRoute.W}${openByRoute.E}${openByRoute['']}"/>`;
+  if(openByRoute.W) s += `<path class="road road-w" d="${openByRoute.W}"/>`;
+  if(openByRoute.E) s += `<path class="road road-e" d="${openByRoute.E}"/>`;
+  if(openByRoute['']) s += `<path class="road road-shared" d="${openByRoute['']}"/>`;
   const sign = (mx,my,text,color,off) => { text=tr(text); const w=tw(text,6.4)+10; return `<g class="brsign ${off?'off':''}" transform="translate(${f1(mx)},${f1(my)})"><rect x="${f1(-w/2)}" y="-6.4" width="${f1(w)}" height="12" rx="6" fill="${off?'#b8afa2':color}"/><text class="brt" y="2.4">${text}</text></g>`; };
   const barrier = (from,to) => { const x=from[0]+(to[0]-from[0])*.3, y=from[1]+(to[1]-from[1])*.3, a=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI+90;
     return `<g class="barrier" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(a)})"><rect x="-7" y="-2" width="14" height="4" rx="1" fill="#fff" stroke="#c8453a" stroke-width=".6"/><path d="M-5 -2l-2 4M-1 -2l-2 4M3 -2l-2 4M7 -2l-2 4" stroke="#c8453a" stroke-width="1.3"/><path d="M-5.5 2v3.4M5.5 2v3.4" stroke="#8a7f72" stroke-width=".9"/></g>`; };
@@ -285,14 +306,14 @@ function fgSVG(nPlayers, closedList){
     if(b.type==='inn'){
       const tag = tr(i===0?'起點':i===LAST?'終點':''), tgw = Math.max(20, tw(tag,6)+6);
       nodes += `<g class="node inn ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:#f0cd7a" transform="translate(${f1(x)},${f1(y)})">
-        <circle class="hit" r="20"/><ellipse class="shd" cy="4.2" rx="13.4" ry="5.6"/><circle class="halo" r="18"/><circle class="ring" r="13"/><circle class="inner" r="10.4"/><g transform="scale(1.05)">${ICON.inn}</g><path class="gloss" d="M-9.6 -4.6A10.6 10.6 0 0 1 4.2 -9.8"/>
+        <circle class="hit" r="20"/><ellipse class="base" cy="5" rx="15.5" ry="6.2"/><ellipse class="shd" cy="4.2" rx="13.4" ry="5.6"/><circle class="halo" r="18"/><circle class="ring" r="13"/><circle class="inner" r="10.4"/><g transform="scale(1.05)">${ICON.inn}</g><path class="gloss" d="M-9.6 -4.6A10.6 10.6 0 0 1 4.2 -9.8"/>
         ${tag?`<g transform="translate(${i===0?'25,3':'0,-21'})"><rect x="${f1(-tgw/2)}" y="-6" width="${f1(tgw)}" height="9" rx="2" fill="#b9493f"/><text class="tag" y="1.2">${tag}</text></g>`:''}
         <text class="lbl big" x="${f1(lx-x)}" y="${f1(L.y-y+8)}" text-anchor="${L.a}">${tr(b.name)}</text><text class="lbl sub" x="${f1(lx-x)}" y="${f1(L.y-y+15)}" text-anchor="${L.a}">${tr(innSub(b))}</text></g>`;
     } else {
       const dbl = nPlayers>=4 && DOUBLE_TYPES.has(b.type), so = slot2Offset(i);
       nodes += `<g class="node ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:${T.color}" transform="translate(${f1(x)},${f1(y)})">
         <circle class="hit" r="15"/><circle class="halo" r="13"/>${dbl?`<circle class="slot2" cx="${so[0]}" cy="${so[1]}" r="5.6"/>`:''}
-        <ellipse class="shd" cy="3" rx="9.4" ry="4.2"/><circle class="ring" r="9"/><circle class="tint" r="7.1"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g><path class="gloss" d="M-6.4 -3.2A7.2 7.2 0 0 1 2.6 -6.8"/>
+        <ellipse class="base" cy="3.6" rx="11" ry="4.8"/><ellipse class="shd" cy="3" rx="9.4" ry="4.2"/><circle class="ring" r="9"/><circle class="tint" r="7.1"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g><path class="gloss" d="M-6.4 -3.2A7.2 7.2 0 0 1 2.6 -6.8"/>
         <text class="lbl" x="${f1(lx-x)}" y="${f1(L.y-y+6.2)}" text-anchor="${L.a}">${tr(b.name)}</text></g>`;
     }
   });

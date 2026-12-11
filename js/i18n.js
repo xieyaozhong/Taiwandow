@@ -285,7 +285,7 @@ function i18nApplyStatic(){
 }
 
 /* ---------- 載入字典、切換語言 ---------- */
-const I18N_VER = '1';
+const I18N_VER = '2';
 function loadLang(l, cb){
   if(l==='zh' || I18N[l]) return cb();
   const s=document.createElement('script'); s.src=`js/i18n/${l}.js?v=${I18N_VER}`; s.onload=cb; s.onerror=cb; document.head.appendChild(s);
