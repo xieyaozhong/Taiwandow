@@ -15,82 +15,92 @@ function shade(hex, k=.12){
   r=Math.round(r*(1-k)); g=Math.round(g*(1-k)); b=Math.round(b*(1-k));
   return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
 }
-const SK = {l:'#f7dcc3', m:'#ecc39f', t:'#d6a173'};
+const SK = {l:'#f9dfc2', m:'#f0c49c', t:'#daa06e'};
 function tint(hex, t=.85){ const n=parseInt(hex.slice(1),16); const f=v=>Math.round(v+(255-v)*t); return '#'+((1<<24)+(f(n>>16)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1); }
 
 /* ---------- portrait system (viewBox 0 0 80 60) ---------- */
 function hairBack(st,hx,hy,rx,ry,hc){
+  const dk=shade(hc,.14);
   switch(st){
-    case 'long': return `<path d="M${hx-rx-2.2} ${hy-1}Q${hx-rx-3} ${hy-ry-2.5} ${hx} ${hy-ry-2.5}Q${hx+rx+3} ${hy-ry-2.5} ${hx+rx+2.2} ${hy-1}L${hx+rx+4} ${hy+19}Q${hx} ${hy+22} ${hx-rx-4} ${hy+19}Z" fill="${hc}"/>`;
-    case 'bob': return `<path d="M${hx-rx-2.2} ${hy-1}Q${hx-rx-3} ${hy-ry-2.5} ${hx} ${hy-ry-2.5}Q${hx+rx+3} ${hy-ry-2.5} ${hx+rx+2.2} ${hy-1}L${hx+rx+3} ${hy+9}Q${hx} ${hy+11} ${hx-rx-3} ${hy+9}Z" fill="${hc}"/>`;
-    case 'ponytail': return `<path d="M${hx+rx-3} ${hy-8}Q${hx+rx+10} ${hy-6} ${hx+rx+7} ${hy+13}Q${hx+rx+4} ${hy+4} ${hx+rx-1} ${hy-2}Z" fill="${hc}"/>`;
-    case 'bun': return `<circle cx="${hx}" cy="${hy-ry-2.4}" r="4.8" fill="${hc}"/><path d="M${hx-4} ${hy-ry-2}q4 -2.4 8 0" stroke="${shade(hc,.18)}" stroke-width=".7" fill="none"/>`;
-    case 'curly': return `<ellipse cx="${hx}" cy="${hy-2}" rx="${rx+2.4}" ry="${ry+1.4}" fill="${hc}"/>`;
+    case 'long': return `<path d="M${hx-rx-3.4} ${hy+24}Q${hx-rx-4.6} ${hy-6} ${hx} ${hy-ry-3.4}Q${hx+rx+4.6} ${hy-6} ${hx+rx+3.4} ${hy+24}Q${hx+rx*.4} ${hy+20.5} ${hx} ${hy+24}Q${hx-rx*.4} ${hy+20.5} ${hx-rx-3.4} ${hy+24}Z" fill="${hc}"/><path d="M${hx-rx-2.6} ${hy+2}Q${hx-rx-3.2} ${hy+14} ${hx-rx-2.2} ${hy+22}M${hx+rx+2.6} ${hy+2}Q${hx+rx+3.2} ${hy+14} ${hx+rx+2.2} ${hy+22}" stroke="${dk}" stroke-width=".8" fill="none" opacity=".55" stroke-linecap="round"/>`;
+    case 'bob': return `<path d="M${hx-rx-3} ${hy+15}Q${hx-rx-4.2} ${hy-6} ${hx} ${hy-ry-3.2}Q${hx+rx+4.2} ${hy-6} ${hx+rx+3} ${hy+15}Q${hx+rx*.3} ${hy+12} ${hx} ${hy+15.4}Q${hx-rx*.3} ${hy+12} ${hx-rx-3} ${hy+15}Z" fill="${hc}"/>`;
+    case 'ponytail': return `<path d="M${hx+rx-4} ${hy-9.5}Q${hx+rx+13} ${hy-9} ${hx+rx+10} ${hy+15}Q${hx+rx+8.4} ${hy+20.5} ${hx+rx+3.6} ${hy+17}Q${hx+rx+5.6} ${hy+2} ${hx+rx-1.6} ${hy-3}Z" fill="${hc}"/><path d="M${hx+rx+5.4} ${hy-4}Q${hx+rx+7.6} ${hy+5} ${hx+rx+6} ${hy+14}" stroke="${dk}" stroke-width=".8" fill="none" opacity=".5" stroke-linecap="round"/>`;
+    case 'bun': return `<circle cx="${hx}" cy="${hy-ry-2.6}" r="5.4" fill="${hc}"/><path d="M${hx-4.4} ${hy-ry-3.6}q4.4 -2.6 8.8 0" stroke="${dk}" stroke-width=".8" fill="none" opacity=".6"/><circle cx="${hx+3.4}" cy="${hy-ry-6.4}" r="1.1" fill="#fff" opacity=".28"/>`;
+    case 'curly': return `<ellipse cx="${hx}" cy="${hy-1.5}" rx="${rx+3}" ry="${ry+1.8}" fill="${hc}"/>`;
     default: return '';
   }
 }
 function hairFront(st,hx,hy,rx,ry,hc){
-  const cap = (q1,q2)=>`M${hx-rx-.4} ${hy+q1}Q${hx-rx-.6} ${hy-ry-1.4} ${hx} ${hy-ry-1.6}Q${hx+rx+.6} ${hy-ry-1.4} ${hx+rx+.4} ${hy+q2}`;
+  const top=hy-ry-1.6, dk=shade(hc,.16);
+  const cap=(fringe)=>`<path d="M${hx-rx-1} ${hy+3}Q${hx-rx-1.4} ${top+2} ${hx} ${top}Q${hx+rx+1.4} ${top+2} ${hx+rx+1} ${hy+3}${fringe}Z" fill="${hc}"/><path d="M${hx-rx*.62} ${hy-ry*.66}Q${hx-rx*.15} ${top-.4} ${hx+rx*.4} ${hy-ry*.8}" stroke="#fff" stroke-width="1.5" fill="none" opacity=".2" stroke-linecap="round"/>`;
   switch(st){
-    case 'short': return `<path d="${cap(1,1)}Q${hx+rx-1} ${hy-5} ${hx+2} ${hy-6.5}Q${hx-5} ${hy-6} ${hx-rx+1} ${hy-.5}Z" fill="${hc}"/><path d="M${hx+2} ${hy-6.5}Q${hx+1} ${hy-10} ${hx-3} ${hy-12}" stroke="${shade(hc,-.4)}" stroke-width=".6" fill="none" opacity=".5"/>`;
-    case 'messy': return `<path d="M${hx-rx-.6} ${hy+1}L${hx-rx+.4} ${hy-8}L${hx-6.5} ${hy-12.6}L${hx-3} ${hy-10.6}L${hx} ${hy-14.4}L${hx+3} ${hy-11}L${hx+7.4} ${hy-13}L${hx+rx-.4} ${hy-7}L${hx+rx+.6} ${hy+1}Q${hx+rx-1.6} ${hy-6} ${hx+1} ${hy-6.6}Q${hx-6} ${hy-5.6} ${hx-rx+1} ${hy-.4}Z" fill="${hc}"/>`;
-    case 'long': return `<path d="${cap(-1,-1)}Q${hx+rx-2} ${hy-5} ${hx+5} ${hy-6}L${hx+2} ${hy-4}L${hx-1} ${hy-6.5}L${hx-4} ${hy-4.5}L${hx-7} ${hy-6}Q${hx-rx+1} ${hy-5} ${hx-rx-.4} ${hy-1}Z" fill="${hc}"/>`;
-    case 'bob': return `<path d="${cap(2,2)}L${hx+rx-1} ${hy-3.6}H${hx-rx+1}Z" fill="${hc}"/>`;
-    case 'ponytail': return `<path d="${cap(0,0)}Q${hx+4} ${hy-7} ${hx-2} ${hy-6.4}Q${hx-7} ${hy-5} ${hx-rx+.6} ${hy-.4}Z" fill="${hc}"/><circle cx="${hx+rx-1}" cy="${hy-7.5}" r="1.5" fill="#d65a4e"/>`;
-    case 'bun': return `<path d="${cap(0,0)}Q${hx+rx-2} ${hy-6.5} ${hx} ${hy-7}Q${hx-rx+2} ${hy-6.5} ${hx-rx-.4} ${hy}Z" fill="${hc}"/>`;
-    case 'bald': return `<path d="M${hx-rx-.6} ${hy+2.5}Q${hx-rx-1} ${hy-4} ${hx-rx+3.2} ${hy-7}Q${hx-rx+1.4} ${hy-2} ${hx-rx+1.8} ${hy+2.5}Z M${hx+rx+.6} ${hy+2.5}Q${hx+rx+1} ${hy-4} ${hx+rx-3.2} ${hy-7}Q${hx+rx-1.4} ${hy-2} ${hx+rx-1.8} ${hy+2.5}Z" fill="${hc}"/><ellipse cx="${hx-3}" cy="${hy-ry+3}" rx="3" ry="1.4" fill="#fff" opacity=".35"/>`;
-    case 'curly': { let s=''; for(let a=195;a<=345;a+=19){ const r=a*Math.PI/180; s+=`<circle cx="${(hx+Math.cos(r)*(rx-.6)).toFixed(1)}" cy="${(hy-2.5+Math.sin(r)*(ry-1.4)).toFixed(1)}" r="3.6" fill="${hc}"/>`; } return s+`<circle cx="${hx-3.5}" cy="${hy-8.4}" r="2.6" fill="${hc}"/><circle cx="${hx+2}" cy="${hy-8.8}" r="2.6" fill="${hc}"/>`; }
-    case 'buzz': return `<path d="M${hx-rx+.2} ${hy-1}Q${hx-rx} ${hy-ry-.6} ${hx} ${hy-ry-.8}Q${hx+rx} ${hy-ry-.6} ${hx+rx-.2} ${hy-1}Q${hx} ${hy-8.5} ${hx-rx+.2} ${hy-1}Z" fill="${hc}" opacity=".92"/>`;
+    case 'short': return cap(`Q${hx+rx-1.4} ${hy-5.4} ${hx+4.6} ${hy-6.2}Q${hx+1} ${hy-3.8} ${hx-3.4} ${hy-5.6}Q${hx-rx+2.4} ${hy-6.4} ${hx-rx+1} ${hy-2.6}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}`)+``;
+    case 'messy': return `<path d="M${hx-rx-1} ${hy+3}L${hx-rx+.6} ${hy-7.4}L${hx-8.6} ${hy-11.4}L${hx-5} ${hy-9.4}L${hx-1.6} ${hy-14.6}L${hx+1.8} ${hy-10.4}L${hx+6} ${hy-13.8}L${hx+8.2} ${hy-9.8}L${hx+rx+.4} ${hy-6.4}L${hx+rx+1} ${hy+3}Q${hx+rx-2} ${hy-4.6} ${hx+4.8} ${hy-5.4}Q${hx+1.6} ${hy-3.2} ${hx-2.6} ${hy-5.2}Q${hx-rx+2.6} ${hy-5.8} ${hx-rx+1} ${hy-2.4}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}Z" fill="${hc}"/><path d="M${hx-5} ${hy-9.6}Q${hx} ${hy-11.6} ${hx+5} ${hy-9.8}" stroke="#fff" stroke-width="1.3" fill="none" opacity=".2" stroke-linecap="round"/>`;
+    case 'long': return cap(`Q${hx+rx-1.6} ${hy-5.2} ${hx+6.4} ${hy-6.6}Q${hx+2.6} ${hy-4.2} ${hx} ${hy-6.8}Q${hx-2.6} ${hy-4.2} ${hx-6.4} ${hy-6.6}Q${hx-rx+1.6} ${hy-5.2} ${hx-rx+1} ${hy-2.2}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}`)
+      +`<path d="M${hx-rx-1.2} ${hy-1}Q${hx-rx-2.4} ${hy+12} ${hx-rx-.6} ${hy+21}Q${hx-rx+2.4} ${hy+13} ${hx-rx+1.6} ${hy+1}Z" fill="${hc}"/><path d="M${hx+rx+1.2} ${hy-1}Q${hx+rx+2.4} ${hy+12} ${hx+rx+.6} ${hy+21}Q${hx+rx-2.4} ${hy+13} ${hx+rx-1.6} ${hy+1}Z" fill="${hc}"/>`;
+    case 'bob': return cap(`Q${hx+rx-1.2} ${hy-4.8} ${hx+6} ${hy-5.2}Q${hx+3} ${hy-3.6} ${hx} ${hy-5.2}Q${hx-3} ${hy-3.6} ${hx-6} ${hy-5.2}Q${hx-rx+1.2} ${hy-4.8} ${hx-rx+1} ${hy-2}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}`)
+      +`<path d="M${hx-rx-1} ${hy-1}Q${hx-rx-1.7} ${hy+9} ${hx-rx+.2} ${hy+13.8}Q${hx-rx+2.2} ${hy+8} ${hx-rx+1.6} ${hy}Z" fill="${hc}"/><path d="M${hx+rx+1} ${hy-1}Q${hx+rx+1.7} ${hy+9} ${hx+rx-.2} ${hy+13.8}Q${hx+rx-2.2} ${hy+8} ${hx+rx-1.6} ${hy}Z" fill="${hc}"/>`;
+    case 'ponytail': return cap(`Q${hx+rx-1.8} ${hy-5.6} ${hx+4} ${hy-6.8}Q${hx-2} ${hy-5.6} ${hx-7} ${hy-4.6}Q${hx-rx+1.4} ${hy-4.2} ${hx-rx+1} ${hy-1.8}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}`)
+      +`<circle cx="${hx+rx-2.2}" cy="${hy-8.2}" r="1.9" fill="#d65a4e"/><circle cx="${hx+rx-2.8}" cy="${hy-8.8}" r=".6" fill="#fff" opacity=".6"/>`;
+    case 'bun': return cap(`Q${hx+rx-1.8} ${hy-5.8} ${hx+4.6} ${hy-6.6}Q${hx} ${hy-5} ${hx-4.6} ${hy-6.6}Q${hx-rx+1.8} ${hy-5.8} ${hx-rx+1} ${hy-2}Q${hx-rx+.2} ${hy+1} ${hx-rx-1} ${hy+3}`);
+    case 'bald': return `<path d="M${hx-rx-.9} ${hy+4.2}Q${hx-rx-1.3} ${hy-2.6} ${hx-rx+1.7} ${hy-6.8}Q${hx-rx+.8} ${hy-1} ${hx-rx+1.1} ${hy+4.2}Z" fill="${hc}"/><path d="M${hx+rx+.9} ${hy+4.2}Q${hx+rx+1.3} ${hy-2.6} ${hx+rx-1.7} ${hy-6.8}Q${hx+rx-.8} ${hy-1} ${hx+rx-1.1} ${hy+4.2}Z" fill="${hc}"/><ellipse cx="${hx-4.4}" cy="${hy-ry+3.4}" rx="3.6" ry="1.5" fill="#fff" opacity=".38" transform="rotate(-14 ${hx-4.4} ${hy-ry+3.4})"/>`;
+    case 'curly': { let s=''; for(let a=180;a<=360;a+=16){ const r=a*Math.PI/180; s+=`<circle cx="${(hx+Math.cos(r)*(rx-.4)).toFixed(1)}" cy="${(hy-1.6+Math.sin(r)*(ry-.8)).toFixed(1)}" r="4.3" fill="${hc}"/>`; }
+      s+=`<circle cx="${hx-rx+.6}" cy="${hy+3.4}" r="3.8" fill="${hc}"/><circle cx="${hx+rx-.6}" cy="${hy+3.4}" r="3.8" fill="${hc}"/>`;
+      s+=`<path d="M${hx-7} ${hy-9.4}q3.4 -2.4 7 -.6" stroke="#fff" stroke-width="1.2" fill="none" opacity=".2" stroke-linecap="round"/>`; return s; }
+    case 'buzz': return `<path d="M${hx-rx+.4} ${hy-1.6}Q${hx-rx-.2} ${hy-ry-1} ${hx} ${hy-ry-1.2}Q${hx+rx+.2} ${hy-ry-1} ${hx+rx-.4} ${hy-1.6}Q${hx+6} ${hy-7.9} ${hx} ${hy-8.1}Q${hx-6} ${hy-7.9} ${hx-rx+.4} ${hy-1.6}Z" fill="${hc}" opacity=".94"/><path d="M${hx-rx*.55} ${hy-ry*.72}Q${hx} ${hy-ry-1.4} ${hx+rx*.4} ${hy-ry*.8}" stroke="#fff" stroke-width="1.2" fill="none" opacity=".16" stroke-linecap="round"/>`;
     default: return '';
   }
 }
 function faceSVG(o,hx,hy,hc){
-  // 含蓄五官：墨線眼眉、淡腮紅；年齡以髮型衣著區分，只留一筆笑紋暗示
-  const ex=4.3, ey=hy+1.2, sk=o.skin||SK.l; let s='';
-  if(o.eyes==='happy') s+=`<path d="M${hx-ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0M${hx+ex-1.8} ${ey+.6}q1.8 -2.2 3.6 0" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+  // 討喜五官：大而圓的眼睛、正確眼距眼位、小鼻小口、圓腮紅；表情溫和
+  const ex=5.3, ey=hy+1.6, sk=o.skin||SK.l; let s='';
+  if(o.eyes==='happy') s+=`<path d="M${hx-ex-2.2} ${ey+.8}q2.2 -2.9 4.4 0M${hx+ex-2.2} ${ey+.8}q2.2 -2.9 4.4 0" stroke="#3a2c22" stroke-width="1.25" fill="none" stroke-linecap="round"/>`;
   else {
-    const eye=cx=>`<g class="eye"><path d="M${cx-1.95} ${ey}Q${cx} ${ey-2} ${cx+1.95} ${ey}Q${cx} ${ey+1.45} ${cx-1.95} ${ey}Z" fill="#fffdf8"/><ellipse cx="${cx}" cy="${ey-.05}" rx="1.05" ry="1.28" fill="${o.eyec||'#3d2c20'}"/><circle cx="${cx+.38}" cy="${ey-.55}" r=".36" fill="#fff"/><path d="M${cx-2} ${ey-.05}Q${cx} ${ey-2.15} ${cx+2} ${ey-.05}" stroke="${INK}" stroke-width=".8" fill="none" stroke-linecap="round"/></g>`;
+    const eye=cx=>`<g class="eye"><ellipse cx="${cx}" cy="${ey}" rx="1.65" ry="2.25" fill="${o.eyec||'#33261c'}"/><circle cx="${cx+.55}" cy="${ey-.8}" r=".55" fill="#fff"/><circle cx="${cx-.5}" cy="${ey+.85}" r=".3" fill="#fff" opacity=".75"/><path d="M${cx-1.85} ${ey-1.15}Q${cx} ${ey-2.75} ${cx+1.85} ${ey-1.15}" stroke="#3a2c22" stroke-width=".95" fill="none" stroke-linecap="round"/></g>`;
     s+=eye(hx-ex)+eye(hx+ex);
   }
-  s+=`<path d="M${hx-ex-1.9} ${ey-3.15}q1.9 -1.1 3.9 -.3M${hx+ex-2} ${ey-3.45}q2 -.8 3.9 .3" stroke="${o.browc||hc}" stroke-width="1" fill="none" stroke-linecap="round"/>`;
-  s+=`<path d="M${hx+.4} ${hy+2.2}q.35 1.6 -.5 2.4" stroke="${shade(sk,.3)}" stroke-width=".6" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="${hx-6.8}" cy="${hy+5}" rx="2.3" ry="1.3" fill="#f0a0a0" opacity=".2"/><ellipse cx="${hx+6.8}" cy="${hy+5}" rx="2.3" ry="1.3" fill="#f0a0a0" opacity=".2"/>`;
-  const my=hy+7.2;
-  if(o.mouth==='open') s+=`<path d="M${hx-2} ${my-.4}q2 3.2 4 0q-2 -.8 -4 0z" fill="#9a4a3a"/>`;
-  else if(o.mouth==='grin') s+=`<path d="M${hx-2.8} ${my-.6}q2.8 3.4 5.6 0z" fill="#fffdf8" stroke="#9a4a3a" stroke-width=".7" stroke-linejoin="round"/>`;
-  else s+=`<path d="M${hx-2.3} ${my-.4}q2.3 1.9 4.6 0" stroke="#9a4a3a" stroke-width=".85" fill="none" stroke-linecap="round"/>`;
-  if(['#efefe9','#c9c4bc','#9a948a','#d9d6cc','#b5b0a6'].includes(hc)||o.old)
-    s+=`<path d="M${hx-3.5} ${hy+5.4}q-.7 1.5 -.3 2.8M${hx+3.5} ${hy+5.4}q.7 1.5 .3 2.8" stroke="${shade(sk,.26)}" stroke-width=".45" fill="none" opacity=".5" stroke-linecap="round"/>`;
-  if(o.mustache) s+=`<path d="M${hx-3.8} ${hy+5.6}q1.9 -1.5 3.8 -.4q1.9 -1.1 3.8 .4q-1.9 1.1 -3.8 .2q-1.9 .9 -3.8 -.2z" fill="${o.mustache}"/>`;
-  if(o.beard) s+=`<path d="M${hx-1.9} ${hy+9.6}q1.9 3.2 3.8 0" fill="${o.beard}"/>`;
-  if(o.freckles) s+=`<g fill="#c98a5a" opacity=".55"><circle cx="${hx-6.8}" cy="${hy+4}" r=".4"/><circle cx="${hx-5.6}" cy="${hy+4.7}" r=".4"/><circle cx="${hx+6.8}" cy="${hy+4}" r=".4"/><circle cx="${hx+5.6}" cy="${hy+4.7}" r=".4"/></g>`;
-  if(o.glasses) s+=`<g fill="#fff" fill-opacity=".14" stroke="${o.glasses}" stroke-width=".75"><circle cx="${hx-ex}" cy="${ey}" r="3"/><circle cx="${hx+ex}" cy="${ey}" r="3"/></g><path d="M${hx-ex+3} ${ey}h${2*ex-6}M${hx-ex-3} ${ey-.4}l-3 -1M${hx+ex+3} ${ey-.4}l3 -1" stroke="${o.glasses}" stroke-width=".75" fill="none"/>`;
+  s+=`<path d="M${hx-ex-2.1} ${ey-4.1}q2.1 -1.25 4.3 -.35M${hx+ex-2.2} ${ey-4.45}q2.2 -.9 4.3 .35" stroke="${o.browc||hc}" stroke-width="1.15" fill="none" stroke-linecap="round"/>`;
+  s+=`<path d="M${hx+.55} ${hy+3.4}q.5 1.5 -.45 2.15" stroke="${shade(sk,.3)}" stroke-width=".65" fill="none" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="${hx-8.6}" cy="${hy+5.6}" rx="2.7" ry="1.65" fill="#f49a94" opacity=".38"/><ellipse cx="${hx+8.6}" cy="${hy+5.6}" rx="2.7" ry="1.65" fill="#f49a94" opacity=".38"/>`;
+  const my=hy+7.6;
+  if(o.mouth==='open') s+=`<path d="M${hx-2.3} ${my-.7}q2.3 3.9 4.6 0q-2.3 -1 -4.6 0z" fill="#8a3a2e"/><path d="M${hx-1.3} ${my+1.7}q1.3 -1 2.6 0q-1.3 1 -2.6 0z" fill="#e88a8a"/>`;
+  else if(o.mouth==='grin') s+=`<path d="M${hx-3.1} ${my-.9}q3.1 4 6.2 0z" fill="#fffdf8" stroke="#8a3a2e" stroke-width=".8" stroke-linejoin="round"/><path d="M${hx-3.1} ${my-.9}q3.1 1.1 6.2 0" stroke="#8a3a2e" stroke-width=".7" fill="none"/>`;
+  else s+=`<path d="M${hx-2.5} ${my-.6}q2.5 2.2 5 0" stroke="#8a3a2e" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+  if(o.old) s+=`<path d="M${hx-4.4} ${hy+5.8}q-.8 1.7 -.4 3.1M${hx+4.4} ${hy+5.8}q.8 1.7 .4 3.1" stroke="${shade(sk,.24)}" stroke-width=".5" fill="none" opacity=".45" stroke-linecap="round"/>`;
+  if(o.mustache) s+=`<path d="M${hx-4.3} ${hy+6}q2.15 -1.7 4.3 -.45q2.15 -1.25 4.3 .45q-2.15 1.25 -4.3 .2q-2.15 1.05 -4.3 -.2z" fill="${o.mustache}"/>`;
+  if(o.beard) s+=`<path d="M${hx-2.2} ${hy+10.2}q2.2 3.4 4.4 0q-2.2 1.2 -4.4 0z" fill="${o.beard}"/>`;
+  if(o.freckles) s+=`<g fill="#c98a5a" opacity=".6"><circle cx="${hx-7.4}" cy="${hy+4.4}" r=".45"/><circle cx="${hx-6} ${hy+5.1}" r=".45"/><circle cx="${hx+7.4}" cy="${hy+4.4}" r=".45"/><circle cx="${hx+6} ${hy+5.1}" r=".45"/><circle cx="${hx-1.6}" cy="${hy+5}" r=".4"/><circle cx="${hx+1.6}" cy="${hy+5}" r=".4"/></g>`;
+  if(o.glasses) s+=`<g fill="#fff" fill-opacity=".13" stroke="${o.glasses}" stroke-width=".85"><circle cx="${hx-ex}" cy="${ey}" r="3.7"/><circle cx="${hx+ex}" cy="${ey}" r="3.7"/></g><path d="M${hx-ex+3.7} ${ey-.4}q${ex-3.7} -1.1 ${2*ex-7.4} 0M${hx-ex-3.7} ${ey-.6}l-3.4 -1.2M${hx+ex+3.7} ${ey-.6}l3.4 -1.2" stroke="${o.glasses}" stroke-width=".85" fill="none"/>`;
   return s;
 }
 function person(o){
-  // 半身旅行者：淡彩平塗衣著＋一層暈染陰影＋兩筆流動衣紋；道具（bg/back/collar/front）點到為止
-  const sk=o.skin||SK.l, hx=40, hy=25, rx=o.rx||11, ry=o.ry||12, hc=o.hc||'#2b2420';
-  const shirt=tint(o.shirt,.16);
+  // 可愛比例：大頭圓臉、短頸、窄肩 A 字身體加手臂；道具（bg/back/collar/front）沿用各角色標誌物
+  const sk=o.skin||SK.l, hx=40, hy=23, rx=o.rx||13.4, ry=o.ry||12.4, hc=o.hc||'#2b2420';
+  const shirt=o.shirt, dk=shade(shirt,.14);
   let s = o.bg||'';
   s += hairBack(o.style,hx,hy,rx,ry,hc);
   s += o.back||'';
-  s += `<path d="M13 61Q15 43 40 40.6Q65 43 67 61Z" fill="${shirt}" stroke="${INK}" stroke-width=".55" stroke-opacity=".45"/>`;
-  s += `<path d="M67 61Q65.8 45.4 48 41.8Q60 46.6 60.6 61Z" fill="${shade(o.shirt,.18)}" opacity=".16"/>`;
-  s += `<path d="M22 50q2.4 4.6 2 11M58 50q-2.4 4.6 -2 11" stroke="${INK}" stroke-width=".55" fill="none" opacity=".22" stroke-linecap="round"/>`;
-  s += `<path d="M36 ${hy+8}h8v8.5q-4 2.4 -8 0z" fill="${shade(sk,.08)}"/>`;
+  // 手臂（袖子＋手）在身體兩側
+  const dk2=shade(shirt,.2);
+  s += `<path d="M28.5 43Q18.2 45.6 15.9 54.6Q15.2 58.4 18.6 59L23.6 59.4Q24 51.4 30.4 46.6Z" fill="${dk2}"/><path d="M51.5 43Q61.8 45.6 64.1 54.6Q64.8 58.4 61.4 59L56.4 59.4Q56 51.4 49.6 46.6Z" fill="${dk2}"/>`;
+  s += `<circle cx="18.2" cy="57.6" r="3.3" fill="${sk}"/><circle cx="61.8" cy="57.6" r="3.3" fill="${sk}"/>`;
+  // 脖子與身體
+  s += `<path d="M36.2 31.5h7.6v10q-3.8 2.2 -7.6 0z" fill="${shade(sk,.1)}"/><ellipse cx="40" cy="35.6" rx="4.6" ry="1.7" fill="${shade(sk,.22)}" opacity=".55"/>`;
+  s += `<path d="M19.5 61Q20.4 48.5 26.4 43.8Q31 40.6 40 40.6Q49 40.6 53.6 43.8Q59.6 48.5 60.5 61Z" fill="${shirt}"/>`;
+  s += `<path d="M60.5 61Q59.8 49.6 52.4 44.6Q57.4 50.6 57.8 61Z" fill="${dk}" opacity=".35"/>`;
+  s += `<path d="M24.6 49.5q1.6 5 1.4 11.5M55.4 49.5q-1.6 5 -1.4 11.5" stroke="${dk}" stroke-width=".7" fill="none" opacity=".4" stroke-linecap="round"/>`;
   s += o.collar||'';
-  s += `<ellipse cx="${hx-rx+.4}" cy="${hy+1.5}" rx="2.2" ry="3" fill="${sk}" stroke="${INK}" stroke-width=".4" stroke-opacity=".35"/><ellipse cx="${hx+rx-.4}" cy="${hy+1.5}" rx="2.2" ry="3" fill="${sk}" stroke="${INK}" stroke-width=".4" stroke-opacity=".35"/>`;
-  const head = `M${hx-rx} ${hy-ry*.25}Q${hx-rx} ${hy-ry} ${hx} ${hy-ry}Q${hx+rx} ${hy-ry} ${hx+rx} ${hy-ry*.25}Q${hx+rx} ${hy+ry*.42} ${hx+rx*.58} ${hy+ry*.82}Q${hx+rx*.3} ${hy+ry*1.04} ${hx} ${hy+ry*1.04}Q${hx-rx*.3} ${hy+ry*1.04} ${hx-rx*.58} ${hy+ry*.82}Q${hx-rx} ${hy+ry*.42} ${hx-rx} ${hy-ry*.25}Z`;
-  s += `<path d="${head}" fill="${sk}" stroke="${INK}" stroke-width=".5" stroke-opacity=".4"/>`;
+  // 耳朵與頭（圓臉頰、小下巴）
+  s += `<circle cx="${hx-rx+.6}" cy="${hy+1.8}" r="2.7" fill="${sk}"/><circle cx="${hx+rx-.6}" cy="${hy+1.8}" r="2.7" fill="${sk}"/><circle cx="${hx-rx+.4}" cy="${hy+1.8}" r="1.15" fill="${shade(sk,.16)}"/><circle cx="${hx+rx-.4}" cy="${hy+1.8}" r="1.15" fill="${shade(sk,.16)}"/>`;
+  const head = `M${hx-rx} ${hy-3}Q${hx-rx} ${hy-ry} ${hx} ${hy-ry}Q${hx+rx} ${hy-ry} ${hx+rx} ${hy-3}Q${hx+rx} ${hy+6.4} ${hx+rx*.6} ${hy+10.2}Q${hx+rx*.28} ${hy+ry+.9} ${hx} ${hy+ry+.9}Q${hx-rx*.28} ${hy+ry+.9} ${hx-rx*.6} ${hy+10.2}Q${hx-rx} ${hy+6.4} ${hx-rx} ${hy-3}Z`;
+  s += `<path d="${head}" fill="${sk}"/>`;
   s += faceSVG(o,hx,hy,hc);
   s += hairFront(o.style,hx,hy,rx,ry,hc);
-  if(o.style && o.style!=='bald' && o.style!=='none')
-    s += `<path d="M${hx-rx*.58} ${hy-ry*.62}Q${hx-rx*.2} ${hy-ry*1.14} ${hx+rx*.34} ${hy-ry*1.02}" stroke="#fff" stroke-width="1" fill="none" opacity=".18" stroke-linecap="round"/>`;
   s += o.front||'';
   return s;
 }
-const hand = (x,y,sk=SK.l)=>`<ellipse cx="${x}" cy="${y}" rx="2.9" ry="3.3" fill="${sk}" stroke="${INK}" stroke-width=".4" stroke-opacity=".35"/><path d="M${x-1.2} ${y-3}v2.4M${x+.9} ${y-3.1}v2.4" stroke="${shade(sk,.24)}" stroke-width=".45" stroke-linecap="round"/>`;
-const sunglassesUp = `<path d="M31 15.6h6.6a1.5 1.5 0 0 1 0 3.4h-3.6a3 3 0 0 1 -3 -3.4Z M42.4 15.6h6.6a3 3 0 0 1 -3 3.4h-3.6a1.5 1.5 0 0 1 0 -3.4Z" fill="#2b2b33"/><path d="M37.6 16.4h4.8" stroke="#2b2b33" stroke-width=".9"/>`;
+const hand = (x,y,sk=SK.l)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${sk}"/><path d="M${x-1.4} ${y-2.6}q.4 1.6 .2 3M${x+1.2} ${y-2.7}q.3 1.6 0 3" stroke="${shade(sk,.2)}" stroke-width=".5" fill="none" stroke-linecap="round"/>`;
+const sunglassesUp = `<path d="M31.4 13.2h6.2a1.5 1.5 0 0 1 0 3.2h-3.4a2.8 2.8 0 0 1 -2.8 -3.2Z M42.4 13.2h6.2a2.8 2.8 0 0 1 -2.8 3.2h-3.4a1.5 1.5 0 0 1 0 -3.2Z" fill="#2b2b33"/><path d="M37.6 14h4.8" stroke="#2b2b33" stroke-width=".9"/>`;
 
 const PEOPLE = {
   /* ---- travelers ---- */
@@ -99,7 +109,7 @@ const PEOPLE = {
     front:`<path d="M22 44Q29 51 30.5 47.5M58 44Q51 51 49.5 47.5" stroke="#8a5a3a" stroke-width="1.6" fill="none"/><rect x="28" y="43" width="24" height="14" rx="2.5" fill="#2f2f33"/><rect x="31" y="40.8" width="7" height="3" rx="1" fill="#2f2f33"/><circle cx="40" cy="50" r="5.6" fill="#4a4a52" stroke="#1d1d20" stroke-width="1"/><circle cx="40" cy="50" r="3.1" fill="#7fa6c4"/><circle cx="38.8" cy="48.8" r="1" fill="#fff" opacity=".85"/><rect x="46.2" y="45" width="3.6" height="2" rx=".5" fill="#d9d9d9"/>${hand(26.5,51)}${hand(53.5,51)}`})},
   courier:{color:'#e8823a', art:person({skin:SK.l, shirt:'#e8823a', style:'none', rx:12.6, ry:12, mouth:'grin',
     back:`<rect x="47" y="23" width="25" height="25" rx="3" fill="#f2a65a"/><rect x="47" y="23" width="25" height="5.5" rx="2" fill="#d97a2f"/><path d="M53 23q6.5 -5 13 0" stroke="#7a4a26" stroke-width="1.6" fill="none"/><path d="M52 36h15" stroke="#fbe2c4" stroke-width="1.4"/>`,
-    front:`<path d="M26.4 25Q26 9 40 9Q54 9 53.6 25Q47 19.4 40 19.4Q33 19.4 26.4 25Z" fill="#f08a3e"/><path d="M29 20.6Q40 13.4 51 20.6" stroke="#fff" stroke-width="1.3" fill="none" opacity=".55"/><path d="M27.4 25.6Q27.6 34 33.6 36.4M52.6 25.6Q52.4 34 46.4 36.4" stroke="#3b2a1a" stroke-width=".8" fill="none"/><path d="M40 41V61" stroke="#c96a26" stroke-width="1"/><path d="M13.6 54.5H66.4" stroke="#f6d58a" stroke-width="2.2"/>`})},
+    front:`<path d="M26.4 25Q26 9 40 9Q54 9 53.6 25Q47 19.4 40 19.4Q33 19.4 26.4 25Z" fill="#f08a3e"/><path d="M29 20.6Q40 13.4 51 20.6" stroke="#fff" stroke-width="1.3" fill="none" opacity=".55"/><path d="M27.4 25.6Q27.6 34 33.6 36.4M52.6 25.6Q52.4 34 46.4 36.4" stroke="#3b2a1a" stroke-width=".8" fill="none"/><path d="M40 41V61" stroke="#c96a26" stroke-width="1"/><path d="M20.4 54.5H59.6" stroke="#f6d58a" stroke-width="2.2"/>`})},
   foodie:{color:'#e58aa0', art:person({skin:SK.l, shirt:'#f3a6b5', hc:'#5a3826', style:'long', mouth:'open',
     collar:`<path d="M33 40.6Q40 46 47 40.6" stroke="#e58aa0" stroke-width="1.6" fill="none"/>`,
     front:`<circle cx="32" cy="15.6" r="1.6" fill="#f2c14e"/><g transform="rotate(-12 56 42)"><rect x="50" y="31" width="12.4" height="20.5" rx="2.2" fill="#2f2f33"/><rect x="51.2" y="33" width="10" height="15.5" rx="1" fill="#fbe9d0"/><path d="M52.8 41.4h6.8q-.4 3.6 -3.4 3.6q-3 0 -3.4 -3.6z" fill="#d9774b"/><path d="M54.4 39.8q-.6 -1 0 -2M57.2 39.8q-.6 -1 0 -2" stroke="#b9a08a" stroke-width=".5" fill="none"/></g>${hand(54.5,50.5)}<path d="M66.5 20.5l1.2 -1.2a1.05 1.05 0 0 1 1.5 1.5l-2.7 2.7l-2.7 -2.7a1.05 1.05 0 0 1 1.5 -1.5z" fill="#e58aa0"/><path d="M69 28l1 -1a.9 .9 0 0 1 1.3 1.3l-2.3 2.3l-2.3 -2.3a.9 .9 0 0 1 1.3 -1.3z" fill="#f3a6b5"/>`})},
@@ -131,7 +141,7 @@ const PEOPLE = {
     front:`<path d="M23.4 18.4Q40 14.4 56.6 18.4Q52 20.6 40 19.6Q28 20.6 23.4 18.4Z" fill="#8a7a52"/><path d="M30.6 18.4Q31.4 7 40 7Q48.6 7 49.4 18.4Z" fill="#a3936a"/><path d="M30.8 15.6H49.2" stroke="#5a4a2a" stroke-width="1.4"/><path d="M63 21L56.6 61" stroke="#6b6b6b" stroke-width="1.7"/><path d="M61.6 21h2.6" stroke="#333" stroke-width="2.2" stroke-linecap="round"/>${hand(59.4,43,SK.t)}`})},
   guide_sea:{color:'#4f88b5', art:person({skin:SK.t, shirt:'#8a9aa8', style:'none', eyes:'happy', mouth:'grin', hc:'#888',
     collar:`<path d="M29.6 39.4Q40 46.6 50.4 39.4L52.4 42.4Q40 50.4 27.6 42.4Z" fill="#fbfaf6"/>`,
-    front:`<path d="M26.6 19.4Q27.6 8.6 40 8.6Q52.4 8.6 53.4 19.4Z" fill="#3d5a80"/><path d="M23.6 19.4Q40 23.6 56.4 19.4L55.4 22Q40 26 24.6 22Z" fill="#34507a"/><g transform="translate(40,52) rotate(-8)"><path d="M-17 0Q-6 -8.6 8 -4.2L16.6 -9.4L14.6 0L16.6 9.4L8 4.2Q-6 8.6 -17 0Z" fill="#8fb3c9"/><path d="M-17 0Q-6 -8.6 8 -4.2Q-4 -2 -17 0Z" fill="#6f95ad"/><circle cx="-11.6" cy="-1.4" r="1.25" fill="#2b2420"/><path d="M-6 -3.2q2 3.2 0 6.4" stroke="#6f95ad" stroke-width=".7" fill="none"/></g>${hand(24.4,52.6,SK.t)}${hand(55.6,49.4,SK.t)}`})},
+    front:`<path d="M26.6 19.4Q27.6 8.6 40 8.6Q52.4 8.6 53.4 19.4Z" fill="#3d5a80"/><path d="M23.6 19.4Q40 23.6 56.4 19.4L55.4 22Q40 26 24.6 22Z" fill="#34507a"/><g transform="translate(40,52) rotate(-8)"><path d="M-18 0Q-8 -8.4 6 -4.6L17 -10.4L14.4 0L17 10.4L6 4.6Q-8 8.4 -18 0Z" fill="#8fb8d4"/><path d="M-18 0Q-8 -8.4 6 -4.6Q-6 -1.8 -18 0Z" fill="#6f9cbd"/><circle cx="-12.4" cy="-1.6" r="1.35" fill="#2b2420"/><circle cx="-11.9" cy="-2.1" r=".45" fill="#fff"/><path d="M-7 -3.6q2.4 3.6 0 7.2M-1 -4.2q2.6 4.2 0 8.4" stroke="#6f9cbd" stroke-width=".8" fill="none"/><path d="M-15.4 2.2q2.4 1 4.8 .4" stroke="#5a84a5" stroke-width=".8" fill="none" stroke-linecap="round"/></g>${hand(24.4,52.6,SK.t)}${hand(55.6,49.4,SK.t)}`})},
   guide_field:{color:'#c9a43a', art:person({skin:SK.t, shirt:'#4f6f9a', style:'none', eyes:'happy',
     collar:`<path d="M30 39.6Q40 45.6 50 39.6L49 43Q40 48 31 43Z" fill="#fbfaf6"/><path d="M33 43l-1.4 7M47 43l1.6 6" stroke="#fbfaf6" stroke-width="2.2"/>`,
     front:`<path d="M17 21.4L40 5.6L63 21.4Q40 25.6 17 21.4Z" fill="#dcc08a" stroke="#9c7d4a" stroke-width=".7"/><path d="M25.6 17.6L40 7.6M54.4 17.6L40 7.6M32.6 20L40 6.8M47.4 20L40 6.8" stroke="#b8975a" stroke-width=".5"/><g transform="translate(57,46) rotate(14)"><path d="M-1.8 14V-6M0 14V-9M1.8 14V-6M-3.4 14V-3M3.4 14V-3" stroke="#c9a43a" stroke-width="1"/><g fill="#d9b04a">${[[-1.8,-6],[0,-9],[1.8,-6],[-3.4,-3],[3.4,-3],[0,-5],[-2.6,-8],[2.6,-8]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1" ry="1.9"/>`).join('')}</g><rect x="-4" y="5" width="8" height="2" fill="#8a6a3a"/></g>${hand(55.6,52,SK.t)}`})},
@@ -146,42 +156,36 @@ const PEOPLE = {
     front:`<g transform="translate(57,46)"><circle r="10" fill="url(#gGlow)"/><path d="M-4 -6h8l1.6 3v7l-1.6 3h-8l-1.6 -3v-7z" fill="#f2b33d"/><path d="M-5.6 -3h11.2M-5.6 4h11.2" stroke="#c8453a" stroke-width="1"/><path d="M0 -6v-4.4" stroke="#7a4a26" stroke-width=".8"/><path d="M0 .6q-1.4 -1.6 0 -3.4q1.4 1.8 0 3.4z" fill="#c8453a"/></g>${hand(51.6,51.6,SK.m)}`})},
   dance:{color:'#c8453a', art:person({skin:SK.t, shirt:'#c8453a', hc:'#1f1a17', style:'long', eyes:'happy', mouth:'grin',
     back:`<path d="M20 44Q12 38 13 28" stroke="#c8453a" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M60 44Q68 38 67 28" stroke="#c8453a" stroke-width="5.5" fill="none" stroke-linecap="round"/>${hand(13,26,SK.t)}${hand(67,26,SK.t)}`,
-    collar:`<path d="M14 50H66M13 55H67" stroke="#f2c14e" stroke-width="1.4" stroke-dasharray="3 1.6"/><path d="M14 52.6H66" stroke="#fbfaf6" stroke-width="1.2" stroke-dasharray="1.2 1.2"/><g>${Array.from({length:9},(_,k)=>{const t=k/8, x=31+18*t, y=41.4+Math.sin(t*Math.PI)*5;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.2" fill="${['#fbfaf6','#f2c14e','#2b2420'][k%3]}"/>`}).join('')}</g>`,
+    collar:`<path d="M21 50H59M20 55H60" stroke="#f2c14e" stroke-width="1.4" stroke-dasharray="3 1.6"/><path d="M20.5 52.6H59.5" stroke="#fbfaf6" stroke-width="1.2" stroke-dasharray="1.2 1.2"/><g>${Array.from({length:9},(_,k)=>{const t=k/8, x=31+18*t, y=41.4+Math.sin(t*Math.PI)*5;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.2" fill="${['#fbfaf6','#f2c14e','#2b2420'][k%3]}"/>`}).join('')}</g>`,
     front:`<path d="M28.4 17.4Q40 12.4 51.6 17.4L51.6 21Q40 16 28.4 21Z" fill="#c8453a"/><path d="M29 19.2Q40 14.2 51 19.2" stroke="#f2c14e" stroke-width="1" stroke-dasharray="2 1.4" fill="none"/><circle cx="29" cy="20" r="1.6" fill="#f2c14e"/><circle cx="51" cy="20" r="1.6" fill="#f2c14e"/>`})},
   taxi:{color:'#c99a1e', art:person({skin:SK.m, shirt:'#e9eef2', hc:'#2b2420', style:'short', mouth:'grin',
     bg:`<g transform="translate(15,13)"><rect x="-10" y="-4.4" width="20" height="8.8" rx="2" fill="#f2c14e" stroke="#c99a1e" stroke-width=".6"/><text y="2" text-anchor="middle" font-size="5.2" font-weight="900" fill="#3b2a1a" font-family="sans-serif">TAXI</text></g>`,
     collar:`<path d="M34 40.2L40 45.6L46 40.2L44 39.2L40 42.4L36 39.2Z" fill="#cfd8de"/><path d="M40 45.6V52" stroke="#cfd8de" stroke-width=".8"/>`,
-    front:`${sunglassesUp}<circle cx="40" cy="66" r="17" fill="none" stroke="#3b3b3b" stroke-width="3.2"/><path d="M40 66V49" stroke="#3b3b3b" stroke-width="2.4"/><g transform="translate(58,44)"><ellipse rx="3.4" ry="3.6" fill="${SK.m}"/><rect x="-1.2" y="-8.4" width="2.6" height="6" rx="1.3" fill="${SK.m}"/></g>`})},
+    front:`${sunglassesUp}<circle cx="40" cy="63" r="13.5" fill="none" stroke="#3b3b3b" stroke-width="2.8"/><path d="M40 63V50" stroke="#3b3b3b" stroke-width="2.2"/><g transform="translate(58,44)"><ellipse rx="3.4" ry="3.6" fill="${SK.m}"/><rect x="-1.2" y="-8.4" width="2.6" height="6" rx="1.3" fill="${SK.m}"/></g>`})},
 };
 
 const ART_CACHE = new Map();
 const memo = (k, f) => { let v=ART_CACHE.get(k); if(v===undefined){ v=f(); ART_CACHE.set(k,v); } return v; };
 /* 肖像背景：依角色主色的水彩小場景（太陽、遠山、波浪、地面），每個人像一張旅行明信片 */
-function portraitBG(color, seed=0){
-  // 大留白：紙面＋一抹淡彩遠山＋淡日＋兩隻飛鳥，地面一線
-  const sx=58+(seed%4)*4, ridge=seed%3;
-  const hills=[
-    `M0 52L16 43L30 49L46 40L62 48L80 42V60H0Z`,
-    `M0 50Q20 42 40 48T80 44V60H0Z`,
-    `M0 53Q14 47 30 51T58 49T80 52V60H0Z`][ridge];
-  return `<rect width="80" height="60" fill="${PAPER}"/>
-  <circle cx="${sx}" cy="13" r="5.2" fill="${tint(color,.72)}"/>
-  <path d="${hills}" fill="${tint(color,.8)}"/>
-  <path d="M10 15q1.8 -1.8 3.6 0q1.8 -1.8 3.6 0M19 10.5q1.4 -1.4 2.8 0q1.4 -1.4 2.8 0" stroke="${INK}" stroke-width=".65" fill="none" stroke-linecap="round" opacity=".45"/>
-  <path d="M4 57.5h72" stroke="${INK}" stroke-width=".5" opacity=".18" stroke-linecap="round"/>`;
+function portraitBG(color){
+  return `<rect width="80" height="60" fill="${PAPER}"/>`
+    + `<circle cx="40" cy="30" r="26.5" fill="${tint(color,.86)}"/>`
+    + `<circle cx="40" cy="30" r="26.5" fill="none" stroke="${tint(color,.6)}" stroke-width=".55"/>`
+    + `<path d="M12 57.4Q40 55.4 68 57.4" stroke="${tint(color,.45)}" stroke-width=".7" fill="none"/>`
+    + sealSVG(71.5,50.5,6.5);
 }
 function portraitSVG(key){
   const P = PEOPLE[key]; if(!P) return '';
   const seed = [...key].reduce((a,c)=>a+c.charCodeAt(0),0);
   // 人物微偏左下、縮小一號，讓天空留白；右下小印章點綴
-  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<g transform="translate(-1.5,6.5) scale(.9)"><g class="breathe">${P.art}</g></g>${sealSVG(72.5,51.5)}</svg>`);
+  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<g transform="translate(0.5,2.6) scale(.96)"><g class="breathe">${P.art}</g></g>${sealSVG(72.5,51.5)}</svg>`);
 }
 function avatarHTML(key, ring, size=40){
   return memo(`a:${key}:${ring}:${size}`, ()=>avatarHTML0(key, ring, size));
 }
 function avatarHTML0(key, ring, size=40){
   const P = PEOPLE[key];
-  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="17 4 46 46" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<g class="breathe">${P.art}</g></svg></span>`;
+  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="24.5 -1 31 31" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<g class="breathe">${P.art}</g></svg></span>`;
 }
 function charCardHTML(id, o={}){
   const C = CHAR[id], P = PEOPLE[id];

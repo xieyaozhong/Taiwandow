@@ -3,24 +3,24 @@
 
 /* ---------- new travelers ---------- */
 PEOPLE.cat = {color:'#e8913a', art:(()=>{
-  const fur='#f2a65a', dark='#d97a2f', cream='#fbf3e6';
-  return `<path d="M17 57q-11 -4 -7 -17" stroke="${fur}" stroke-width="4.6" fill="none" stroke-linecap="round"/><path d="M12.4 47l3 -1.6M11 43l3.2 -.4" stroke="${dark}" stroke-width="1.4"/>
-  <path d="M17 61Q17 40 40 39Q63 40 63 61Z" fill="${fur}"/><path d="M30 61Q30 46 40 45Q50 46 50 61Z" fill="${cream}"/>
-  <path d="M26.6 20L25.6 7.6L35 15.6Z" fill="${fur}"/><path d="M53.4 20L54.4 7.6L45 15.6Z" fill="${fur}"/><path d="M28 18L27.6 11L32.8 15.4Z" fill="#f6b8b8"/><path d="M52 18L52.4 11L47.2 15.4Z" fill="#f6b8b8"/>
-  <ellipse cx="40" cy="27" rx="15.4" ry="12.6" fill="${fur}" stroke="#46505a" stroke-width=".5" stroke-opacity=".4"/>
-  <path d="M36 15.6l1 4.4M40 15v5M44 15.6l-1 4.4M25.6 26h3.4M51 26h3.4" stroke="${dark}" stroke-width="1.6" stroke-linecap="round"/>
-  <ellipse cx="40" cy="31.4" rx="7" ry="4.4" fill="${cream}"/>
-  <ellipse cx="33.6" cy="26" rx="1.7" ry="2.3" fill="#46505a"/><ellipse cx="46.4" cy="26" rx="1.7" ry="2.3" fill="#46505a"/><circle cx="34.2" cy="25.2" r=".6" fill="#fff"/><circle cx="47" cy="25.2" r=".6" fill="#fff"/>
-  <path d="M38.7 29.2h2.6l-1.3 1.5z" fill="#e58aa0"/><path d="M40 30.7q-1.4 1.8 -3 .8M40 30.7q1.4 1.8 3 .8" stroke="#8a3a2a" stroke-width=".7" fill="none"/>
-  <path d="M33 31.4l-8 -1.4M33 32.8l-8 .6M47 31.4l8 -1.4M47 32.8l8 .6" stroke="#8a6a4a" stroke-width=".5"/>
-  <ellipse cx="30" cy="30.6" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".25"/><ellipse cx="50" cy="30.6" rx="2.2" ry="1.3" fill="#f0a0a0" opacity=".25"/>
-  <path d="M29.6 38.4L40 45.6L50.4 38.4Q40 41.4 29.6 38.4Z" fill="#d65a4e"/><circle cx="40" cy="45.4" r="2" fill="#f2c14e" stroke="#c99a1e" stroke-width=".5"/>
-  <rect x="51" y="48" width="15" height="12" rx="2" fill="#4f88b5"/><path d="M55 48v-2.4h7V48" stroke="#2f5f8a" stroke-width="1.3" fill="none"/><path d="M51 53h15" stroke="#3d72a0" stroke-width="1"/>
-  <ellipse cx="52" cy="50" rx="3.2" ry="2.6" fill="${fur}"/>
+  const fur='#f6a94e', dark='#dd8434', cream='#fdf4e4';
+  return `<path d="M20 56Q7 54 8.5 41Q9.3 35 14 34.5" stroke="${fur}" stroke-width="5.4" fill="none" stroke-linecap="round"/><path d="M9.6 44.5l4.4 -1M10.4 39.6l4.4 .4" stroke="${dark}" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M24 61Q25 45 40 44Q55 45 56 61Z" fill="${fur}"/><path d="M31.5 61Q32 49 40 48.4Q48 49 48.5 61Z" fill="${cream}"/>
+  <ellipse cx="27" cy="59.6" rx="4.6" ry="2.6" fill="${fur}"/><ellipse cx="53" cy="59.6" rx="4.6" ry="2.6" fill="${fur}"/>
+  <path d="M27.5 19.5L25.8 6.4L37 14.6Z" fill="${fur}"/><path d="M52.5 19.5L54.2 6.4L43 14.6Z" fill="${fur}"/><path d="M29.2 17.4L28.4 10.4L34.4 15Z" fill="#f8c3c3"/><path d="M50.8 17.4L51.6 10.4L45.6 15Z" fill="#f8c3c3"/>
+  <ellipse cx="40" cy="27.5" rx="16.4" ry="13.6" fill="${fur}"/>
+  <path d="M35.4 15.2l1.1 4.6M40 14.4v5.2M44.6 15.2l-1.1 4.6M24.8 26.5h3.6M51.6 26.5h3.6" stroke="${dark}" stroke-width="1.7" stroke-linecap="round"/>
+  <ellipse cx="40" cy="32.6" rx="7.6" ry="4.8" fill="${cream}"/>
+  <ellipse cx="33.4" cy="26.4" rx="1.9" ry="2.6" fill="#3a2c22"/><ellipse cx="46.6" cy="26.4" rx="1.9" ry="2.6" fill="#3a2c22"/><circle cx="34.1" cy="25.4" r=".7" fill="#fff"/><circle cx="47.3" cy="25.4" r=".7" fill="#fff"/>
+  <path d="M38.6 30.2h2.8l-1.4 1.6z" fill="#e87a92"/><path d="M40 31.8q-1.5 2 -3.3 .9M40 31.8q1.5 2 3.3 .9" stroke="#8a3a2a" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  <path d="M32.6 32l-8.6 -1.8M32.6 33.6l-8.6 .8M47.4 32l8.6 -1.8M47.4 33.6l8.6 .8" stroke="#b08a5e" stroke-width=".55" stroke-linecap="round"/>
+  <ellipse cx="29.4" cy="31.4" rx="2.5" ry="1.5" fill="#f49a94" opacity=".4"/><ellipse cx="50.6" cy="31.4" rx="2.5" ry="1.5" fill="#f49a94" opacity=".4"/>
+  <path d="M30.4 41.6L40 48.2L49.6 41.6Q40 44.6 30.4 41.6Z" fill="#d65a4e"/><circle cx="40" cy="48.2" r="2.2" fill="#f2c14e"/><circle cx="39.3" cy="47.4" r=".6" fill="#fff" opacity=".7"/>
+  <rect x="56" y="48" width="15" height="12" rx="2.4" fill="#4f88b5"/><path d="M60 48v-2.6h7V48" stroke="#2f5f8a" stroke-width="1.4" fill="none"/><path d="M56 53.4h15" stroke="#3d72a0" stroke-width="1.1"/><ellipse cx="56.4" cy="50.4" rx="3.4" ry="2.8" fill="${fur}"/>
 `;
 })()};
 PEOPLE.punk = {color:'#3d6a8a', art:person({skin:SK.m, shirt:SK.m, hc:'#e0b04a', style:'buzz', mouth:'grin', browc:'#3b2a1a',
-  collar:`<path d="M23.4 61Q24.6 47 31 42.6L34.4 40.6Q40 47 45.6 40.6L49 42.6Q55.4 47 56.6 61Z" fill="#fbfaf6"/><path d="M33 40.8Q40 50.6 47 40.8" stroke="#e2b84a" stroke-width="1.4" fill="none" stroke-dasharray="1.4 .7"/><path d="M14.6 50q3.4 -5.6 8.4 -4.2q3 1.4 1.4 4.4q-2.6 3 -5.6 1.4M16 56q4 -3 7.6 -1" stroke="#3d6a8a" stroke-width="1.3" fill="none"/><g fill="#3d6a8a" opacity=".55"><circle cx="18" cy="48.6" r=".7"/><circle cx="20.4" cy="47.4" r=".7"/><circle cx="22.6" cy="48.4" r=".7"/></g><path d="M18.6 52.4l-1.6 1.8M21 53l-1.2 2" stroke="#c8453a" stroke-width=".8"/>`,
+  collar:`<path d="M24.6 61Q25.4 48 31.4 43.2L34.6 41Q40 47.4 45.4 41L48.6 43.2Q54.6 48 55.4 61Z" fill="#fbfaf6"/><path d="M33.4 41.4Q40 50.6 46.6 41.4" stroke="#e2b84a" stroke-width="1.4" fill="none" stroke-dasharray="1.4 .7"/><path d="M17.8 49.4q2.8 -3.4 5.6 -1.8q1.8 1.6 -.4 3.4q-2.2 1.4 -4.2 -.4M18.4 54.6q3 -1.8 5.4 -.4" stroke="#3d6a8a" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M19.6 52l-1.2 1.6" stroke="#c8453a" stroke-width=".8" stroke-linecap="round"/>`,
   front:`<circle cx="29.2" cy="28.4" r=".9" fill="#e2b84a"/><path d="M33 22.4l3 -.6" stroke="#3b2a1a" stroke-width="1.4"/><path d="M37.4 21.8l.8 -.2" stroke="#3b2a1a" stroke-width="1.4"/><g transform="translate(57,47) rotate(8)"><path d="M-5 -8h10l-1.4 15h-7.2z" fill="#fbfaf6" opacity=".7" stroke="#ddd5c6" stroke-width=".5"/><path d="M-4.6 -4h9.2l-1.1 11h-7z" fill="#d6b48a"/>${[[-2.4,5],[0,5.4],[2.4,5],[-1.2,3],[1.2,3]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1" fill="#2d2522"/>`).join('')}<rect x="1" y="-15" width="2.2" height="12" rx="1" fill="#e86f7e" transform="rotate(10 2 -9)"/></g>${hand(53.6,48,SK.m)}`})};
 PEOPLE.cyclist = {color:'#2f8fa0', art:person({skin:SK.t, shirt:'#2f8fa0', hc:'#2b2420', style:'short', mouth:'grin', browc:'#2b2420',
   bg:`<path d="M4 50h10M2 55h14M66 22h10M68 27h8" stroke="#9fd3dc" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>`,
@@ -37,10 +37,10 @@ PEOPLE.fortune = {color:'#5a4a7a', art:person({skin:SK.m, shirt:'#5a4a7a', hc:'#
 PEOPLE.santaizi = {color:'#c8453a', art:person({skin:'#fbe3d6', shirt:'#c8453a', hc:'#2b2420', style:'bun', rx:14, ry:13.4, mouth:'open',
   bg:`<path d="M6 20l5 3M8 34l5 -1M72 18l-5 3M74 32l-5 -1" stroke="#7fd1e8" stroke-width="1.6" stroke-linecap="round"/><path d="M10 12l3 4M70 10l-3 4" stroke="#f08ac0" stroke-width="1.6" stroke-linecap="round"/>`,
   back:`<circle cx="27" cy="12" r="5.6" fill="#2b2420"/><circle cx="53" cy="12" r="5.6" fill="#2b2420"/><path d="M27 6.4v-2.4M53 6.4v-2.4" stroke="#c8453a" stroke-width="1.6"/>`,
-  collar:`<path d="M18 50Q40 60 62 50" stroke="#f2c14e" stroke-width="1.6" fill="none"/><path d="M14 56Q40 46 66 54" stroke="#e86f7e" stroke-width="3" fill="none" opacity=".85"/><ellipse cx="40" cy="41" rx="10.6" ry="3.2" fill="none" stroke="#f2c14e" stroke-width="2.6"/>`,
+  collar:`<path d="M18 50Q40 60 62 50" stroke="#f2c14e" stroke-width="1.6" fill="none"/><path d="M14 56Q40 46 66 54" stroke="#e86f7e" stroke-width="3" fill="none" opacity=".85"/><ellipse cx="40" cy="43.6" rx="7" ry="2.2" fill="none" stroke="#f2c14e" stroke-width="1.9"/>`,
   front:`<path d="M27 15.4Q40 9.4 53 15.4L52.4 18.4Q40 13 27.6 18.4Z" fill="#f2c14e"/><circle cx="40" cy="13" r="2" fill="#5aa04a"/><rect x="30.6" y="23.4" width="8" height="4.6" rx="1.8" fill="#2b2b33"/><rect x="41.4" y="23.4" width="8" height="4.6" rx="1.8" fill="#2b2b33"/><path d="M38.6 25.2h2.8" stroke="#2b2b33" stroke-width="1"/><path d="M32 24.4l2.4 0" stroke="#7fd1e8" stroke-width=".8"/><ellipse cx="31" cy="31" rx="3.2" ry="2" fill="#f08c8c" opacity=".6"/><ellipse cx="49" cy="31" rx="3.2" ry="2" fill="#f08c8c" opacity=".6"/>`})};
 PEOPLE.backpacker = {color:'#7a9a5a', art:person({skin:SK.l, shirt:'#7a9a5a', hc:'#b5652d', style:'short', mouth:'grin', beard:'#b5652d', mustache:'#b5652d', eyec:'#3d86b8',
-  back:`<rect x="16" y="27" width="48" height="22" rx="9" fill="#d9774b"/><rect x="20" y="24" width="40" height="6" rx="3" fill="#c4683e"/>`,
+  back:`<rect x="17" y="34" width="46" height="24" rx="9" fill="#d9774b"/><rect x="21" y="31.4" width="38" height="6" rx="3" fill="#c4683e"/>`,
   collar:`<path d="M27 41.6Q26 50 27.6 61M53 41.6Q54 50 52.4 61" stroke="#3b3b3b" stroke-width="2.8" fill="none"/>`,
   front:`<path d="M28.6 17Q29 9 40 9Q51 9 51.4 17Z" fill="#3d86b8"/><path d="M40 16.4Q50 14.6 58.6 17.6Q50 19.4 40 18.6Z" fill="#3577a5"/><path d="M33 34.2Q40 41 47 34.2Q44 37.6 40 37.8Q36 37.6 33 34.2Z" fill="#b5652d"/><g transform="translate(57,45)"><ellipse rx="3.4" ry="3.6" fill="${SK.l}"/><rect x="-1.2" y="-8.4" width="2.6" height="6" rx="1.3" fill="${SK.l}"/></g>`})};
 PEOPLE.auntie = {color:'#d9774b', art:person({skin:SK.m, shirt:'#8d7bb8', hc:'#3b2a1a', style:'curly', eyes:'happy', mouth:'grin',

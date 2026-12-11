@@ -125,16 +125,17 @@ function encCardHTML(k, o={}){
     <div class="tc-text">${E.text}<b>${E.eff}</b></div></div>`;
 }
 function pawnFigure(color, letter, size=34){
-  // 棋子：剪影優先、淡彩加墨線、斗笠朱紅帶；小尺寸一眼可辨
-  return `<svg class="pfig" viewBox="-10 -22 20 25" width="${size*0.8}" height="${size}" xmlns="http://www.w3.org/2000/svg"><ellipse cy=".6" rx="6.4" ry="2" fill="#46505a" opacity=".16"/><ellipse cy=".3" rx="5.4" ry="1.6" fill="none" stroke="${color}" stroke-width=".8" opacity=".6"/>
-  <rect x="3.6" y="-9.4" width="3.4" height="6" rx="1.3" fill="#b98a5e"/>
-  <path d="M-5 0C-5.6 -6 -4 -10.5 0 -10.5C4 -10.5 5.6 -6 5 0Z" fill="${color}" stroke="#46505a" stroke-width=".5" stroke-opacity=".5"/>
-  <path d="M-3.4 -9.4Q0 -7.6 3.4 -9.4L2.8 -7.4Q0 -6 -2.8 -7.4Z" fill="#f6e6d2"/>
-  <circle cy="-12.7" r="3.05" fill="#f6e6d2" stroke="#46505a" stroke-width=".4" stroke-opacity=".45"/>
-  <circle cx="-1.05" cy="-12.5" r=".42" fill="#46505a"/><circle cx="1.05" cy="-12.5" r=".42" fill="#46505a"/><path d="M-.9 -10.9q.9 .8 1.8 0" stroke="#9a4a3a" stroke-width=".5" fill="none" stroke-linecap="round"/><ellipse cx="-1.9" cy="-11.5" rx=".8" ry=".5" fill="#f0a0a0" opacity=".5"/><ellipse cx="1.9" cy="-11.5" rx=".8" ry=".5" fill="#f0a0a0" opacity=".5"/>
-  <path d="M-7.2 -13.4L0 -19.2L7.2 -13.4Q0 -11.7 -7.2 -13.4Z" fill="#e3cf9e" stroke="#46505a" stroke-width=".5" stroke-opacity=".5"/>
-  <path d="M-4.6 -15.6Q0 -14.2 4.6 -15.6" stroke="#c0392b" stroke-width="1" fill="none"/>
-  <path d="M-4.9 -8.6Q-6.2 -4.6 -5.6 -.8M4.9 -8.6Q6.2 -4.6 5.6 -.8" stroke="${shade(color,.22)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-  <circle cx="-5.6" cy="-.4" r=".95" fill="#f6e6d2"/><circle cx="5.6" cy="-.4" r=".95" fill="#f6e6d2"/>
-  ${letter?`<text y="-3.2" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fffdf8">${letter}</text>`:''}</svg>`;
+  const dk=shade(color,.22);
+  return `<svg class="pawnfig" width="${size}" height="${size*1.32}" viewBox="-10 -26 20 26.5" aria-hidden="true">`
+    + `<ellipse cx="0" cy=".2" rx="6.8" ry="1.7" fill="${color}" opacity=".3"/><ellipse cx="0" cy=".2" rx="6.8" ry="1.7" fill="none" stroke="${color}" stroke-width=".8"/>`
+    + `<path d="M-5.6 -1.2Q-4.8 -10 -3.4 -14.2Q0 -15.6 3.4 -14.2Q4.8 -10 5.6 -1.2Q0 .2 -5.6 -1.2Z" fill="${color}"/>`
+    + `<path d="M5.6 -1.2Q4.8 -10 3.4 -14.2Q4 -8 4.2 -1.4Q5 -.9 5.6 -1.2Z" fill="${dk}" opacity=".4"/>`
+    + `<path d="M-4.2 -8.6Q0 -7.6 4.2 -8.6L4.5 -6.6Q0 -5.8 -4.5 -6.6Z" fill="${dk}"/>`
+    + (letter?`<text x="0" y="-2.6" text-anchor="middle" font-size="5.6" font-weight="700" fill="#fff">${letter}</text>`:'')
+    + `<path d="M-1.1 -16.6h2.2l.2 3.6q-1.3.7 -2.6 0z" fill="#eec39a"/>`
+    + `<path d="M-2.7 -19.2Q-2.7 -22.4 0 -22.5Q2.7 -22.4 2.7 -19.8Q3.3 -19 2.8 -18.5Q3 -17 1.5 -16.4Q-.2 -15.8 -1.6 -16.6Q-2.7 -17.5 -2.7 -19.2Z" fill="#f6d7b2"/>`
+    + `<ellipse cx="1.6" cy="-19.5" rx=".42" ry=".62" fill="#33261c"/><path d="M1.1 -17.5q.6 .5 1.2 .1" stroke="#8a3a2e" stroke-width=".42" fill="none" stroke-linecap="round"/>`
+    + `<ellipse cx=".5" cy="-18.1" rx=".9" ry=".55" fill="#f49a94" opacity=".35"/>`
+    + `<path d="M-6.6 -20.4L0 -24.6L6.6 -20.4Q0 -19 -6.6 -20.4Z" fill="#e3cf9e"/><path d="M-2.4 -21Q0 -20.3 2.4 -21" stroke="#c0392b" stroke-width=".55" fill="none"/>`
+    + `</svg>`;
 }
