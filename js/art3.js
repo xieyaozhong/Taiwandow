@@ -6,24 +6,18 @@ PEOPLE.cat = {color:'#e8913a', art:(()=>{
   const fur='#f2a65a', dark='#d97a2f', cream='#fbf3e6';
   return `<path d="M17 57q-11 -4 -7 -17" stroke="${fur}" stroke-width="4.6" fill="none" stroke-linecap="round"/><path d="M12.4 47l3 -1.6M11 43l3.2 -.4" stroke="${dark}" stroke-width="1.4"/>
   <path d="M17 61Q17 40 40 39Q63 40 63 61Z" fill="${fur}"/><path d="M30 61Q30 46 40 45Q50 46 50 61Z" fill="${cream}"/>
-  <path d="M20 50q3 -1 5 1M19 55q3 -1 5 1M60 50q-3 -1 -5 1M61 55q-3 -1 -5 1" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
   <path d="M26.6 20L25.6 7.6L35 15.6Z" fill="${fur}"/><path d="M53.4 20L54.4 7.6L45 15.6Z" fill="${fur}"/><path d="M28 18L27.6 11L32.8 15.4Z" fill="#f6b8b8"/><path d="M52 18L52.4 11L47.2 15.4Z" fill="#f6b8b8"/>
-  <ellipse cx="40" cy="27" rx="15.4" ry="12.6" fill="${fur}"/>
+  <ellipse cx="40" cy="27" rx="15.4" ry="12.6" fill="${fur}" stroke="#46505a" stroke-width=".5" stroke-opacity=".4"/>
   <path d="M36 15.6l1 4.4M40 15v5M44 15.6l-1 4.4M25.6 26h3.4M51 26h3.4" stroke="${dark}" stroke-width="1.6" stroke-linecap="round"/>
   <ellipse cx="40" cy="31.4" rx="7" ry="4.4" fill="${cream}"/>
-  <ellipse cx="33.6" cy="26" rx="1.9" ry="2.5" fill="#3b2a1a"/><ellipse cx="46.4" cy="26" rx="1.9" ry="2.5" fill="#3b2a1a"/><circle cx="34.2" cy="25.2" r=".6" fill="#fff"/><circle cx="47" cy="25.2" r=".6" fill="#fff"/>
+  <ellipse cx="33.6" cy="26" rx="1.7" ry="2.3" fill="#46505a"/><ellipse cx="46.4" cy="26" rx="1.7" ry="2.3" fill="#46505a"/><circle cx="34.2" cy="25.2" r=".6" fill="#fff"/><circle cx="47" cy="25.2" r=".6" fill="#fff"/>
   <path d="M38.7 29.2h2.6l-1.3 1.5z" fill="#e58aa0"/><path d="M40 30.7q-1.4 1.8 -3 .8M40 30.7q1.4 1.8 3 .8" stroke="#8a3a2a" stroke-width=".7" fill="none"/>
   <path d="M33 31.4l-8 -1.4M33 32.8l-8 .6M47 31.4l8 -1.4M47 32.8l8 .6" stroke="#8a6a4a" stroke-width=".5"/>
-  <ellipse cx="30" cy="30.6" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".4"/><ellipse cx="50" cy="30.6" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".4"/>
+  <ellipse cx="30" cy="30.6" rx="2.2" ry="1.3" fill="#f08c8c" opacity=".25"/><ellipse cx="50" cy="30.6" rx="2.2" ry="1.3" fill="#f0a0a0" opacity=".25"/>
   <path d="M29.6 38.4L40 45.6L50.4 38.4Q40 41.4 29.6 38.4Z" fill="#d65a4e"/><circle cx="40" cy="45.4" r="2" fill="#f2c14e" stroke="#c99a1e" stroke-width=".5"/>
   <rect x="51" y="48" width="15" height="12" rx="2" fill="#4f88b5"/><path d="M55 48v-2.4h7V48" stroke="#2f5f8a" stroke-width="1.3" fill="none"/><path d="M51 53h15" stroke="#3d72a0" stroke-width="1"/>
   <ellipse cx="52" cy="50" rx="3.2" ry="2.6" fill="${fur}"/>
-  <path d="M30 20q2 2.4 1.6 5M50 20q-2 2.4 -1.6 5M27 30q2.4 .4 4.4 1.6M53 30q-2.4 .4 -4.4 1.6" stroke="${dark}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".75"/>
-  <g fill="#8a5a3a"><circle cx="35" cy="31.6" r=".45"/><circle cx="37" cy="32.6" r=".45"/><circle cx="45" cy="31.6" r=".45"/><circle cx="43" cy="32.6" r=".45"/></g>
-  <ellipse cx="33.6" cy="24.6" rx="1" ry="1.5" fill="#5a8a4a" opacity=".8"/><ellipse cx="46.4" cy="24.6" rx="1" ry="1.5" fill="#5a8a4a" opacity=".8"/>
-  <path d="M38.8 44.2a1.5 1.5 0 0 1 2.4 0" stroke="#fff" stroke-width=".7" fill="none" opacity=".8"/><path d="M40 47.4v.8" stroke="#c99a1e" stroke-width=".7"/>
-  <path d="M49.6 50.8v1.6M52 51.2v1.6M54.4 50.8v1.6" stroke="${dark}" stroke-width=".6" stroke-linecap="round"/>
-  <path d="M24 58q3 -1.4 6 0M50 58q3 -1.4 6 0" stroke="${dark}" stroke-width="1" fill="none" opacity=".6"/>`;
+`;
 })()};
 PEOPLE.punk = {color:'#3d6a8a', art:person({skin:SK.m, shirt:SK.m, hc:'#e0b04a', style:'buzz', mouth:'grin', browc:'#3b2a1a',
   collar:`<path d="M23.4 61Q24.6 47 31 42.6L34.4 40.6Q40 47 45.6 40.6L49 42.6Q55.4 47 56.6 61Z" fill="#fbfaf6"/><path d="M33 40.8Q40 50.6 47 40.8" stroke="#e2b84a" stroke-width="1.4" fill="none" stroke-dasharray="1.4 .7"/><path d="M14.6 50q3.4 -5.6 8.4 -4.2q3 1.4 1.4 4.4q-2.6 3 -5.6 1.4M16 56q4 -3 7.6 -1" stroke="#3d6a8a" stroke-width="1.3" fill="none"/><g fill="#3d6a8a" opacity=".55"><circle cx="18" cy="48.6" r=".7"/><circle cx="20.4" cy="47.4" r=".7"/><circle cx="22.6" cy="48.4" r=".7"/></g><path d="M18.6 52.4l-1.6 1.8M21 53l-1.2 2" stroke="#c8453a" stroke-width=".8"/>`,
@@ -94,18 +88,15 @@ const BLESS_SYM = {
   wheel:`<circle cx="40" cy="32" r="6.4" fill="none" stroke="${GOLD}" stroke-width="2"/><circle cx="40" cy="32" r="1.6" fill="${GOLD}"/><path d="M33 26q-3 -4 0 -7q0 4 3 5M47 26q3 -4 0 -7q0 4 -3 5M40 23q-2 -4 0 -6q2 2 0 6" fill="#f08a3e"/>`,
 };
 function blessArtSVG(b){
+  // 祝福籤：紙面留白中一張朱紅籤，淡金線框＋小印章；籤筒香煙退到兩側淡影
   return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${stageBG('#c8453a',[...b.god].reduce((a,c)=>a+c.charCodeAt(0),0))}
-  <g transform="translate(9,15)"><path d="M0 8h12l-1.4 30h-9.2z" fill="#a8693a"/><path d="M0 8h12" stroke="#7a4a26" stroke-width="1.4"/>${[2,4.4,6.8,9.2].map((x,k)=>`<rect x="${x}" y="${-2-k%2*2}" width="1.4" height="12" fill="#d9b47a"/>`).join('')}<rect x="2" y="16" width="8" height="4" fill="#c8453a"/></g>
-  <path d="M60 22q-2 -4 0 -8q2 -4 0 -8M66 26q-2 -4 0 -8" stroke="#c9c3b8" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M58 50l2 -22M64 50l1 -20M70 50l-1 -20" stroke="#b9493f" stroke-width=".9"/><circle cx="60" cy="27.6" r=".9" fill="#f2a43a"/><circle cx="65" cy="29.6" r=".9" fill="#f2a43a"/><circle cx="69" cy="29.6" r=".9" fill="#f2a43a"/><rect x="56" y="48" width="16" height="6" rx="2" fill="#a8693a"/>
-  <rect x="26" y="8" width="28" height="46" rx="2" fill="#c8453a"/><rect x="28.4" y="10.4" width="23.2" height="41.2" rx="1.4" fill="none" stroke="${GOLD}" stroke-width=".9"/>
-  <path d="M33 15q3 -3 7 0q4 -3 7 0" stroke="${GOLD}" stroke-width=".9" fill="none"/>${BLESS_SYM[b.sym]||''}
-  <path d="M30.4 13.4h19.2M30.4 50.6h19.2" stroke="${GOLD}" stroke-width=".5" opacity=".55"/>
-  <path d="M28.4 10.4h3.4M28.4 10.4v3.4M51.6 10.4h-3.4M51.6 10.4v3.4M28.4 51.6h3.4M28.4 51.6v-3.4M51.6 51.6h-3.4M51.6 51.6v-3.4" stroke="${GOLD}" stroke-width=".9" fill="none"/>
-  <circle cx="40" cy="32" r="10.5" fill="${GOLD}" opacity=".14"/><circle cx="40" cy="32" r="10.5" fill="none" stroke="${GOLD}" stroke-width=".55" stroke-dasharray="1.6 1.2" opacity=".7"/>
-  <g transform="translate(47.5,44.5) rotate(6)"><rect x="-3.4" y="-3.4" width="6.8" height="6.8" rx="1" fill="#fbf3e0" opacity=".92"/><text y="1.9" text-anchor="middle" font-size="4.6" font-weight="900" fill="#c8453a" font-family="serif">福</text></g>
-  <path d="M40 54v3" stroke="#c8453a" stroke-width="1"/><path d="M37.8 57h4.4l-.7 3h-3z" fill="${GOLD}"/>
-  <text x="40" y="49" text-anchor="middle" font-size="4.6" font-weight="900" fill="${GOLD}" font-family="serif" class="i18n">${b.god}</text>
-  <rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  <g opacity=".4"><path d="M13 24h9l-1 24h-7z" fill="#c9a878"/>${[15,17.6,20.2].map((x,k)=>`<rect x="${x}" y="${15-k%2*2}" width="1.3" height="10" fill="#d9b47a"/>`).join('')}
+  <path d="M63 34q-2 -5 0 -10q2 -5 0 -10" stroke="#c9c3b8" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M61 50l1.6 -16M66 50l-.6 -15" stroke="#c98a7a" stroke-width=".9"/><rect x="57" y="48" width="13" height="5" rx="2" fill="#c9a878"/></g>
+  <rect x="28" y="7" width="24" height="44" rx="2" fill="#c8453a"/><rect x="30.2" y="9.2" width="19.6" height="39.6" rx="1.2" fill="none" stroke="${GOLD}" stroke-width=".8"/>
+  <g transform="translate(0,-2)">${BLESS_SYM[b.sym]||''}</g>
+  ${sealSVG(45.5,43.5,'福','#fbf3e0').replace('fill="#fffdf8"','fill="#c8453a"')}
+  <path d="M40 51v2.6" stroke="#c8453a" stroke-width="1"/><path d="M38.2 53.6h3.6l-.6 2.6h-2.4z" fill="${GOLD}"/>
+  <text x="40" y="47.5" text-anchor="middle" font-size="4.4" font-weight="700" fill="${GOLD}" font-family="serif" class="i18n">${b.god}</text></svg>`;
 }
 function blessCardHTML(id, o={}){
   const b = BLESS[id];

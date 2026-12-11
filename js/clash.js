@@ -41,10 +41,10 @@ const CLASH_COMMON = {mt:['macaque','magpie','muntjac','swinhoe']};
 
 function clashArtSVG(id){
   const C=CLASH_BY_ID[id], P=PEOPLE[C.ch];
-  return memo('clash:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="#c8602a" opacity=".07"/><path d="M0 52q40 -6 80 0V60H0z" fill="#c8602a" opacity=".08"/>
-    <g transform="translate(-15,14) scale(.66)">${P.art}</g><g transform="translate(33,13) scale(.6)">${ANI_ART[C.ani]||''}</g>
+  return memo('clash:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG('#c8602a',5)}
+    <g transform="translate(-10,15) scale(.62)">${P.art}</g><g transform="translate(34,14) scale(.58)">${ANI_ART[C.ani]||''}</g>
     <g transform="translate(40,13)"><circle r="7.4" fill="#fbf6ea" stroke="#c8602a" stroke-width="1.2"/><path d="M1.6 -6L-3 1h3l-2 6l5 -8h-3l2 -5z" fill="#f2b33d" stroke="#8a4a1e" stroke-width=".5"/></g>
-    <path d="M29 24.6l3 2M28.6 30h3.6M51 24.6l-3 2M51.4 30h-3.6" stroke="#c8602a" stroke-width="1" stroke-linecap="round"/><rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
+    </svg>`);
 }
 function clashCardHTML(id, o={}){
   const C=CLASH_BY_ID[id]; if(!C || !PEOPLE[C.ch] || !ANIMALS[C.ani]) return '';

@@ -40,10 +40,10 @@ function affGain(p, k){
 
 function affArtSVG(id){
   const A=AFF_BY_ID[id], P=PEOPLE[A.ch];
-  return memo('aff:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="#4f8a5c" opacity=".07"/><path d="M0 52q40 -6 80 0V60H0z" fill="#4f8a5c" opacity=".1"/>
-    <g transform="translate(-15,14) scale(.66)">${P.art}</g><g transform="translate(33,13) scale(.6)">${ANI_ART[A.ani]||''}</g>
+  return memo('aff:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG('#4f8a5c',5)}
+    <g transform="translate(-10,15) scale(.62)">${P.art}</g><g transform="translate(34,14) scale(.58)">${ANI_ART[A.ani]||''}</g>
     <g transform="translate(40,13)"><circle r="7.4" fill="#fbf6ea" stroke="#4f8a5c" stroke-width="1.2"/><path d="M0 4.6C-6 0 -5.6 -4.6 -2.6 -4.6C-1.2 -4.6 -.4 -3.6 0 -2.6C.4 -3.6 1.2 -4.6 2.6 -4.6C5.6 -4.6 6 0 0 4.6Z" fill="#6cbf7e" stroke="#2f6a3e" stroke-width=".5"/></g>
-    <circle cx="31" cy="22" r=".9" fill="#6cbf7e"/><circle cx="49" cy="21" r="1.1" fill="#6cbf7e"/><circle cx="46" cy="27" r=".7" fill="#6cbf7e"/><rect width="80" height="60" fill="url(#gArtLight)"/></svg>`);
+    </svg>`);
 }
 function affCardHTML(id, o={}){
   const A=AFF_BY_ID[id]; if(!A || !PEOPLE[A.ch] || !ANIMALS[A.ani]) return '';

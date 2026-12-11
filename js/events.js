@@ -361,7 +361,7 @@ function abilArtSVG(k){ return memo('ab:'+k, ()=>abilArtSVG0(k)); }
 function abilArtSVG0(k){
   const A=ABIL[k], P=PEOPLE[A.ch];
   const fig = A.fig || `<g transform="translate(-10,8) scale(.82)">${P.art}</g>`;
-  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${P.color}" opacity=".07"/><circle cx="62" cy="30" r="22" fill="${P.color}" opacity=".12"/><path d="M0 52q40 -6 80 0V60H0z" fill="${P.color}" opacity=".1"/>${fig}${A.prop}<rect width="80" height="60" fill="url(#gArtLight)"/></svg>`;
+  return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,7)}${fig}${A.prop}</svg>`;
 }
 function abilCardHTML(k, o={}){
   const A=ABIL[k]; if(!A) return '';
@@ -421,7 +421,7 @@ function relCardHTML(id, a, b){
   const col = R.like ? '#d0607a' : '#6f5f9a';
   return `<div class="tcard rel ${R.like?'like':'hate'}" style="--c:${col}">
     <div class="tc-band"><span>${R.like?'喜歡':'討厭'}</span><span class="rel-ico">${R.like?'♥':'⚡'}</span></div>
-    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="60" fill="${col}" opacity=".08"/>
+    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(col,3)}
       <g transform="translate(-14,13) scale(.68)">${PEOPLE[a].art}</g><g transform="translate(40,15) scale(.62)">${PEOPLE[b].art}</g>
       ${R.like ? `<path d="M40 22l3.4 -3.4a4.6 4.6 0 0 1 6.6 6.6l-10 10l-10 -10a4.6 4.6 0 0 1 6.6 -6.6z" fill="#e0607a" stroke="#fff" stroke-width="1.2" transform="translate(0,-8)"/>`
                : `<path d="M44 4L35 21h6l-4 14l12 -18h-6l4 -13z" fill="#f2c14e" stroke="#7a5a1e" stroke-width=".8"/>`}</svg></div>
