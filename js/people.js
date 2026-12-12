@@ -543,3 +543,79 @@ if(typeof ABIL!=='undefined' && ABIL.cat_squeeze) ABIL.cat_squeeze.fig = `<g tra
 // 頭像與棋子的取景：一般人物取頭肩；貓與情侶另外取景
 PEOPLE.cat.crop='26 2.4 28 28'; PEOPLE.cat.pcrop=[22,2,36,36];
 PEOPLE.w_couple.crop='19 -3 44 44'; PEOPLE.w_couple.pcrop=[14,-4,52,52];
+/* 熊師傅・功夫大師（示範樣板重做）：弓步站姿、左掌格擋木人樁臂、右拳抱腰，
+   唐裝盤扣＋熊掌徽、紅腰帶飄尾、完整木人樁（三臂一腿＋木紋＋底座）。 */
+PEOPLE.kungfu.art = `
+<defs><linearGradient id="kfRobe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3d4257"/><stop offset=".45" stop-color="#262a3a"/><stop offset="1" stop-color="#171a26"/></linearGradient>
+<linearGradient id="kfWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c08b4e"/><stop offset=".5" stop-color="#a8763e"/><stop offset="1" stop-color="#7d5527"/></linearGradient></defs>
+<ellipse cx="40" cy="58.6" rx="30" ry="2.2" fill="#3b2a1a" opacity=".14"/>
+<!-- 木人樁 -->
+<g>
+<path d="M58.5 56.5L63 50L67.5 56.5L65.4 56.5L63 53.4L60.6 56.5Z" fill="#6e4a24"/>
+<path d="M59.6 17.5Q63 15.4 66.4 17.5L65.6 52Q63 53.4 60.4 52Z" fill="url(#kfWood)"/>
+<ellipse cx="63" cy="17.4" rx="3.4" ry="1.5" fill="#d9ab6e"/><ellipse cx="63" cy="17.4" rx="1.9" ry=".85" fill="none" stroke="#a8763e" stroke-width=".5"/>
+<path d="M61.4 21Q60.8 34 61.6 49M64.6 21Q65.2 34 64.4 49" stroke="#7d5527" stroke-width=".55" fill="none" opacity=".65"/>
+<path d="M61 26.4L52.6 29.6Q51.4 30 51.9 31.2Q52.3 32.2 53.6 31.8L61.2 29.4Z" fill="#b07f42"/>
+<path d="M65 24.6L71.4 27.4Q72.6 27.9 72.1 29Q71.7 30 70.4 29.6L64.8 27.6Z" fill="#b07f42"/>
+<path d="M61.2 35.4L54.8 37.2Q53.7 37.5 54.1 38.6Q54.4 39.5 55.6 39.2L61.4 38Z" fill="#a8763e"/>
+<path d="M62 44.6L56.4 51.4Q55.6 52.4 56.6 53.1Q57.5 53.7 58.4 52.7L63.4 46.8Z" fill="#96682f"/>
+<circle cx="63" cy="31.6" r="1.05" fill="#7d5527"/><circle cx="63" cy="31.6" r=".5" fill="#d9ab6e"/>
+<path d="M60.4 40.6Q63 41.6 65.6 40.6" stroke="#c8453a" stroke-width="1.1" fill="none"/>
+</g>
+<!-- 動作弧線 -->
+<path d="M13 26q-4.4 8 .4 16M17.6 24q-3.6 7.4.2 14.4" stroke="#c9a876" stroke-width="1.15" fill="none" stroke-linecap="round" opacity=".75"/>
+<!-- 腿：弓步寬褲＋綁腿＋布鞋 -->
+<path d="M31 41L22.4 54.6L27.8 56.4L34.6 44.6Z" fill="#1d2030"/>
+<path d="M41.4 42.4L49.6 53.8L44.6 56L37.4 45.4Z" fill="#232636"/>
+<path d="M24.4 51.4l4.6 1.6M45.2 52.6l4.4-1.4" stroke="#c8453a" stroke-width="1.5"/>
+<path d="M19.6 57.2q3.4-2.2 7.6-.8l.6 1.9q-4.6 1-8.6-.2z" fill="#2b2b33"/><path d="M19.4 58.2q4.4 1 8.4.1" stroke="#f2efe6" stroke-width="1"/>
+<path d="M43.2 57.6q4-1.8 7.8.2l-.4 1.9q-4.2.4-7.8-1z" fill="#2b2b33"/><path d="M43 58.6q3.8 1.2 7.6.9" stroke="#f2efe6" stroke-width="1"/>
+<!-- 紅腰帶飄尾 -->
+<path d="M28.6 37.4Q21 36.8 17.4 40.2Q21.6 41.8 27.8 40.8Z" fill="#c8453a"/>
+<path d="M28.8 39.8Q22.6 41.6 19.6 45.8Q24.4 45.2 28.6 42.4Z" fill="#a8322a"/>
+<!-- 唐裝上身 -->
+<path d="M37 19.6Q28.4 20.2 27.2 27L26.2 43.4Q37 46 47.8 43.4L46.8 27Q45.6 20.2 37 19.6Z" fill="url(#kfRobe)"/>
+<path d="M30.4 25Q29.6 34 30.2 42.6M43.8 25Q44.6 34 44 42.6" stroke="#10131e" stroke-width=".65" fill="none" opacity=".55"/>
+<path d="M32.6 24.6Q32 33 32.6 42" stroke="#fff" stroke-width=".55" fill="none" opacity=".22"/>
+<!-- 立領＋門襟盤扣 -->
+<path d="M33.2 19.4Q37 21 40.8 19.4L40.4 22.6Q37 24 33.6 22.6Z" fill="#171a26"/>
+<path d="M33.4 20.6Q37 22.1 40.6 20.6" stroke="#c8453a" stroke-width=".8" fill="none"/>
+<path d="M37 22.8V43.6" stroke="#f2efe6" stroke-width=".65" opacity=".85"/>
+${[25.6,29.6,33.6].map(y=>`<path d="M34.6 ${y}h4.8" stroke="#f2efe6" stroke-width="1.15" stroke-linecap="round"/><circle cx="37" cy="${y}" r=".95" fill="#c8453a"/><circle cx="36.7" cy="${y-.3}" r=".3" fill="#fff" opacity=".8"/>`).join('')}
+<!-- 熊掌徽 -->
+<circle cx="32.2" cy="27.4" r="3" fill="#c8453a"/><circle cx="32.2" cy="27.4" r="3" fill="none" stroke="#f2c14e" stroke-width=".6"/>
+<g fill="#fbf6ea"><ellipse cx="32.2" cy="28.4" rx="1.2" ry="1"/><circle cx="30.6" cy="26.5" r=".52"/><circle cx="32.2" cy="26" r=".55"/><circle cx="33.8" cy="26.5" r=".52"/></g>
+<!-- 腰帶 -->
+<path d="M26.6 37.2Q37 39.2 47.4 37.2L47.6 40.6Q37 42.6 26.4 40.6Z" fill="#c8453a"/>
+<path d="M26.8 38.2Q37 40.1 47.2 38.2" stroke="#f2c14e" stroke-width=".6" fill="none" opacity=".8"/>
+<rect x="28.2" y="37.6" width="3.6" height="3" rx="1" fill="#a8322a"/><path d="M28.9 38.6h2.2" stroke="#f2c14e" stroke-width=".55"/>
+<!-- 右臂抱拳於腰 -->
+<path d="M28.6 22.6Q21.8 26 21.4 33.4L26.8 35Q27.4 29.6 30.4 25.6Z" fill="#202434"/>
+<path d="M21.6 32.6Q24.2 34 26.8 34.2" stroke="#f2efe6" stroke-width="1.3" fill="none"/>
+<circle cx="24.6" cy="36.8" r="2.7" fill="#f0c49c"/><path d="M22.6 35.6h4M22.4 37.8h4.2" stroke="#d9a878" stroke-width=".75"/>
+<!-- 左臂格擋：掌心接觸木人樁臂 -->
+<path d="M45.4 22.8Q51.6 24.6 53.4 29.4L48.8 32.2Q46.4 28.4 43.6 26.2Z" fill="#202434"/>
+<path d="M52.8 28.8Q51 30.8 49 31.6" stroke="#f2efe6" stroke-width="1.3" fill="none"/>
+<path d="M52.4 27.6q3.4-.6 4.2 1.8q.6 2.4-1.8 3.4q-2.8 1-4.2-1.2q-1.2-2.6 1.8-4z" fill="#f0c49c"/>
+<path d="M53.4 28.4q1.6.2 2.4 1.2M53 30.4q1.8.4 2.8-.2" stroke="#d9a878" stroke-width=".6" fill="none"/>
+<path d="M57.8 26.4l1.6-1.6M58.4 33l1.6 1.4" stroke="#f2c14e" stroke-width=".9" stroke-linecap="round"/>
+<!-- 頭 -->
+<path d="M35.4 16.4h3.2l.3 4.2q-1.9 1-3.8 0z" fill="#e0aa7e"/>
+<ellipse cx="31.7" cy="13" rx="1" ry="1.6" fill="#f0c49c"/><ellipse cx="42.3" cy="13" rx="1" ry="1.6" fill="#f0c49c"/>
+<path d="M31.8 11.2Q31.8 5.2 37 5Q42.2 5.2 42.2 11.2Q42.2 16.6 39.6 18.4Q37 19.7 34.4 18.4Q31.8 16.6 31.8 11.2Z" fill="#f0c49c"/>
+<path d="M31.9 10.6Q32.4 5 37 4.8Q41.6 5 42.1 10.6Q39.6 8.8 37 8.9Q34.4 8.8 31.9 10.6Z" fill="#3e3832"/>
+<!-- 紅頭巾＋飄尾 -->
+<path d="M31.6 8.8Q37 6.8 42.4 8.8L42.3 10.9Q37 9.1 31.7 10.9Z" fill="#c8453a"/>
+<circle cx="37" cy="8.6" r="1.05" fill="#f2c14e"/><path d="M37 7.8v1.6M36.2 8.6h1.6" stroke="#a8322a" stroke-width=".5"/>
+<path d="M31.8 9.2Q26.6 8.6 22.8 11.6Q27 12.4 31.6 11.4Z" fill="#c8453a"/>
+<path d="M31.9 11Q27.4 12 24.6 15.6Q28.6 15 31.8 13.2Z" fill="#a8322a"/>
+<!-- 臉：正常對稱、專注眉、微笑、鬍鬚 -->
+<path d="M33.1 11.6q1.3-.8 2.6-.3M38.3 11.3q1.3-.5 2.6.3" stroke="#231d18" stroke-width=".85" fill="none" stroke-linecap="round"/>
+<g class="eye"><ellipse cx="34.4" cy="13" rx=".66" ry="1" fill="#33261c"/><circle cx="34.62" cy="12.65" r=".22" fill="#fff"/></g>
+<g class="eye"><ellipse cx="39.6" cy="13" rx=".66" ry="1" fill="#33261c"/><circle cx="39.78" cy="12.65" r=".22" fill="#fff"/></g>
+<path d="M37.25 14.1q.35.8-.15 1.25" stroke="#c98a5a" stroke-width=".5" fill="none" stroke-linecap="round"/>
+<ellipse cx="33.1" cy="15.1" rx="1.2" ry=".7" fill="#f49a94" opacity=".3"/><ellipse cx="40.9" cy="15.1" rx="1.2" ry=".7" fill="#f49a94" opacity=".3"/>
+<path d="M34.9 15.55q1.05-.75 2.1-.1q1.05-.65 2.1.1q-.95.75-2.1.15q-1.15.6-2.1-.15z" fill="#3e3832"/>
+<path d="M35.7 16.5q1.3 1 2.6 0" stroke="#8a3a2e" stroke-width=".75" fill="none" stroke-linecap="round"/>
+<path d="M33.4 16Q33.2 20.6 37 22.3Q40.8 20.6 40.6 16Q39.6 19 37 19.3Q34.4 19 33.4 16Z" fill="#3e3832" opacity=".92"/>
+<path d="M35.4 19.6q.3 1.3-.2 2.2M38.6 19.6q-.3 1.3.2 2.2" stroke="#26221e" stroke-width=".45" fill="none" opacity=".7"/>`;
