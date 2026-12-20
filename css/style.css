@@ -468,7 +468,6 @@ h2 .h2sub{display:inline-block;margin-left:8px;font-family:var(--sans);font-size
 .tcard.weird .w-ico{font-size:13px;letter-spacing:0}
 
 /* ---------- wildlife ---------- */
-.tcard.ani{background:#fbfdf8}
 .sub b.got{color:var(--muted);text-decoration:line-through;font-weight:600}
 
 /* ---------- reveal: who / progress / pin ---------- */
@@ -666,11 +665,8 @@ html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.
 .tcard .tc-prog.ok{color:#5f8a5c}
 .tcard .tc-prog.ok .tc-progbar b{background:#7aa35a}
 /* 稀有度：金線／銀線＋金印，不整框發光 */
-.tcard.tier3,.tcard.ani.rare{border-top:2px solid #c9a24a}
-.tcard.tier3 .tc-band>span:first-child::before,.tcard.ani.rare .tc-band>span:first-child::before{background:#c9a24a}
-.tcard.ani.uncommon{border-top:2px solid #c3c9cc}
-.tcard.ani.rare::after{content:"✦";position:absolute;right:7px;top:24px;color:#c9a24a;font-size:11px}
-.tcard.ani.rare.sel::after{content:"✓";top:auto;color:#fff;font-size:11px}
+.tcard.tier3{border-top:2px solid #c9a24a}
+.tcard.tier3 .tc-band>span:first-child::before{background:#c9a24a}
 @media (max-width:520px){
   .tcard .tc-text{font-size:11px;padding:0 8px 9px}
   .cardrow.sm .tcard .tc-text{display:none}
@@ -679,4 +675,87 @@ html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.
   .breathe,.eye{animation:none}
   .tc-progbar b{transition:none}
   .tcard.pick{transition:none}
+}
+
+/* 野生動物圖鑑：紙邊、分類剪影、分值。圖內保留完整動物與棲地。 */
+.tcard.ani{
+  --foil:var(--c);width:172px;padding:0 6px 10px;border-radius:10px;
+  background:#fffdf7;color:#373d40;text-align:center;line-height:1.35;overflow-wrap:anywhere;
+}
+.tcard.ani.rare{--foil:#b7832f;border-color:#d9b972;border-top:2px solid #c89a3d}
+.tcard.ani.uncommon{--foil:#768994;border-color:#aebcc3;border-top:2px solid #90a2ab}
+.ani-head,.ani-group,.ani-tag,.ani-points,.ani-nav{display:flex;align-items:center}
+.ani-head{justify-content:space-between;gap:4px;min-height:31px;padding:4px 3px;color:var(--c)}
+.ani-group{gap:5px;font:700 11.5px/1.2 var(--sans);text-align:left}
+.ani-group svg{width:16px;height:16px;flex:none}
+.ani-points{
+  flex:none;justify-content:center;border-radius:50%;width:21px;height:21px;
+  font:900 13px/1 var(--serif);color:#43392e;border:1px solid #cfc2af;background:#faf5ea;
+}
+.ani.rare .ani-points{background:#fae8b3;border-color:#cda349;color:#694416}
+.ani.uncommon .ani-points{background:#e3eaec;border-color:#9aaaaf;color:#3a5057}
+.ani .tc-art{overflow:hidden;border-radius:5px;flex:none}
+.ani .tc-art svg{aspect-ratio:4/3}
+.tcard.ani .tc-name{font-size:17px;line-height:1.35;letter-spacing:.06em;padding:7px 0 3px;text-wrap:balance}
+.ani-tag{gap:7px;justify-content:center;color:#766143;font-size:11px;font-weight:650;letter-spacing:.06em}
+.ani-tag::before,.ani-tag::after{content:"";width:15px;min-width:5px;height:1px;background:var(--foil);opacity:.55}
+.tcard.ani .tc-text{font-size:12px;line-height:1.55;color:#615e55;padding:6px 4px 0;text-wrap:balance}
+html[data-lang="zh"] .ani .tc-text{word-break:keep-all}
+.ani .aff-badge{margin:6px 3px 0}
+.ani-choice{align-items:stretch;gap:10px}
+.ani-choice .ani{width:min(204px,calc(50% - 5px))}
+.ani-choice .ani:focus-visible,.ani[data-animal]:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.ani-choice .ani:hover,.ani[data-animal]:hover{border-color:var(--c);box-shadow:0 4px 14px -8px var(--c)}
+.rv-cards .ani{width:min(166px,40vw)}
+.rv-cards .ani:only-child{width:min(218px,66vw)}
+.cardrow.sm .tcard.ani{width:110px;padding:0 4px 7px;border-radius:7px}
+.cardrow.sm .ani-head{padding:3px 1px;min-height:24px}
+.cardrow.sm .ani-group,.cardrow.sm .ani-tag{font-size:10px;letter-spacing:0;gap:3px}
+.cardrow.sm .ani-group svg{width:13px;height:13px}
+.cardrow.sm .ani-points{width:17px;height:17px;font-size:11px}
+.cardrow.sm .ani .tc-name{padding:5px 0 2px;font-size:13px;letter-spacing:.02em}
+.ani-zoom{width:12px;height:12px;margin-left:4px;color:var(--c);vertical-align:-1px}
+.ani[data-animal]{cursor:zoom-in}
+.cardrow.sm .ani[data-animal] .tc-text{display:none}
+.cardrow.sm .ani-tag::before,.cardrow.sm .ani-tag::after{width:8px}
+.cardrow.sm.ani-album{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,103px),1fr))}
+.cardrow.sm.ani-album .ani{width:100%}
+.ani-album .empty{grid-column:1/-1}
+html:not([data-lang="zh"]) .ani :is(.tc-name,.ani-tag){letter-spacing:0}
+.ani-detail{
+  border:0;border-radius:17px;width:min(352px,92vw);max-height:92vh;max-height:92dvh;
+  color:var(--ink);background:var(--card);padding:0;overscroll-behavior:contain;
+  box-shadow:0 16px 70px #1a241c40;
+}
+.ani-detail::backdrop{background:rgba(31,41,38,.55)}
+.ani-page{padding:11px 11px 0}
+.ani-page .ani{width:100%;padding:0 10px 12px;box-shadow:none}
+.ani-page .ani-head{min-height:40px}
+.ani-page .ani-group,.ani-page .ani-tag{font-size:14px}
+.ani-page .ani-group svg{height:21px;width:21px}
+.ani-page .ani-points{width:26px;height:26px;font-size:16px}
+.ani-page .ani .tc-name{font-size:23px;padding-top:10px}
+.ani-page .ani .tc-text{font-size:15px}
+.ani-parks{padding:12px 10px 6px;display:grid;gap:4px;font-size:13px;line-height:1.6;color:#635d51;text-align:center}
+.ani-parks b{color:#427459}
+.ani-nav{position:sticky;bottom:0;justify-content:center;gap:24px;padding:8px 0 14px;background:var(--card)}
+.ani-nav .btn{min-width:100px}
+.ani-prev,.ani-next{border-radius:50%;width:44px;height:44px;border:1px solid var(--line2);background:var(--paper);font:26px/1 var(--serif);cursor:pointer}
+@media(max-width:370px){
+  .ani-choice .ani{padding-inline:4px}
+  .rv-cards .ani{width:128px}
+  .tcard.ani .tc-name{font-size:14px}
+  .cardrow.sm.ani-album{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:540px) and (max-height:520px) and (orientation:landscape){
+  .ani-detail[open]{
+    width:min(94vw,600px);padding:10px;display:grid;align-items:center;
+    grid-template-columns:min(50%,60vh) 1fr;grid-template-rows:1fr auto;gap:6px;
+  }
+  .ani-page{display:contents}
+  .ani-page .ani{grid-row:1/3}
+  .ani-page .ani .tc-name{font-size:17px}
+  .ani-page .ani .tc-text,.ani-page .ani-tag{font-size:12px}
+  .ani-parks{font-size:14px}
+  .ani-nav{gap:15px}
 }

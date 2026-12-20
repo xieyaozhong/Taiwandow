@@ -714,7 +714,10 @@ function aiMeal(p,display,top){
 
 /* =================== dialogs =================== */
 function openModal(html, dismiss=false){ const sh=$('#sheet'); sh.innerHTML=html; sh.dataset.dismiss=dismiss?'1':''; $('#modal').classList.add('open'); sh.scrollTop=0; return sh; }
-function closeModal(){ $('#modal').classList.remove('open'); }
+function closeModal(){
+  $('#sheet .ani-detail')?.close();
+  $('#modal').classList.remove('open');
+}
 function setsMini(sets){
   if(!sets.length) return '<span class="empty">還沒有伴手禮</span>';
   return sets.map(s=>`<span class="set">${s.map(c=>`<span class="mini" style="--c:${SOUV_CATS[c.cat].color}" title="${esc(c.name)}">${souvArtSVG(c)}</span>`).join('')}</span>`).join('');
@@ -840,13 +843,16 @@ function openCollection(p, o={}){
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">${L`第 ${k+1} 組・${s.length} 種`}</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
     <h3 class="sec">小吃 <small>${p.meals.length} 道・${p.mealSpent} 元</small></h3><div class="cardrow sm">${p.meals.length?p.meals.map(m=>mealCardHTML(m)).join(''):'<span class="empty">還沒吃</span>'}</div>
     <h3 class="sec">祝福籤 <small>${p.bless.length} 支・結束時達成條件加分</small></h3><div class="cardrow sm">${p.bless.length?p.bless.map(id=>blessCardHTML(id,{p})).join(''):'<span class="empty">到廟宇擲筊求籤吧</span>'}</div>
-    <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id)).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
+    <h3 class="sec">野生動物圖鑑 <small>${(p.animals||[]).length}/${ANI_KEYS.length} 種・${p.bd.eco||0} 分</small></h3><div class="cardrow sm ani-album">${(p.animals||[]).length?p.animals.map(id=>aniCardHTML(id,{zoom:true})).join(''):'<span class="empty">還沒遇到野生動物（到保育區看看）</span>'}</div>
     ${(p.affs||[]).length?`<h3 class="sec">動物親和 <small>${p.affs.length} 次・+${p.bd.aff||0} 分</small></h3><div class="cardrow sm">${p.affs.map(id=>affCardHTML(id)).join('')}</div>`:''}
     ${(p.clashes||[]).length?`<h3 class="sec">動物爭執 <small>${p.clashes.length} 次・${p.bd.clash>0?'+':''}${p.bd.clash||0} 分</small></h3><div class="cardrow sm">${p.clashes.map(id=>clashCardHTML(id,{w:(p.clashRes||{})[id]})).join('')}</div>`:''}
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
     <h3 class="sec">溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
     <div class="foot">${o.back?'<button class="btn ghost" id="cBack">‹ 回到結算</button>':''}<button class="btn red" id="cOk">關閉</button></div>`, true);
+  sh.querySelectorAll('[data-animal]').forEach(btn=>{
+    btn.onclick=()=>openAnimalDetail(sh,p.animals,btn.dataset.animal);
+  });
   sh.querySelector('#cOk').onclick=closeModal;
   if(o.back) sh.querySelector('#cBack').onclick=()=>{ closeModal(); showResults(); };
 }
