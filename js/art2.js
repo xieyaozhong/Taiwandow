@@ -188,7 +188,8 @@ function avatarHTML(key, ring, size=40){
 }
 function avatarHTML0(key, ring, size=40){
   const P = PEOPLE[key];
-  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="${P.crop||'26.3 2.4 27.4 27.4'}" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,[...key].reduce((a,c)=>a+c.charCodeAt(0),0))}<g class="breathe">${P.art}</g></svg></span>`;
+  const art=P.bust ? `<rect width="80" height="60" fill="${tint(P.color,.85)}"/>${P.bust}` : portraitBG(P.color)+P.art;
+  return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="${P.crop||'26.3 2.4 27.4 27.4'}" xmlns="http://www.w3.org/2000/svg"><g class="breathe">${art}</g></svg></span>`;
 }
 function charCardHTML(id, o={}){
   const C = CHAR[id], P = PEOPLE[id];

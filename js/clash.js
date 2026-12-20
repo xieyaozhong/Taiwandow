@@ -42,7 +42,7 @@ const CLASH_COMMON = {mt:['macaque','magpie','muntjac','swinhoe']};
 function clashArtSVG(id){
   const C=CLASH_BY_ID[id], P=PEOPLE[C.ch];
   return memo('clash:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG('#c8602a',5)}
-    <g transform="translate(-10,15) scale(.62)">${P.art}</g><g transform="translate(34,14) scale(.58)">${ANI_ART[C.ani]||''}</g>
+    ${sceneFigure(P,1,37,52,.62)}<g transform="translate(34,14) scale(.58)">${ANI_ART[C.ani]||''}</g>
     <g transform="translate(40,13)"><circle r="7.4" fill="#fbf6ea" stroke="#c8602a" stroke-width="1.2"/><path d="M1.6 -6L-3 1h3l-2 6l5 -8h-3l2 -5z" fill="#f2b33d" stroke="#8a4a1e" stroke-width=".5"/></g>
     </svg>`);
 }

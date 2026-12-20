@@ -647,6 +647,10 @@ html[data-lang="en"] .tcard.bless .tc-art text.i18n,html[data-lang="th"] .tcard.
 .tcard.sel::after{background:#c0392b;width:18px;height:18px;font-size:11px;right:5px;bottom:5px}
 /* 人物卡：肖像即留白畫面，不加拱門框 */
 .tcard.char .tc-art,.tcard.enc .tc-art,.tcard.weird .tc-art{border-radius:0;box-shadow:none}
+@media (max-width:520px){
+  .tcard.char .tc-band{padding-inline:6px;letter-spacing:.04em}
+  .tcard.char .tc-band>span:first-child{gap:4px}
+}
 .tc-rel{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:0 8px 9px;font-size:10.5px}
 .tc-rel .rl,.tc-rel .rh{padding:1px 7px;border-radius:8px;background:#f6f1e6;color:#8d887c}
 .tc-rel .rl{background:#f9ecec;color:#b06a72}

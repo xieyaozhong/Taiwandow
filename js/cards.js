@@ -256,7 +256,7 @@ SOUV_ART['大理石杯墊'] = SH(40,52,26)
 function evArtSVG(id, owner, good){
   return memo(`ev:${id}:${owner}`, ()=>{
     const E=EV_BY_ID[id], P=PEOPLE[owner]||PEOPLE.photo, c=good?'#e2b84a':'#8a8f96';
-    let s=portraitBG(P.color)+`<g transform="translate(-13,4.6) scale(.86)">${P.art}</g>`;
+    let s=portraitBG(P.color)+sceneFigure(P,2,43,56,.86);
     if(good) s+=`<g stroke="${c}" stroke-width="1.1" stroke-linecap="round" opacity=".8">${[0,1,2,3,4,5,6,7].map(k=>{const a=k*Math.PI/4+.2, x1=58+Math.cos(a)*15.6, y1=27+Math.sin(a)*15.6, x2=58+Math.cos(a)*19, y2=27+Math.sin(a)*19; return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;}).join('')}</g>`;
     else s+=`<g fill="#c9ced3"><ellipse cx="52" cy="11" rx="6" ry="3.4"/><ellipse cx="58" cy="9.4" rx="5" ry="3.8"/><ellipse cx="64" cy="11.4" rx="5.4" ry="3"/></g><path d="M55 15l-1.4 3M60 15.4l-1.4 3M65 15l-1.4 3" stroke="#9fb6c8" stroke-width=".8" stroke-linecap="round"/>`;
     s+=`<circle cx="58" cy="28" r="13.4" fill="#fffdf8" stroke="${good?tint(c,.3):'#c9ced3'}" stroke-width="1.2"/><circle cx="58" cy="28" r="11.4" fill="${good?tint(c,.82):'#eef0f2'}"/>`;
