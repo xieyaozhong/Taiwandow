@@ -837,7 +837,18 @@ function scoreRows(p){
 }
 function openCollection(p, o={}){
   const C=CHAR[p.char];
-  const sh=openModal(`<div class="colhead">${charCardHTML(p.char,{color:p.color,cls:"mini-char"})}<div><h2>${L`${esc(p.name)}的行囊`}</h2><p class="sub" style="margin:0">${C.title}・${C.name}｜${p.score} 分・${p.coins} 元</p><p class="sub" style="margin-top:6px">${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}</p></div></div>
+  const sh=openModal(`<div class="colhead">
+    <div class="tcard char mini-char" style="--c:${p.color}">
+      <div class="tc-band"><span class="coin" title="${L`起始 ${C.coins} 元`}">${C.coins}</span></div>
+      <div class="tc-art">${portraitSVG(p.char)}</div>
+      <div class="tc-name">${C.name}</div><div class="tc-role">${C.title}</div>
+    </div>
+    <div class="col-profile">
+      <h2>${L`${esc(p.name)}的行囊`}</h2>
+      <p class="sub">${p.score} 分・${p.coins} 元</p>
+      <p>${C.ability}</p><div class="tc-rel">${relSummary(p.char)}</div>
+      ${p.ach.map(a=>`<span class="ach">${esc(a)}</span>`).join(' ')}
+    </div></div>
     <h3 class="sec">分數計算 <small>${state.over?'最後總分':'目前'} ${p.score} 分</small></h3>${scoreRows(p)}
     <h3 class="sec">風景</h3><div class="panos">${PANO_KEYS.map(t=>`<div class="panorow"><span>${PANOS[t].full} ${p.pano[t]}/${PANOS[t].n}</span><div style="max-width:${PANOS[t].n*66}px">${panoStripSVG(t,p.pano[t])}</div></div>`).join('')}</div>
     <h3 class="sec">伴手禮 <small>${p.souvN} 件</small></h3>${p.sets.length?p.sets.map((s,k)=>`<div class="setrow"><span class="setlbl">${L`第 ${k+1} 組・${s.length} 種`}</span><div class="cardrow sm">${s.map(c=>souvCardHTML(c)).join('')}</div></div>`).join(''):'<p class="empty">還沒有伴手禮</p>'}
@@ -1057,7 +1068,7 @@ function renderSetup(){
     return `<div class="slot">${pawnFigure(COLORS[i],'',34)}
       <input data-i="${i}" class="nm" maxlength="8" placeholder="${c.ai?'電腦（用角色名）':tr('旅人')+(i+1)}" value="${esc(c.name==='你'&&LANG!=='zh'?({en:'You',ja:'あなた',th:'คุณ'})[LANG]:c.name)}">
       <div class="segc"><button data-i="${i}" data-ai="0" class="${!c.ai?'on':''}">玩家</button><button data-i="${i}" data-ai="1" class="${c.ai?'on':''}">電腦</button></div>
-      <button class="charbtn" data-i="${i}">${ch?avatarHTML(ch.id,COLORS[i],40):'<span class="ce">🎲</span>'}<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
+      <button class="charbtn" data-i="${i}">${ch?avatarHTML(ch.id,COLORS[i],40):randomAvatar()}<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局隨機分配，各有不同起始金錢與能力'}</small></span><span class="chev">›</span></button></div>`; }).join('');
   $('#slots').querySelectorAll('input.nm').forEach(el=>el.oninput=()=>{ setupCfg[+el.dataset.i].name=el.value.trim(); });
   $('#slots').querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{ setupCfg[+b.dataset.i].ai=b.dataset.ai==='1'; renderSetup(); });
   $('#slots').querySelectorAll('.charbtn').forEach(b=>b.onclick=()=>pickChar(+b.dataset.i));
@@ -1069,12 +1080,33 @@ function renderRouteSeg(el, onPick){
   el.innerHTML = [['random','🎲 隨機'],['W','西部'],['E','東部']].map(([v,l])=>`<button class="${cur===v?'on':''}" data-v="${v}">${l}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ onPick(b.dataset.v); el.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); });
 }
+// 同機與連線共用選角畫面。隨機放在末格，讓旅人照原本的順序排列。
+function showCharPicker(taken, current, choose, online=false){
+  const cards = [...CHARS.map(c=>c.id),'random'].map(id=>{
+    const disabled = id!=='random' && taken.includes(id), selected = id===current;
+    return charCardHTML(id, {choice:true, disabled, selected,
+      cls: disabled ? 'dis' : selected ? 'pick sel' : 'pick'});
+  });
+  const sh = openModal(`<div class="folio-head">
+      <h2>選擇角色</h2><span class="folio-brand" aria-hidden="true">TAIWANDŌ</span>
+      <button type="button" class="folio-random">${randomAvatar()}隨機</button>
+      <button type="button" class="folio-close" aria-label="關閉">×</button>
+    </div>
+    <p class="sub">每位旅人的起始金錢（右上角）與特殊能力都不同。${online&&taken.some(id=>id!=='random')?'灰色的角色已經被房間裡的人選走了。':''}</p>
+    <div class="cardrow chars">${cards.join('')}</div>`,true);
+  const select = id=>{ closeModal(); choose(id); };
+  const header = sh.querySelector('.folio-head');
+  header.querySelector('.folio-random').onclick=()=>select('random');
+  header.querySelector('.folio-close').onclick=closeModal;
+  sh.querySelectorAll('.tcard.pick').forEach(b=>b.onclick=()=>select(b.dataset.c));
+  for(const part of [header,sh.querySelector('.chars')]){
+    part.onkeydown=e=>{ if(e.key==='Escape') closeModal(); };
+  }
+  header.querySelector('.folio-close').focus({preventScroll:true});
+}
 function pickChar(i){
-  const taken=setupCfg.map((c,k)=>k!==i?c.char:null).filter(c=>c&&c!=='random');
-  const sh=openModal(`<h2>選擇角色</h2><p class="sub">每位旅人的起始金錢（右上角）與特殊能力都不同。</p>
-    <div class="cardrow chars"><div class="tcard char pick rand" data-c="random" style="--c:#8a7f72"><div class="tc-band"><span>隨機</span></div><div class="tc-art randart">🎲</div><div class="tc-name">交給命運</div><div class="tc-text">開局隨機分配一位還沒被選走的角色。</div></div>
-    ${CHARS.map(c=>charCardHTML(c.id,{cls: taken.includes(c.id)?'dis':(setupCfg[i].char===c.id?'pick sel':'pick')})).join('')}</div>`, true);
-  sh.querySelectorAll('.tcard.pick').forEach(b=>b.onclick=()=>{ setupCfg[i].char=b.dataset.c; closeModal(); renderSetup(); });
+  const taken=setupCfg.filter((_,k)=>k!==i).map(c=>c.char);
+  showCharPicker(taken,setupCfg[i].char,id=>{setupCfg[i].char=id; renderSetup();});
 }
 function startFromSetup(){
   const picks=setupCfg.map(c=>c.char).filter(c=>c!=='random');

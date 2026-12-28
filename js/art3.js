@@ -88,6 +88,7 @@ const BLESS_SYM = {
   wheel:`<circle cx="40" cy="32" r="6.4" fill="none" stroke="${GOLD}" stroke-width="2"/><circle cx="40" cy="32" r="1.6" fill="${GOLD}"/><path d="M33 26q-3 -4 0 -7q0 4 3 5M47 26q3 -4 0 -7q0 4 -3 5M40 23q-2 -4 0 -6q2 2 0 6" fill="#f08a3e"/>`,
 };
 function blessArtSVG(b){
+  if(Object.hasOwn(BLESS,b.id)) return printSVG('blessing',b.id,true);
   // 祝福籤：紙面留白中一張朱紅籤，淡金線框＋小印章；籤筒香煙退到兩側淡影
   return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${stageBG('#c8453a',[...b.god].reduce((a,c)=>a+c.charCodeAt(0),0))}
   <g opacity=".4"><path d="M13 24h9l-1 24h-7z" fill="#c9a878"/>${[15,17.6,20.2].map((x,k)=>`<rect x="${x}" y="${15-k%2*2}" width="1.3" height="10" fill="#d9b47a"/>`).join('')}

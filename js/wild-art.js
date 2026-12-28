@@ -346,6 +346,7 @@ const {ANI_ART, aniArtSVG}=(()=>{
     macaque:[autumn,verge(true)]
   };
   function aniArtSVG(id){
+    if(Object.hasOwn(ANIMALS,id)) return printSVG('animal',id);
     return memo('ani:'+id,()=>{
       const [back,front='']=habitats[id];
       return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${back}${ANI_ART[id]}${front}</svg>`;

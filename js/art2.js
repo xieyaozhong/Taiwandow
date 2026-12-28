@@ -166,22 +166,10 @@ const PEOPLE = {
 
 const ART_CACHE = new Map();
 const memo = (k, f) => { let v=ART_CACHE.get(k); if(v===undefined){ v=f(); ART_CACHE.set(k,v); } return v; };
-/* 肖像背景：依角色主色的水彩小場景（太陽、遠山、波浪、地面），每個人像一張旅行明信片 */
-function portraitBG(color){
-  const pid='bgw'+color.slice(1);
-  return `<rect width="80" height="60" fill="${PAPER}"/>`
-    + `<defs><pattern id="${pid}" width="9" height="4.6" patternUnits="userSpaceOnUse"><path d="M0 4.4a4.5 4.5 0 0 1 9 0" fill="none" stroke="${tint(color,.55)}" stroke-width=".55"/><path d="M-4.5 2.2a4.5 4.5 0 0 1 9 0M4.5 2.2a4.5 4.5 0 0 1 9 0" fill="none" stroke="${tint(color,.55)}" stroke-width=".55"/></pattern>`
-    + `<clipPath id="${pid}c"><circle cx="40" cy="30" r="26.5"/></clipPath></defs>`
-    + `<circle cx="40" cy="30" r="26.5" fill="${tint(color,.86)}"/>`
-    + `<rect x="13.5" y="3.5" width="53" height="53" fill="url(#${pid})" opacity=".16" clip-path="url(#${pid}c)"/>`
-    + `<circle cx="40" cy="30" r="26.5" fill="none" stroke="${tint(color,.6)}" stroke-width=".55"/>`
-    + `<path d="M12 57.4Q40 55.4 68 57.4" stroke="${tint(color,.45)}" stroke-width=".7" fill="none"/>`;
-}
+// 雙人事件以紙底留白銜接兩張原畫，讓角色各自的淡彩圓景完整顯示。
+function portraitBG(){ return `<rect width="80" height="60" fill="${PAPER}"/>`; }
 function portraitSVG(key){
-  const P = PEOPLE[key]; if(!P) return '';
-  const seed = [...key].reduce((a,c)=>a+c.charCodeAt(0),0);
-  // 人物微偏左下、縮小一號，讓天空留白；右下小印章點綴
-  return memo('p:'+key, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(P.color,seed)}<g transform="translate(2.2,1) scale(.945)"><g class="breathe">${P.art}</g></g>${sealSVG(72.5,51.5)}</svg>`);
+  return PEOPLE[key] || key==='random' ? printSVG('people',key,true) : '';
 }
 function avatarHTML(key, ring, size=40){
   return memo(`a:${key}:${ring}:${size}`, ()=>avatarHTML0(key, ring, size));
@@ -192,11 +180,17 @@ function avatarHTML0(key, ring, size=40){
   return `<span class="avatar" style="--ring:${ring||P.color};width:${size}px;height:${size}px"><svg viewBox="${P.crop||'26.3 2.4 27.4 27.4'}" xmlns="http://www.w3.org/2000/svg"><g class="breathe">${art}</g></svg></span>`;
 }
 function charCardHTML(id, o={}){
-  const C = CHAR[id], P = PEOPLE[id];
-  return `<div class="tcard char ${o.cls||''}" data-c="${id}" style="--c:${o.color||P.color}">
-    <div class="tc-band"><span>${C.title}</span><span class="coin">${C.coins}</span></div>
-    <div class="tc-art">${portraitSVG(id)}</div><div class="tc-name">${o.player?`<small class="tc-player" style="color:${o.color}">${o.player}</small>`:''}${C.name}</div>
-    <div class="tc-text">${C.ability}</div>${typeof relSummary==='function'?`<div class="tc-rel">${relSummary(id)}</div>`:''}${o.extra||''}</div>`;
+  const random = id==='random';
+  const C = random ? {name:'交給命運',title:'隨機',ability:'開局隨機分配一位還沒被選走的角色。'} : CHAR[id];
+  const color = o.color || (random?'#95703d':PEOPLE[id].color);
+  const tag = o.choice ? 'button' : 'div';
+  const attr = o.choice ? `type="button" aria-pressed="${!!o.selected}" ${o.disabled?'disabled':''}` : '';
+  const rel = random ? '' : relSummary(id);
+  return `<${tag} ${attr} class="tcard char ${random?'rand':''} ${o.cls||''}" data-c="${id}" style="--c:${color}">
+    <span class="tc-band">${o.player?`<small class="tc-player" style="color:${color}">${o.player}</small>`:''}${random?'':`<span class="coin" title="${L`起始 ${C.coins} 元`}">${C.coins}</span>`}</span>
+    <span class="tc-art">${portraitSVG(id)}</span>
+    <span class="tc-name">${C.name}</span><span class="tc-role">${C.title}</span>
+    <span class="tc-text">${C.ability}</span>${rel?`<span class="tc-rel">${rel}</span>`:''}${o.extra||''}</${tag}>`;
 }
 
 /* ---------- snacks (viewBox 0 0 80 60) ---------- */

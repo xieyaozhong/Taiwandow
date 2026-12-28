@@ -3,15 +3,13 @@
 let onlineChar = (store.get('taiwandow-online')||{}).char || 'random';
 function renderOnChar(){
   const ch=CHAR[onlineChar];
-  $('#onChar').innerHTML = (ch?avatarHTML(ch.id,'#b9493f',40):'<span class="ce">🎲</span>')+`<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局時隨機分配，若跟別人重複也會重抽'}</small></span><span class="chev">›</span>`;
+  $('#onChar').innerHTML = (ch?avatarHTML(ch.id,'#b9493f',40):randomAvatar())+`<span><b>${ch?ch.title+'・'+ch.name:'隨機角色'}</b><small>${ch?L`起始 ${ch.coins} 元｜${ch.ability}`:'開局時隨機分配，若跟別人重複也會重抽'}</small></span><span class="chev">›</span>`;
 }
 function pickCharOnline(cb, selfCid){
   const me = selfCid || NET.id;
   const taken = isOnline() ? NET.lobby.filter(p=>p.cid!==me).map(p=>p.char) : [];
-  const sh=openModal(`<h2>選擇角色</h2><p class="sub">每位旅人的起始金錢（右上角）與特殊能力都不同。${taken.length?'灰色的角色已經被房間裡的人選走了。':''}</p>
-    <div class="cardrow chars"><div class="tcard char pick rand" data-c="random" style="--c:#8a7f72"><div class="tc-band"><span>隨機</span></div><div class="tc-art randart">🎲</div><div class="tc-name">交給命運</div><div class="tc-text">開局隨機分配一位還沒被選走的角色。</div></div>
-    ${CHARS.map(c=>charCardHTML(c.id,{cls: taken.includes(c.id)?'dis':'pick'})).join('')}</div>`, true);
-  sh.querySelectorAll('.tcard.pick').forEach(b=>b.onclick=()=>{ closeModal(); cb(b.dataset.c); });
+  const current = isOnline() ? NET.lobby.find(p=>p.cid===me)?.char : onlineChar;
+  showCharPicker(taken, current, cb, true);
 }
 function switchMode(m){
   $('#modeTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));

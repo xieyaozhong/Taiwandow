@@ -142,6 +142,8 @@ const SPRING_SCENES = {
   '蘇澳冷泉':{sky:'#e4eff5', water:'#9fd0e8', steam:0, back:'cold'},
 };
 function springArtSVG(name){
+  const place=name.replace(/溫泉$/, '');
+  if(Object.hasOwn(SPRING_SCENES,place) || ['清水地熱','大坑','旭海'].includes(place)) return printSVG('spring',place);
   return memo('sp:'+name, ()=>{
   const S=SPRING_SCENES[name]||SPRING_SCENES['北投'], w=S.water, wd=shade(w,.16), wl=tint(w,.5);
   let s=`<rect width="80" height="60" fill="#fffdf8"/><rect width="80" height="44" fill="${S.sky}" opacity=".8"/>`;
@@ -216,12 +218,14 @@ function itemStage(color, kind){
   return s;
 }
 souvArtSVG = function(c){
+  if(Object.hasOwn(SOUV_BY_NAME,c.name)) return printSVG('gift',c.name);
   return memo('s2:'+c.name, ()=>{
     const S=SOUV_CATS[c.cat], r=SOUV_BY_NAME[c.name];
     return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${itemStage(S.color,'souv')}<g transform="translate(3.2,2.4) scale(.92)">${SOUV_ART[(r&&r.art)||c.name]||SOUV_ART[c.name]||''}</g></svg>`;
   });
 };
 mealArtSVG = function(c){
+  if(Object.hasOwn(MEAL_BY_NAME,c.name)) return printSVG('meal',c.name);
   return memo('m2:'+c.name, ()=>{
     const r=MEAL_BY_NAME[c.name];
     return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${itemStage('#b9493f','meal')}<g transform="translate(3.2,2) scale(.92)">${MEAL_ART[(r&&r.art)||c.name]||MEAL_ART[c.name]||''}</g></svg>`;
