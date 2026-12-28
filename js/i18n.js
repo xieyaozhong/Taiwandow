@@ -281,7 +281,7 @@ function i18nApplyStatic(){
   document.title = LANG==='zh' ? i18nApplyStatic.title : (dictOf()['台灣道 Taiwandō — 從基隆到墾丁的環島旅行桌遊'] || 'Taiwandō');
   document.documentElement.lang = {zh:'zh-Hant-TW', en:'en', ja:'ja', th:'th'}[LANG];
   document.documentElement.dataset.lang = LANG;
-  document.querySelectorAll('.langcur').forEach(b=>TC.set.call(b, '🌐 '+LANGS.find(x=>x[0]===LANG)[b.id==='btnLang'?2:1]));
+  document.querySelectorAll('.langcur').forEach(b=>TC.set.call(b, LANGS.find(x=>x[0]===LANG)[b.id==='btnLang'?2:1]));
 }
 
 /* ---------- 載入字典、切換語言 ---------- */
@@ -300,7 +300,7 @@ function setLang(l){
   });
 }
 function pickLang(){
-  const sh=openModal(`<h2>🌐 語言 Language</h2><div class="langs">${LANGS.map(([k,name])=>`<button class="langbtn ${k===LANG?'on':''}" data-l="${k}">${name}</button>`).join('')}</div>`, true);
+  const sh=openModal(`<h2 class="language-title">語言 Language</h2><div class="langs">${LANGS.map(([k,name])=>`<button class="langbtn ${k===LANG?'on':''}" data-l="${k}">${name}</button>`).join('')}</div>`, true);
   // 選單本身不翻，四種語言都照原樣顯示
   sh.querySelectorAll('.langbtn').forEach(b=>{ TC.set.call(b, LANGS.find(x=>x[0]===b.dataset.l)[1]); b.onclick=()=>{ closeModal(); setLang(b.dataset.l); }; });
 }

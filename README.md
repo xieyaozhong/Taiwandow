@@ -67,7 +67,8 @@ GitHub Pages 只能放靜態網頁，所以連線透過公開的 MQTT 中繼伺�
 純 HTML／CSS／JavaScript，不需要建置，由 GitHub Pages 直接從 `main` 分支部署。地圖和卡片構圖使用 SVG，水彩插畫使用 WebP。
 
 - `index.html`：頁面骨架
-- `css/style.css`、`css/folio.css`：遊戲介面與卡片樣式
+- `css/style.css`、`css/folio.css`、`css/journey.css`：基礎版面、卡片與水彩旅行介面
+- `manifest.webmanifest`、`icons/`：旅行貓阿奇的瀏覽器、Apple 主畫面和 PWA 圖示。Android 裁切版使用獨立的 512 像素 PNG。
 - `js/folio.js`：卡圖載入、人物取景與風景長卷
 - `js/cards.js`：名產、小吃、溫泉與事件卡構圖
 - `js/data.js`：地點、角色、卡牌資料
@@ -96,6 +97,7 @@ GitHub Pages 只能放靜態網頁，所以連線透過公開的 MQTT 中繼伺�
 
 卡圖以內建影像生成工具繪製，存放於 `art/`。插畫與文字分開，遊戲按目前語言顯示卡名、價格、效果與進度。
 
+- `ui/` 包含台灣海岸封面、五款行李、地標、地點、旅途事件和操作圖示。棋盤、圖例與遊戲規則共用相同的地點插圖。
 - `people/` 包含 19 位旅人、14 位偶遇人物、8 組怪人和隨機角色的行李箱。棋子與頭像共用全身畫，取景座標在 `js/folio.js` 的 `faces`。
 - `animal/` 包含 18 種動物與棲地。點選行囊裡的動物卡可放大查看特徵與遊戲中的保育區，按畫面箭頭或鍵盤左右鍵可翻閱已收集的動物。
 - `blessing/` 包含 14 位神明。人物、動物、神明的檔名採用各自的遊戲 ID。

@@ -533,7 +533,7 @@ function renderLobby(){
   const rows = NET.lobby.map((pl,i)=>{
     const ch = CHAR[pl.char];
     const online = pl.ai || pl.cid===(NET.lobby[0]&&NET.lobby[0].cid) || !isHost() || (now-(NET.seen[pl.cid]||0) < 25000);
-    return `<li style="--pc:${COLORS[i]}">${ch?avatarHTML(ch.id,COLORS[i],38):`<span class="ce">${pl.ai?'🤖':'🎲'}</span>`}
+    return `<li style="--pc:${COLORS[i]}">${ch?avatarHTML(ch.id,COLORS[i],38):packArt(i)}
       <div class="lname"><b>${esc(pl.ai?(ch?ch.name:'電腦'):(pl.name||'旅人'))}</b>${pl.cid===NET.id?' <small>（你）</small>':''}${i===0?' <small>房主</small>':''}<small class="lch">${pl.ai&&ch?'電腦・':''}${ch?`${ch.title}・${ch.name}`:'隨機角色'}</small></div>
       <span class="ldot ${online?'on':''}"></span>
       ${!NET.started && (pl.cid===NET.id || (isHost() && pl.ai)) ? `<button class="btn ghost sm" data-pick="${esc(pl.cid)}">換角色</button>`:''}

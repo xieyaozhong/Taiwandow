@@ -56,7 +56,7 @@ function affCardHTML(id, o={}){
 // 角色卡上標出親和的動物
 {
   const relSummary1 = relSummary;
-  relSummary = ch => { const as=affsOfChar(ch); return relSummary1(ch) + (as.length ? `<span class="rh">💚 ${as.map(a=>ANIMALS[a.ani].name).join('、')}</span>` : ''); };
+  relSummary = ch => { const as=affsOfChar(ch); return relSummary1(ch) + (as.length ? `<span class="rh">${uiArt('greenheart','動物親和')} ${as.map(a=>ANIMALS[a.ani].name).join('、')}</span>` : ''); };
 }
 
 // 在風景格也可能巧遇親和的動物（山景、海景、田景各有常見的動物），巧遇就直接收進圖鑑

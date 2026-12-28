@@ -27,10 +27,10 @@ ABIL.consort_rewind = {ch:'consort', title:'時光倒流', text:'穿越回剛才
 
 /* =================== 事件、喜歡／討厭 =================== */
 CHAR_EVENTS.push(
-  {id:'consort_g', ch:'consort', pts:3,  icon:'🎬', title:'古裝劇顧問', text:'劇組發現她的宮廷禮儀太道地，請她當顧問。', when:'停在老街時（40%）', cond:(p,c)=>c.sp.type==='shop', chance:.4},
-  {id:'consort_b', ch:'consort', pts:-2, icon:'📱', title:'手機是妖物', text:'口袋裡的手機突然響起，她嚇得把它丟進荷花池。', when:'停在偶遇時（35%）', cond:(p,c)=>c.sp.type==='meet', chance:.35},
+  {id:'consort_g', ch:'consort', pts:3,  icon:'film', title:'古裝劇顧問', text:'劇組發現她的宮廷禮儀太道地，請她當顧問。', when:'停在老街時（40%）', cond:(p,c)=>c.sp.type==='shop', chance:.4},
+  {id:'consort_b', ch:'consort', pts:-2, icon:'phone', title:'手機是妖物', text:'口袋裡的手機突然響起，她嚇得把它丟進荷花池。', when:'停在偶遇時（35%）', cond:(p,c)=>c.sp.type==='meet', chance:.35},
 );
-PAIR_EVENTS.push({id:'p_consort_volcano', a:'consort', b:'volcano', icon:'👑', title:'參見皇上', text:'琳妃把屯哥當成皇上跪下請安，屯哥當場宣布大赦天下。', pts:{consort:2, volcano:2}});
+PAIR_EVENTS.push({id:'p_consort_volcano', a:'consort', b:'volcano', icon:'crown', title:'參見皇上', text:'琳妃把屯哥當成皇上跪下請安，屯哥當場宣布大赦天下。', pts:{consort:2, volcano:2}});
 ['consort_g','consort_b'].forEach(id=>EV_BY_ID[id]=CHAR_EVENTS.find(e=>e.id===id));
 EV_BY_ID.p_consort_volcano = {...PAIR_EVENTS[PAIR_EVENTS.length-1], pair:true};
 RELS.push(
@@ -136,9 +136,9 @@ function aiRewind(p, recs, js){
 }
 function askRewind(p, opts, left, sp){
   return new Promise(res=>{
-    const sh=openModal(`<h2>時光倒流<small class="h2sub">${esc(sp.full)}</small></h2>
+    const sh=openModal(`<h2>${uiArt('alarm')} 時光倒流<small class="h2sub">${esc(sp.full)}</small></h2>
       <p class="sub">${L`進夜市前，可以穿越回這段路上的某個時刻，把當時的決定重來一次（還剩 <b>${left}</b> 次）。`}走過的路不會變；看運氣的結果會重新來過，可能更好也可能更糟。</p>
-      <div class="encopts tt">${opts.map(o=>`<button class="encopt" data-j="${o.j}" ${o.no?'disabled':''}><b>⏳ ${esc(o.t)}</b><small>${esc(o.d)}${o.no?`<br><span class="bad">${esc(o.no)}</span>`:''}</small></button>`).join('')}</div>
+      <div class="encopts tt">${opts.map(o=>`<button class="encopt" data-j="${o.j}" ${o.no?'disabled':''}><b>${uiArt('alarm')} ${esc(o.t)}</b><small>${esc(o.d)}${o.no?`<br><span class="bad">${esc(o.no)}</span>`:''}</small></button>`).join('')}</div>
       <div class="foot"><button class="btn ghost" id="rwNo">不用了，去逛夜市</button></div>`);
     sh.querySelectorAll('.encopt[data-j]').forEach(b=>b.onclick=()=>{ if(b.disabled) return; closeModal(); res(+b.dataset.j); });
     sh.querySelector('#rwNo').onclick=()=>{ closeModal(); res(null); };

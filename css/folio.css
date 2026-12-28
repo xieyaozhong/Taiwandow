@@ -17,10 +17,10 @@
   box-shadow: 0 2px 3px #684d2510, 0 8px 15px -13px #70442166;
 }
 .tcard .tc-art { background: transparent; isolation: auto }
-.tcard .tc-art > svg, .travel-portraits img, .random-avatar {
+.tcard .tc-art > svg, .random-avatar {
   mix-blend-mode: multiply;
 }
-.tcard .tc-art > svg.print, .travel-portraits img, .random-avatar { filter: brightness(1.05) contrast(1.045) }
+.tcard .tc-art > svg.print, .random-avatar { filter: brightness(1.05) contrast(1.045) }
 .tcard .tc-art > svg:not(.print) image { mix-blend-mode: multiply; filter: brightness(1.05) contrast(1.045) }
 .tcard .tc-art svg.portrait-print { height: 166px; width: 100% }
 .tcard .tc-band {
@@ -169,7 +169,7 @@
   border-bottom: 1px solid #be9d72;
 }
 .folio-head h2 { margin: 0; font-size: 25px; font-weight: 600; letter-spacing: .22em; display: flex; align-items: center; gap: 16px }
-.folio-head h2::before, .setup .hero-seal {
+.folio-head h2::before, .seal {
   background: var(--folio-seal);
   color: #ffefd7;
   border: 2px solid var(--folio-seal);
@@ -287,21 +287,7 @@
 }
 
 /* 選角入口 */
-.travel-portraits {
-  display: flex;
-  justify-content: center;
-  margin: 24px auto 8px;
-  align-items: flex-end;
-  padding: 12px 0;
-  border-block: 1px solid var(--folio-rule);
-  background: #faf4e8;
-}
-.setup .hero { color: var(--folio-ink) }
-.setup .hero p { color: #5c5040 }
-.travel-portraits img { width: 33%; min-width: 0; height: 182px; object-fit: contain; object-position: center bottom }
-.travel-portraits img + img { border-left: 1px solid #e5dcca }
 .charbtn { background: #fffbf2; color: var(--folio-ink); border-color: var(--folio-rule); border-radius: 6px }
 .charbtn:hover { border-color: #ad7950 }
 .charbtn small { color: #72624f }
 .random-avatar { flex: none; width: 40px; height: 44px; object-fit: cover; object-position: 50% 66% }
-@media (max-width: 820px) { .travel-portraits { display: none } }

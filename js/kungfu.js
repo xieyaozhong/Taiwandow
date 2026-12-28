@@ -33,11 +33,11 @@ Object.assign(ABIL, {
 
 /* =================== 事件、喜歡／討厭、動物 =================== */
 CHAR_EVENTS.push(
-  {id:'kungfu_g', ch:'kungfu', pts:3,  icon:'🙇', title:'廟口收徒', text:'廟口的阿伯們看他打了一套拳，當場要拜他為師。', when:'停在廟宇時（40%）', cond:(p,c)=>c.sp.type==='temple', chance:.4},
-  {id:'kungfu_b', ch:'kungfu', pts:-2, icon:'😖', title:'閃到腰',   text:'一口氣走太遠還邊走邊練功，結果真的閃到腰。', when:'一次走 5 步以上（35%）', cond:(p,c)=>c.steps>=5, chance:.35},
+  {id:'kungfu_g', ch:'kungfu', pts:3,  icon:'temple', title:'廟口收徒', text:'廟口的阿伯們看他打了一套拳，當場要拜他為師。', when:'停在廟宇時（40%）', cond:(p,c)=>c.sp.type==='temple', chance:.4},
+  {id:'kungfu_b', ch:'kungfu', pts:-2, icon:'patch', title:'閃到腰',   text:'一口氣走太遠還邊走邊練功，結果真的閃到腰。', when:'一次走 5 步以上（35%）', cond:(p,c)=>c.steps>=5, chance:.35},
 );
 ['kungfu_g','kungfu_b'].forEach(id=>EV_BY_ID[id]=CHAR_EVENTS.find(e=>e.id===id));
-PAIR_EVENTS.push({id:'p_kungfu_punk', a:'kungfu', b:'punk', icon:'🥋', title:'拜師學藝', text:'阿至想找熊師傅比劃，三招就被制伏，當場跪下拜師。', pts:{kungfu:2, punk:2}});
+PAIR_EVENTS.push({id:'p_kungfu_punk', a:'kungfu', b:'punk', icon:'uniform', title:'拜師學藝', text:'阿至想找熊師傅比劃，三招就被制伏，當場跪下拜師。', pts:{kungfu:2, punk:2}});
 EV_BY_ID.p_kungfu_punk = {...PAIR_EVENTS[PAIR_EVENTS.length-1], pair:true};
 RELS.push(
   {id:'kungfu_grandpa', a:'kungfu', to:['grandpa'], like:true,  label:'退休老師', title:'晨運夥伴', say:'熊師傅和{b}在公園一起打太極、甩手功', eff:{aPts:1, bPts:1}},
@@ -62,10 +62,10 @@ function kfUse(p, what){
 /* =================== 浪子踢球 =================== */
 function askKick(p, specs, what){
   return new Promise(res=>{
-    const sh=openModal(`<h2>浪子踢球？<small class="h2sub">這段旅程還能踢 1 次</small></h2>
+    const sh=openModal(`<h2>${uiArt('soccer')} 浪子踢球？<small class="h2sub">這段旅程還能踢 1 次</small></h2>
       <p class="sub">${L`翻到的${esc(what)}不滿意的話，可以一腳踢飛、重翻一次（踢掉的就拿不回來了）。`}</p>
       <div class="cardrow">${(specs||[]).map(specHTML).join('')}</div>
-      <div class="foot"><button class="btn ghost" id="kNo">不用，就這些</button><button class="btn red" id="kGo">⚽ 一腳踢飛重翻</button></div>`);
+      <div class="foot"><button class="btn ghost" id="kNo">不用，就這些</button><button class="btn red" id="kGo">${tr('⚽ 一腳踢飛重翻').replace('⚽ ','')}</button></div>`);
     sh.querySelector('#kGo').onclick=()=>{ closeModal(); res(true); };
     sh.querySelector('#kNo').onclick=()=>{ closeModal(); res(false); };
   });

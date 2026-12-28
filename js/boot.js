@@ -12,7 +12,7 @@ function pickCharOnline(cb, selfCid){
   showCharPicker(taken, current, cb, true);
 }
 function switchMode(m){
-  $('#modeTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
+  $('#modeTabs').querySelectorAll('button').forEach(b=>{ b.classList.toggle('on',b.dataset.m===m); b.setAttribute('aria-pressed', b.dataset.m===m); });
   $('#paneLocal').hidden = m!=='local';
   $('#paneOnline').hidden = m!=='online';
   if(m==='online') renderLobby();

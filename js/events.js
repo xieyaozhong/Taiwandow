@@ -7,49 +7,49 @@ const FISH_PORT = /漁港|漁市|南方澳|旗津/;
 const ATAYAL_HOME = ['烏來','拉拉山','泰安','雪霸','南澳農場'];
 const isMidInn = sp => sp.type==='inn' && sp.i!==LAST;
 const CHAR_EVENTS = [
-  {id:'photo_g',   ch:'photo',   pts:4,  icon:'🏆', title:'攝影首獎',   text:'收齊的風景照拿下攝影比賽首獎。',         when:'第一次收齊一整幅風景', cond:(p,c)=>c.panoDone},
-  {id:'photo_b',   ch:'photo',   pts:-3, icon:'💦', title:'相機泡水',   text:'在海邊拍浪花，一個大浪打上來……',         when:'停在海景時（30%）', cond:(p,c)=>c.sp.type==='sea', chance:.3},
-  {id:'courier_g', ch:'courier', pts:3,  icon:'⭐', title:'五星好評',   text:'第一個衝進夜市，客人給了五星好評。',     when:'第一個抵達中途夜市', cond:(p,c)=>isMidInn(c.sp) && c.innFirst},
-  {id:'courier_b', ch:'courier', pts:-2, icon:'⏰', title:'超時客訴',   text:'最後一個到夜市，訂單超時被客訴。',       when:'最後一個抵達中途夜市', cond:(p,c)=>isMidInn(c.sp) && c.innLast},
-  {id:'foodie_g',  ch:'foodie',  pts:4,  icon:'📈', title:'百萬點閱',   text:'夜市美食開箱影片衝破百萬點閱。',         when:'吃到第 3 道小吃', cond:p=>p.meals.length>=3},
-  {id:'foodie_b',  ch:'foodie',  pts:-3, icon:'🙈', title:'業配翻車',   text:'網友抓包「其實是業配」，留言區炎上。',   when:'點 3 元小吃時（40%）', cond:(p,c)=>c.mealCost===3, chance:.4},
-  {id:'chief_g',   ch:'chief',   pts:3,  icon:'🎀', title:'剪綵致詞',   text:'廟方剛好在辦活動，請里長伯上台剪綵。',   when:'停在廟宇時（60%）', cond:(p,c)=>c.sp.type==='temple', chance:.6},
-  {id:'chief_b',   ch:'chief',   pts:-2, icon:'📣', title:'選民陳情',   text:'路上被選民攔下來陳情，耽誤了一整個下午。', when:'停在偶遇時（35%）', cond:(p,c)=>c.sp.type==='meet', chance:.35},
-  {id:'grandpa_g', ch:'grandpa', pts:3,  icon:'♨️', title:'養生有成',   text:'泡了幾次溫泉，腰不痠、腿也不痛了。',     when:'泡第 2 次溫泉', cond:p=>p.springs>=2},
-  {id:'grandpa_b', ch:'grandpa', pts:-2, icon:'🤕', title:'閃到腰',     text:'一口氣走太遠，閃到腰了。',               when:'一次走 5 格以上', cond:(p,c)=>c.steps>=5},
-  {id:'hipster_g', ch:'hipster', pts:3,  icon:'📚', title:'選物挖寶',   text:'在老街挖到一整袋好物，寫成一篇長文。',   when:'在老街一次買 2 件以上', cond:(p,c)=>c.bought>=2},
-  {id:'hipster_b', ch:'hipster', pts:-2, icon:'🫙', title:'窮文青',     text:'到夜市才發現錢包空空，只能看別人吃。',   when:'抵達夜市時身上 0 元', cond:(p,c)=>c.sp.type==='inn' && c.innCoins===0},
-  {id:'devotee_g', ch:'devotee', pts:3,  icon:'🪷', title:'功德圓滿',   text:'一路添的香油錢，終於圓滿了心願。',       when:'香油錢累計 6 元', cond:p=>p.temple>=6},
-  {id:'devotee_b', ch:'devotee', pts:-2, icon:'😟', title:'心神不寧',   text:'擲了半天都沒有聖筊，心裡七上八下。',     when:'擲筊沒擲出聖筊時（50%）', cond:(p,c)=>c.noHoly, chance:.5},
-  {id:'busker_g',  ch:'busker',  pts:3,  icon:'👏', title:'圍觀打賞',   text:'剛好有旅人經過，圍成一圈聽你唱歌。',     when:'停在老街或偶遇，旁邊有其他旅人', cond:(p,c)=>(c.sp.type==='shop'||c.sp.type==='meet') && c.near>0},
-  {id:'busker_b',  ch:'busker',  pts:-2, icon:'🚓', title:'被勸離',     text:'沒申請街頭藝人證，被警察請走了。',       when:'停在老街時（30%）', cond:(p,c)=>c.sp.type==='shop', chance:.3},
-  {id:'tycoon_g',  ch:'tycoon',  pts:3,  icon:'💹', title:'投資獲利',   text:'股票剛好漲停，心情大好。',               when:'身上有 7 元以上', cond:p=>p.coins>=7},
-  {id:'tycoon_b',  ch:'tycoon',  pts:-2, icon:'📞', title:'被詐騙',     text:'接到「猜猜我是誰」的電話，匯了一筆錢……', when:'停在偶遇時（25%）', cond:(p,c)=>c.sp.type==='meet', chance:.25},
-  {id:'student_g', ch:'student', pts:3,  icon:'❤️', title:'愛上台灣',   text:'吃了兩座夜市，決定畢業後要留在台灣。',   when:'吃到第 2 道小吃', cond:p=>p.meals.length>=2},
-  {id:'student_b', ch:'student', pts:-2, icon:'🧭', title:'走錯路',     text:'看不懂路牌，在岔路繞了好大一圈。',       when:'停在岔路上時（30%）', cond:(p,c)=>!!c.sp.br, chance:.3},
-  {id:'cat_g',     ch:'cat',     pts:3,  icon:'🐟', title:'漁港吃到魚', text:'漁港阿伯丟了一條小魚給你。',             when:'停在漁港', cond:(p,c)=>FISH_PORT.test(c.sp.name)},
-  {id:'cat_b',     ch:'cat',     pts:-2, icon:'🛁', title:'被抓去洗澡', text:'在溫泉被抓去洗澡，氣了一整天。',         when:'停在溫泉時（50%）', cond:(p,c)=>c.sp.type==='spring', chance:.5},
-  {id:'punk_g',    ch:'punk',    pts:3,  icon:'🙏', title:'神明認證',   text:'第一次擲出聖筊，覺得神明在挺自己。',     when:'在廟宇擲出聖筊', cond:(p,c)=>c.holy},
-  {id:'punk_b',    ch:'punk',    pts:-2, icon:'🛵', title:'改裝車拋錨', text:'改裝機車半路熄火，只好牽著走。',         when:'一次走 4 格以上（35%）', cond:(p,c)=>c.steps>=4, chance:.35},
-  {id:'cyclist_g', ch:'cyclist', pts:3,  icon:'🗺️', title:'秘境騎士',   text:'騎完一段沒人走的路，抵達夜市。',         when:'在沒開放的路線上抵達夜市', cond:(p,c)=>c.sp.type==='inn' && state.closed.includes(c.sp.i)},
-  {id:'cyclist_b', ch:'cyclist', pts:-2, icon:'🛞', title:'爆胎',       text:'騎太快壓到碎石，輪胎爆了。',             when:'一次走 4 格以上（30%）', cond:(p,c)=>c.steps>=4, chance:.3},
-  {id:'migrant_g', ch:'migrant', pts:3,  icon:'🤝', title:'同鄉的幫忙', text:'同鄉介紹了一份工錢不錯的短期工作。',     when:'停在打工換宿時（50%）', cond:(p,c)=>c.sp.type==='farm', chance:.5},
-  {id:'migrant_b', ch:'migrant', pts:-3, icon:'🔦', title:'遇到臨檢',   text:'夜市突然臨檢，躲了一整個晚上。',         when:'抵達中途夜市時（25%）', cond:(p,c)=>isMidInn(c.sp), chance:.25},
-  {id:'atayal_g',  ch:'atayal',  pts:4,  icon:'🏡', title:'回到部落',   text:'路過泰雅族的部落，族人留你一起吃晚餐。', when:'停在烏來、拉拉山、泰安、雪霸或南澳', cond:(p,c)=>ATAYAL_HOME.some(n=>c.sp.name.startsWith(n))},
-  {id:'atayal_b',  ch:'atayal',  pts:-2, icon:'🌀', title:'颱風坍方',   text:'颱風過後山路坍方，只好繞遠路。',         when:'停在山景時（25%）', cond:(p,c)=>c.sp.type==='mt', chance:.25},
+  {id:'photo_g',   ch:'photo',   pts:4,  icon:'cup', title:'攝影首獎',   text:'收齊的風景照拿下攝影比賽首獎。',         when:'第一次收齊一整幅風景', cond:(p,c)=>c.panoDone},
+  {id:'photo_b',   ch:'photo',   pts:-3, icon:'sea', title:'相機泡水',   text:'在海邊拍浪花，一個大浪打上來……',         when:'停在海景時（30%）', cond:(p,c)=>c.sp.type==='sea', chance:.3},
+  {id:'courier_g', ch:'courier', pts:3,  icon:'star', title:'五星好評',   text:'第一個衝進夜市，客人給了五星好評。',     when:'第一個抵達中途夜市', cond:(p,c)=>isMidInn(c.sp) && c.innFirst},
+  {id:'courier_b', ch:'courier', pts:-2, icon:'alarm', title:'超時客訴',   text:'最後一個到夜市，訂單超時被客訴。',       when:'最後一個抵達中途夜市', cond:(p,c)=>isMidInn(c.sp) && c.innLast},
+  {id:'foodie_g',  ch:'foodie',  pts:4,  icon:'rise', title:'百萬點閱',   text:'夜市美食開箱影片衝破百萬點閱。',         when:'吃到第 3 道小吃', cond:p=>p.meals.length>=3},
+  {id:'foodie_b',  ch:'foodie',  pts:-3, icon:'phone', title:'業配翻車',   text:'網友抓包「其實是業配」，留言區炎上。',   when:'點 3 元小吃時（40%）', cond:(p,c)=>c.mealCost===3, chance:.4},
+  {id:'chief_g',   ch:'chief',   pts:3,  icon:'ribbon', title:'剪綵致詞',   text:'廟方剛好在辦活動，請里長伯上台剪綵。',   when:'停在廟宇時（60%）', cond:(p,c)=>c.sp.type==='temple', chance:.6},
+  {id:'chief_b',   ch:'chief',   pts:-2, icon:'horn', title:'選民陳情',   text:'路上被選民攔下來陳情，耽誤了一整個下午。', when:'停在偶遇時（35%）', cond:(p,c)=>c.sp.type==='meet', chance:.35},
+  {id:'grandpa_g', ch:'grandpa', pts:3,  icon:'spring', title:'養生有成',   text:'泡了幾次溫泉，腰不痠、腿也不痛了。',     when:'泡第 2 次溫泉', cond:p=>p.springs>=2},
+  {id:'grandpa_b', ch:'grandpa', pts:-2, icon:'patch', title:'閃到腰',     text:'一口氣走太遠，閃到腰了。',               when:'一次走 5 格以上', cond:(p,c)=>c.steps>=5},
+  {id:'hipster_g', ch:'hipster', pts:3,  icon:'book', title:'選物挖寶',   text:'在老街挖到一整袋好物，寫成一篇長文。',   when:'在老街一次買 2 件以上', cond:(p,c)=>c.bought>=2},
+  {id:'hipster_b', ch:'hipster', pts:-2, icon:'purse', title:'窮文青',     text:'到夜市才發現錢包空空，只能看別人吃。',   when:'抵達夜市時身上 0 元', cond:(p,c)=>c.sp.type==='inn' && c.innCoins===0},
+  {id:'devotee_g', ch:'devotee', pts:3,  icon:'lotus', title:'功德圓滿',   text:'一路添的香油錢，終於圓滿了心願。',       when:'香油錢累計 6 元', cond:p=>p.temple>=6},
+  {id:'devotee_b', ch:'devotee', pts:-2, icon:'blocks', title:'心神不寧',   text:'擲了半天都沒有聖筊，心裡七上八下。',     when:'擲筊沒擲出聖筊時（50%）', cond:(p,c)=>c.noHoly, chance:.5},
+  {id:'busker_g',  ch:'busker',  pts:3,  icon:'guitar', title:'圍觀打賞',   text:'剛好有旅人經過，圍成一圈聽你唱歌。',     when:'停在老街或偶遇，旁邊有其他旅人', cond:(p,c)=>(c.sp.type==='shop'||c.sp.type==='meet') && c.near>0},
+  {id:'busker_b',  ch:'busker',  pts:-2, icon:'police', title:'被勸離',     text:'沒申請街頭藝人證，被警察請走了。',       when:'停在老街時（30%）', cond:(p,c)=>c.sp.type==='shop', chance:.3},
+  {id:'tycoon_g',  ch:'tycoon',  pts:3,  icon:'rise', title:'投資獲利',   text:'股票剛好漲停，心情大好。',               when:'身上有 7 元以上', cond:p=>p.coins>=7},
+  {id:'tycoon_b',  ch:'tycoon',  pts:-2, icon:'phone', title:'被詐騙',     text:'接到「猜猜我是誰」的電話，匯了一筆錢……', when:'停在偶遇時（25%）', cond:(p,c)=>c.sp.type==='meet', chance:.25},
+  {id:'student_g', ch:'student', pts:3,  icon:'heart', title:'愛上台灣',   text:'吃了兩座夜市，決定畢業後要留在台灣。',   when:'吃到第 2 道小吃', cond:p=>p.meals.length>=2},
+  {id:'student_b', ch:'student', pts:-2, icon:'compass', title:'走錯路',     text:'看不懂路牌，在岔路繞了好大一圈。',       when:'停在岔路上時（30%）', cond:(p,c)=>!!c.sp.br, chance:.3},
+  {id:'cat_g',     ch:'cat',     pts:3,  icon:'fish', title:'漁港吃到魚', text:'漁港阿伯丟了一條小魚給你。',             when:'停在漁港', cond:(p,c)=>FISH_PORT.test(c.sp.name)},
+  {id:'cat_b',     ch:'cat',     pts:-2, icon:'spring', title:'被抓去洗澡', text:'在溫泉被抓去洗澡，氣了一整天。',         when:'停在溫泉時（50%）', cond:(p,c)=>c.sp.type==='spring', chance:.5},
+  {id:'punk_g',    ch:'punk',    pts:3,  icon:'blocks', title:'神明認證',   text:'第一次擲出聖筊，覺得神明在挺自己。',     when:'在廟宇擲出聖筊', cond:(p,c)=>c.holy},
+  {id:'punk_b',    ch:'punk',    pts:-2, icon:'scooter', title:'改裝車拋錨', text:'改裝機車半路熄火，只好牽著走。',         when:'一次走 4 格以上（35%）', cond:(p,c)=>c.steps>=4, chance:.35},
+  {id:'cyclist_g', ch:'cyclist', pts:3,  icon:'map', title:'秘境騎士',   text:'騎完一段沒人走的路，抵達夜市。',         when:'在沒開放的路線上抵達夜市', cond:(p,c)=>c.sp.type==='inn' && state.closed.includes(c.sp.i)},
+  {id:'cyclist_b', ch:'cyclist', pts:-2, icon:'wheel', title:'爆胎',       text:'騎太快壓到碎石，輪胎爆了。',             when:'一次走 4 格以上（30%）', cond:(p,c)=>c.steps>=4, chance:.3},
+  {id:'migrant_g', ch:'migrant', pts:3,  icon:'wallet', title:'同鄉的幫忙', text:'同鄉介紹了一份工錢不錯的短期工作。',     when:'停在打工換宿時（50%）', cond:(p,c)=>c.sp.type==='farm', chance:.5},
+  {id:'migrant_b', ch:'migrant', pts:-3, icon:'torch', title:'遇到臨檢',   text:'夜市突然臨檢，躲了一整個晚上。',         when:'抵達中途夜市時（25%）', cond:(p,c)=>isMidInn(c.sp), chance:.25},
+  {id:'atayal_g',  ch:'atayal',  pts:4,  icon:'house', title:'回到部落',   text:'路過泰雅族的部落，族人留你一起吃晚餐。', when:'停在烏來、拉拉山、泰安、雪霸或南澳', cond:(p,c)=>ATAYAL_HOME.some(n=>c.sp.name.startsWith(n))},
+  {id:'atayal_b',  ch:'atayal',  pts:-2, icon:'cloud', title:'颱風坍方',   text:'颱風過後山路坍方，只好繞遠路。',         when:'停在山景時（25%）', cond:(p,c)=>c.sp.type==='mt', chance:.25},
 ];
 // 在路上遇到特定角色（停在同一格或隔壁格）時觸發，兩個人各拿一張
 const PAIR_EVENTS = [
-  {id:'p_photo_foodie',  a:'photo',   b:'foodie',  icon:'📸', title:'網美合作',   text:'阿光幫阿嬌拍的開箱照，兩個人一起爆紅。', pts:{photo:3, foodie:3}},
-  {id:'p_grandpa_student',a:'grandpa',b:'student', icon:'📖', title:'老師教中文', text:'阿公忍不住教莉莉寫毛筆字，兩個人都很開心。', pts:{grandpa:3, student:3}},
-  {id:'p_devotee_punk',  a:'devotee', b:'punk',    icon:'🏮', title:'一起扛轎',   text:'師姐找阿至一起去幫忙扛神轎。',           pts:{devotee:2, punk:3}},
-  {id:'p_tycoon_chief',  a:'tycoon',  b:'chief',   icon:'🧧', title:'被拉去贊助', text:'里長伯拉著陳董贊助里民旅遊。',           pts:{tycoon:-2, chief:3}},
-  {id:'p_cyclist_courier',a:'cyclist',b:'courier', icon:'💥', title:'擦撞',       text:'外送機車和單車在路口擦撞，兩人都摔得不輕。', pts:{cyclist:-2, courier:-2}},
-  {id:'p_cat_foodie',    a:'cat',     b:'foodie',  icon:'🍗', title:'雞排被叼走', text:'阿嬌才拍完照，雞排就被阿奇叼走了。',     pts:{cat:3, foodie:-2}},
-  {id:'p_busker_hipster',a:'busker',  b:'hipster', icon:'🎶', title:'街角音樂會', text:'阿吉彈琴、小鹿念詩，路人越圍越多。',     pts:{busker:3, hipster:2}},
-  {id:'p_devotee_migrant',a:'devotee',b:'migrant', icon:'🍱', title:'師姐的便當', text:'師姐多帶了一個便當，硬塞給阿迪。',       pts:{devotee:2, migrant:3}},
-  {id:'p_atayal_cyclist',a:'atayal',  b:'cyclist', icon:'🌲', title:'帶路走秘境', text:'瓦旦帶阿風騎一段只有族人知道的林道。',   pts:{atayal:2, cyclist:3}},
-  {id:'p_cat_grandpa',   a:'cat',     b:'grandpa', icon:'☀️', title:'陪阿公曬太陽', text:'阿奇跳上阿公的腿，兩個一起打瞌睡。',   pts:{cat:2, grandpa:2}},
+  {id:'p_photo_foodie',  a:'photo',   b:'foodie',  icon:'camera', title:'網美合作',   text:'阿光幫阿嬌拍的開箱照，兩個人一起爆紅。', pts:{photo:3, foodie:3}},
+  {id:'p_grandpa_student',a:'grandpa',b:'student', icon:'journal', title:'老師教中文', text:'阿公忍不住教莉莉寫毛筆字，兩個人都很開心。', pts:{grandpa:3, student:3}},
+  {id:'p_devotee_punk',  a:'devotee', b:'punk',    icon:'shrine', title:'一起扛轎',   text:'師姐找阿至一起去幫忙扛神轎。',           pts:{devotee:2, punk:3}},
+  {id:'p_tycoon_chief',  a:'tycoon',  b:'chief',   icon:'envelope', title:'被拉去贊助', text:'里長伯拉著陳董贊助里民旅遊。',           pts:{tycoon:-2, chief:3}},
+  {id:'p_cyclist_courier',a:'cyclist',b:'courier', icon:'bike', title:'擦撞',       text:'外送機車和單車在路口擦撞，兩人都摔得不輕。', pts:{cyclist:-2, courier:-2}},
+  {id:'p_cat_foodie',    a:'cat',     b:'foodie',  icon:'bento', title:'雞排被叼走', text:'阿嬌才拍完照，雞排就被阿奇叼走了。',     pts:{cat:3, foodie:-2}},
+  {id:'p_busker_hipster',a:'busker',  b:'hipster', icon:'note', title:'街角音樂會', text:'阿吉彈琴、小鹿念詩，路人越圍越多。',     pts:{busker:3, hipster:2}},
+  {id:'p_devotee_migrant',a:'devotee',b:'migrant', icon:'bento', title:'師姐的便當', text:'師姐多帶了一個便當，硬塞給阿迪。',       pts:{devotee:2, migrant:3}},
+  {id:'p_atayal_cyclist',a:'atayal',  b:'cyclist', icon:'pine', title:'帶路走秘境', text:'瓦旦帶阿風騎一段只有族人知道的林道。',   pts:{atayal:2, cyclist:3}},
+  {id:'p_cat_grandpa',   a:'cat',     b:'grandpa', icon:'sun', title:'陪阿公曬太陽', text:'阿奇跳上阿公的腿，兩個一起打瞌睡。',   pts:{cat:2, grandpa:2}},
 ];
 const EV_BY_ID = Object.fromEntries([...CHAR_EVENTS, ...PAIR_EVENTS.map(e=>({...e, pair:true}))].map(e=>[e.id,e]));
 const evPts = (id, ch) => { const E=EV_BY_ID[id]; return E.pair ? E.pts[ch] : E.pts; };
@@ -60,7 +60,7 @@ function evCardHTML(id, o={}){
   const other = E.pair ? (E.a===owner ? E.b : E.a) : null;
   return `<div class="tcard ev ${good?'good':'bad'} ${o.cls||''}" style="--c:${good?'#4f8a5c':'#9a4a44'}">
     <div class="tc-band"><span>${good?'專屬分數卡':'扣分卡'}</span><span class="coin pts">${good?'+':''}${pts}</span></div>
-    <div class="tc-art">${portraitSVG(owner)}<span class="ev-ico">${E.icon}</span>${other?`<span class="ev-with">${avatarHTML(other,null,28)}</span>`:''}</div>
+    <div class="tc-art">${portraitSVG(owner)}<span class="ev-ico">${uiArt(E.icon)}</span>${other?`<span class="ev-with">${avatarHTML(other,null,28)}</span>`:''}</div>
     <div class="tc-name${E.title.length>=5?' small':''}">${E.title}</div><div class="tc-text">${E.text}</div></div>`;
 }
 
@@ -316,7 +316,7 @@ async function applyEncChoice(p, k, id, sp){
 function askEncChoice(p, k, ids, sp){
   return new Promise(res=>{
     const C=ENC_CHOICES[k], W=WEIRD[k], opts=ids.map(id=>optOf(k,id)).filter(Boolean), q=typeof C.q==='function'?C.q(p):C.q;
-    const sh=openModal(`<h2>${esc(sp.full)}・${W?'怪人出沒':'偶遇'}</h2>
+    const sh=openModal(`<h2>${uiArt('meet')} ${esc(sp.full)}・${W?'怪人出沒':'偶遇'}</h2>
       <div class="encq">${W?weirdCardHTML(k):encCardHTML(k)}<div class="encq-r"><p class="encq-say"><b>${choiceName(k)}</b>：「${q}」</p>
       <div class="encopts">${opts.map(o=>{ const dis=optCost(p,o)>p.coins;
         return `<button class="encopt ${o.only?'only':''}" data-id="${o.id}" ${dis?'disabled':''}>${o.only?L`<span class="tag">${CHAR[p.char].title}專屬</span>`:''}<b>${esc(o.label)}</b><small>${dis?'錢不夠':optHint(p,o)}</small></button>`; }).join('')}</div></div></div>`);
@@ -367,7 +367,7 @@ function abilCardHTML(k, o={}){
   const A=ABIL[k]; if(!A) return '';
   const C=CHAR[A.ch], P=PEOPLE[A.ch];
   return `<div class="tcard abil ${o.cls||''}" style="--c:${P.color}">
-    <div class="tc-band"><span>角色特性</span><span class="ab-emo">${C.emo}</span></div>
+    <div class="tc-band"><span>角色特性</span><span class="ab-emo">${avatarHTML(C.id,P.color,16)}</span></div>
     <div class="tc-art">${abilArtSVG(k)}${o.n>1?`<span class="ab-n">×${o.n}</span>`:''}</div>
     <div class="tc-name">${A.title}</div><div class="tc-text">${A.text}</div></div>`;
 }
@@ -420,17 +420,17 @@ function relCardHTML(id, a, b){
   const R=REL_BY_ID[id]; if(!R || !PEOPLE[a] || !PEOPLE[b]) return '';
   const col = R.like ? '#d0607a' : '#6f5f9a';
   return `<div class="tcard rel ${R.like?'like':'hate'}" style="--c:${col}">
-    <div class="tc-band"><span>${R.like?'喜歡':'討厭'}</span><span class="rel-ico">${R.like?'♥':'⚡'}</span></div>
+    <div class="tc-band"><span>${R.like?'喜歡':'討厭'}</span><span class="rel-ico">${uiArt(R.like?'heart':'bolt')}</span></div>
     <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(col,3)}
       ${sceneFigure(PEOPLE[a],1,39,54,.68)}${sceneFigure(PEOPLE[b],41,79,53,.62)}
       ${R.like ? `<path d="M40 22l3.4 -3.4a4.6 4.6 0 0 1 6.6 6.6l-10 10l-10 -10a4.6 4.6 0 0 1 6.6 -6.6z" fill="#e0607a" stroke="#fff" stroke-width="1.2" transform="translate(0,-8)"/>`
                : `<path d="M44 4L35 21h6l-4 14l12 -18h-6l4 -13z" fill="#f2c14e" stroke="#7a5a1e" stroke-width=".8"/>`}</svg></div>
-    <div class="tc-name">${R.title}</div><div class="tc-text">${CHAR[a].name} ${R.like?'♥':'⚡'} ${CHAR[b].name}</div></div>`;
+    <div class="tc-name">${R.title}</div><div class="tc-text">${CHAR[a].name} ${uiArt(R.like?'heart':'bolt')} ${CHAR[b].name}</div></div>`;
 }
 function relSummary(ch){
   const rs=relsOf(ch); if(!rs.length) return '';
   const l=rs.filter(r=>r.like).map(r=>r.label), h=rs.filter(r=>!r.like).map(r=>r.label);
-  return `${l.length?`<span class="rl">♥ ${l.join('、')}</span>`:''}${h.length?`<span class="rh">⚡ ${h.join('、')}</span>`:''}`;
+  return `${l.length?`<span class="rl">${uiArt('heart','喜歡')} ${l.join('、')}</span>`:''}${h.length?`<span class="rh">${uiArt('bolt','討厭')} ${h.join('、')}</span>`:''}`;
 }
 async function applyRel(R, A, B){
   let e=R.eff; const sg=n=>(n>0?'+':'')+n, partsA=[], partsB=[], marks=[];

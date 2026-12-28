@@ -131,8 +131,8 @@ function aiEcoPick(p, ids){ const v=k=>ANIMALS[k].pts+affPts(p,k); let b=0; ids.
 function askEco(p, sp){
   return new Promise(res=>{
     const left=ecoLeft(p,sp), pool=ECO_POOL[sp.name]||[], cost=p.char==='ranger'?0:GUIDE_COST, can=p.coins>=cost && left.length>0;
-    const sh=openModal(`<h2>${esc(sp.full)}<small class="h2sub">保育區</small></h2>
-      <p class="sub">這裡住著：${pool.map(k=>`<b class="${(p.animals||[]).includes(k)?'got':''}">${affOf(p,k)?'💚':''}${ANIMALS[k].name}</b>`).join('、')}${left.length?'':'（你都收集到了）'}</p>
+    const sh=openModal(`<h2>${uiArt('eco')} ${esc(sp.full)}<small class="h2sub">保育區</small></h2>
+      <p class="sub">這裡住著：${pool.map(k=>`<b class="${(p.animals||[]).includes(k)?'got':''}">${affOf(p,k)?uiArt('greenheart','動物親和'):''}${ANIMALS[k].name}</b>`).join('、')}${left.length?'':'（你都收集到了）'}</p>
       <div class="encopts">
         <button class="encopt" id="ecoSelf"><b>自己探索</b><small>${p.char==='ranger'?'<span class="spc">✦ 保育員一定看得到</span>':'免費；越稀有的動物越難遇到，可能撲空'}</small></button>
         <button class="encopt" id="ecoGuide" ${can?'':'disabled'}><b>請導遊帶路</b><small>${cost?L`花 ${cost} 元：`:'<span class="spc">✦ 保育員不用錢：</span>'}帶你看兩種動物，選一種收進圖鑑${left.length?'':'（沒有新的動物了）'}</small></button>
@@ -143,8 +143,8 @@ function askEco(p, sp){
 }
 function askEcoPick(p, ids){
   return new Promise(res=>{
-    const sh=openModal(`<h2>導遊帶你看到了…</h2><p class="sub">選一種收進你的動物圖鑑。</p>
-      <div class="cardrow ani-choice">${ids.map((k,i)=>aniCardHTML(k,{i, cls:'pick', extra:affOf(p,k)?`<span class="aff-badge">💚 親和 +${affPts(p,k)}</span>`:''})).join('')}</div>`);
+    const sh=openModal(`<h2>${uiArt('eco')} 導遊帶你看到了…</h2><p class="sub">選一種收進你的動物圖鑑。</p>
+      <div class="cardrow ani-choice">${ids.map((k,i)=>aniCardHTML(k,{i, cls:'pick', extra:affOf(p,k)?`<span class="aff-badge">${uiArt('greenheart')} 親和 +${affPts(p,k)}</span>`:''})).join('')}</div>`);
     sh.querySelectorAll('.tcard.pick').forEach(c=>c.onclick=()=>{ closeModal(); res(+c.dataset.i); });
   });
 }
@@ -218,10 +218,10 @@ Object.assign(ABIL, {
   volcano_panic: {ch:'volcano', title:'大屯火山要爆發了', text:'「快跑！大屯火山隨時會爆發！」', prop:`<path d="M44 52L56 30h10L78 52z" fill="#7a5a4a"/><path d="M56 30q5 -6 10 0" fill="#e8601a"/><path d="M58 28q-4 -8 2 -14q-2 6 4 8M64 26q4 -8 -2 -14" stroke="#a8a8a8" stroke-width="2" fill="none" stroke-linecap="round"/>${[[54,20],[70,18],[62,10]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#e8601a"/>`).join('')}<path d="M48 40q-3 -1 -5 1M50 44q-4 0 -6 2" stroke="#c8453a" stroke-width="1.2" fill="none"/>`},
 });
 CHAR_EVENTS.push(
-  {id:'ranger_g',  ch:'ranger',  pts:4,  icon:'🔭', title:'發現新族群', text:'在保育區記錄到一個從沒被發現的族群。', when:'收集到第 3 種動物', cond:p=>(p.animals||[]).length>=3},
-  {id:'ranger_b',  ch:'ranger',  pts:-2, icon:'🐝', title:'被虎頭蜂追', text:'巡山時誤觸虎頭蜂窩，一路狂奔。', when:'停在保育區時（25%）', cond:(p,c)=>c.sp.type==='eco', chance:.25},
-  {id:'volcano_g', ch:'volcano', pts:3,  icon:'📄', title:'論文登上期刊', text:'大屯火山觀測論文登上國際期刊。', when:'第一次停在山景', cond:(p,c)=>c.sp.type==='mt'},
-  {id:'volcano_b', ch:'volcano', pts:-2, icon:'📢', title:'疏散演練',   text:'在大屯山腳下堅持要大家疏散，被當成怪人。', when:'停在陽明山或北投', cond:(p,c)=>['陽明山','北投'].includes(c.sp.name)},
+  {id:'ranger_g',  ch:'ranger',  pts:4,  icon:'scope', title:'發現新族群', text:'在保育區記錄到一個從沒被發現的族群。', when:'收集到第 3 種動物', cond:p=>(p.animals||[]).length>=3},
+  {id:'ranger_b',  ch:'ranger',  pts:-2, icon:'wasp', title:'被虎頭蜂追', text:'巡山時誤觸虎頭蜂窩，一路狂奔。', when:'停在保育區時（25%）', cond:(p,c)=>c.sp.type==='eco', chance:.25},
+  {id:'volcano_g', ch:'volcano', pts:3,  icon:'letter', title:'論文登上期刊', text:'大屯火山觀測論文登上國際期刊。', when:'第一次停在山景', cond:(p,c)=>c.sp.type==='mt'},
+  {id:'volcano_b', ch:'volcano', pts:-2, icon:'horn', title:'疏散演練',   text:'在大屯山腳下堅持要大家疏散，被當成怪人。', when:'停在陽明山或北投', cond:(p,c)=>['陽明山','北投'].includes(c.sp.name)},
 );
 EV_BY_ID.ranger_g = CHAR_EVENTS.find(e=>e.id==='ranger_g'); EV_BY_ID.ranger_b = CHAR_EVENTS.find(e=>e.id==='ranger_b');
 EV_BY_ID.volcano_g = CHAR_EVENTS.find(e=>e.id==='volcano_g'); EV_BY_ID.volcano_b = CHAR_EVENTS.find(e=>e.id==='volcano_b');

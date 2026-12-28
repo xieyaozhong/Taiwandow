@@ -50,9 +50,9 @@ function clashCardHTML(id, o={}){
   const C=CLASH_BY_ID[id]; if(!C || !PEOPLE[C.ch] || !ANIMALS[C.ani]) return '';
   const w = o.w===1||o.w===0 ? o.w : null;
   return `<div class="tcard clash ${w===1?'win':w===0?'lose':''} ${o.cls||''}" style="--c:#c8602a">
-    <div class="tc-band"><span>動物爭執</span><span class="rel-ico">⚡</span></div>
+    <div class="tc-band"><span>動物爭執</span><span class="rel-ico">${uiArt('bolt')}</span></div>
     <div class="tc-art">${clashArtSVG(id)}${w!=null?`<span class="cl-res">${w?'好結果':'壞結果'}</span>`:''}</div>
-    <div class="tc-name">${C.title}</div><div class="tc-text">${CHAR[C.ch].name} ⚡ ${ANIMALS[C.ani].name}</div></div>`;
+    <div class="tc-name">${C.title}</div><div class="tc-text">${CHAR[C.ch].name} ${uiArt('bolt')} ${ANIMALS[C.ani].name}</div></div>`;
 }
 const clashesOf = ch => CLASH.filter(c=>c.ch===ch);
 
@@ -85,5 +85,5 @@ async function doClash(p, C, sp){
 // 角色卡上也標出會跟哪種動物吵架
 {
   const relSummary0 = relSummary;
-  relSummary = ch => { const cs=clashesOf(ch); return relSummary0(ch) + (cs.length ? `<span class="rh">🐾 ${cs.map(c=>ANIMALS[c.ani].name).join('、')}</span>` : ''); };
+  relSummary = ch => { const cs=clashesOf(ch); return relSummary0(ch) + (cs.length ? `<span class="rh">${uiArt('eco','動物爭執')} ${cs.map(c=>ANIMALS[c.ani].name).join('、')}</span>` : ''); };
 }

@@ -135,8 +135,8 @@ function bgSVG(){
   const coast = smoothPath(COAST_J, true);
   const isl = ISL.map(s=>smoothPath(s.pts,true)).join(' ');
   const chains = MOUNTAIN_CHAINS.map(c=>c.map(([a,b])=>proj(a,b)));
-  const ridge = chains.map(c=>`<path d="${smoothPath(c,false)}" stroke="#bcd0aa" stroke-width="64" stroke-linecap="round" fill="none"/>`).join('');
-  const ridge2 = chains.map(c=>`<path d="${smoothPath(c,false)}" stroke="#a9c296" stroke-width="26" stroke-linecap="round" fill="none"/>`).join('');
+  const ridge = chains.map(c=>`<path d="${smoothPath(c,false)}" stroke="#a8c4a3" stroke-width="64" stroke-linecap="round" fill="none"/>`).join('');
+  const ridge2 = chains.map(c=>`<path d="${smoothPath(c,false)}" stroke="#8cb4a0" stroke-width="26" stroke-linecap="round" fill="none"/>`).join('');
   const r = mulberry(5); let blot='';
   for(let k=0;k<26;k++){ blot+=`<ellipse cx="${f1(r()*MAP.W)}" cy="${f1(r()*MAP.H)}" rx="${f1(40+r()*120)}" ry="${f1(30+r()*80)}" fill="${r()<.5?'#cfe0e4':'#e9f1f1'}"/>`; }
   // 西部平原的田野拼布（嘉南／彰化平原一帶，水彩色塊，路線與站點會蓋在上面）
@@ -150,8 +150,8 @@ function bgSVG(){
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${MAP.W}" height="${MAP.H}" viewBox="0 0 ${MAP.W} ${MAP.H}">
   <defs>
-    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4eeee"/><stop offset="1" stop-color="#d7e6e8"/></linearGradient>
-    <radialGradient id="land" cx=".55" cy=".45" r=".75"><stop offset="0" stop-color="#e9edd6"/><stop offset="1" stop-color="#f3f0dc"/></radialGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0ece6"/><stop offset="1" stop-color="#cce2e2"/></linearGradient>
+    <radialGradient id="land" cx=".55" cy=".45" r=".75"><stop offset="0" stop-color="#e7edcf"/><stop offset="1" stop-color="#faf1d7"/></radialGradient>
     <filter id="b6" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
     <filter id="b14" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
     <filter id="b26" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter>
@@ -162,8 +162,8 @@ function bgSVG(){
   <rect width="${MAP.W}" height="${MAP.H}" fill="url(#sea)"/>
   <g filter="url(#b26)" opacity=".55">${blot}</g>
   <ellipse cx="790" cy="120" rx="210" ry="150" fill="#fbe3b8" opacity=".35" filter="url(#b26)"/>
-  <path d="${coast} ${isl}" fill="none" stroke="#b9d4dc" stroke-width="86" opacity=".45" filter="url(#b26)"/>
-  <path d="${coast} ${isl}" fill="none" stroke="#c4dde1" stroke-width="40" filter="url(#b14)"/>
+  <path d="${coast} ${isl}" fill="none" stroke="#98c9cc" stroke-width="86" opacity=".45" filter="url(#b26)"/>
+  <path d="${coast} ${isl}" fill="none" stroke="#abd5d2" stroke-width="40" filter="url(#b14)"/>
   <path d="${coast} ${isl}" fill="none" stroke="#d9e8e4" stroke-width="20" opacity=".7" filter="url(#b6)"/>
   <path d="${coast} ${isl}" fill="none" stroke="#f1efe1" stroke-width="9" filter="url(#b6)"/>
   <path d="${coast} ${isl}" fill="url(#land)"/>
@@ -188,7 +188,6 @@ function fgSVG(nPlayers, closedList){
   const nearLabel = (pt, pad) => LABELS.some(l=>pt[0]>l.x-pad&&pt[0]<l.x+l.w+pad&&pt[1]>l.y-pad&&pt[1]<l.y+l.h+pad);
   const free = (pt, d) => !nearNode(pt, d+9) && !nearRoute(pt, d) && !nearLabel(pt, d*.6);
   let s = `<defs>
-    <linearGradient id="mtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86a68f"/><stop offset="1" stop-color="#dfe8d2" stop-opacity=".2"/></linearGradient>
     <linearGradient id="hillg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3c9a0"/><stop offset="1" stop-color="#e6ecd4" stop-opacity="0"/></linearGradient>
   </defs>`;
   // waves
@@ -236,7 +235,12 @@ function fgSVG(nPlayers, closedList){
     }
   });
   mts.sort((a,b)=>a.pt[1]-b.pt[1]);
-  s += `<g class="mts">${mts.map(({pt,sc})=>`<g transform="translate(${f1(pt[0])},${f1(pt[1])}) scale(${sc.toFixed(2)})"><path d="M-15 7C-8 2 -5 -5 0 -13C5 -5 8 2 15 7Z" fill="url(#mtg)"/><path d="M0 -13C3 -6 6 1 11 7H15C8 2 5 -5 0 -13Z" fill="#6f8f78" opacity=".28"/><path d="M0 -13C-1 -8 -3 -3 -7 2" stroke="#6f8f78" stroke-width=".6" fill="none" opacity=".5"/>${sc>1.3?'<path d="M-3 -8.6L0 -13L3 -8.4L1.5 -9.1L0 -8.1L-1.6 -9.3Z" fill="#fff" opacity=".95"/>':''}</g>`).join('')}</g>`;
+  // 每組山巒都有多個山頭，留出霧氣的空間，避免山峰彼此覆蓋。
+  const peaks=[];
+  for(const m of mts){
+    if(!peaks.some(p=>Math.hypot(p.pt[0]-m.pt[0],p.pt[1]-m.pt[1])<18*m.sc)) peaks.push(m);
+  }
+  s += `<g class="mts">${peaks.map(({pt,sc})=>`<g transform="translate(${f1(pt[0])},${f1(pt[1])}) scale(${sc.toFixed(2)})">${printImage('ui','ridge',27,26,-13.5,-15)}</g>`).join('')}</g>`;
   // trees
   let trees='';
   for(let k=0;k<90;k++){
@@ -249,11 +253,11 @@ function fgSVG(nPlayers, closedList){
   // landmarks
   const lm = [];
   const put = (lon,lat,svg,d=26)=>{ let pt=proj(lon,lat); for(let k=0;k<14 && (nearNode(pt,d)||nearLabel(pt,3)); k++){ pt=[pt[0]+(k%2?14:-10), pt[1]+(k%3?8:-6)]; } if(!nearNode(pt,d)) lm.push(`<g transform="translate(${f1(pt[0])},${f1(pt[1])})">${svg}</g>`); };
-  put(121.60,25.02,`<path d="M-1.8 0L-1.4 -18H1.4L1.8 0Z" fill="#9fb0b8"/><path d="M-2.4 -6H2.4M-2.2 -10H2.2M-2 -14H2" stroke="#8394a0" stroke-width=".8"/><path d="M0 -18V-24" stroke="#8394a0" stroke-width=".7"/><text y="6" class="lm">台北101</text>`);
-  put(120.33,22.64,`<path d="M-3 0V-10H-1V-14H1V-10H3V0Z" fill="#a8b3b9"/><path d="M-1 -14L0 -17L1 -14" fill="#a8b3b9"/><text y="6" class="lm">85大樓</text>`);
-  const boat = `<path d="M-8 0H8L5.6 3H-5.6Z" fill="#b99a74"/><path d="M0 -10V0" stroke="#7a6248" stroke-width=".6"/><path d="M.5 -10Q6 -6 .5 -1.4Z" fill="#f3ead6" stroke="#c9b48c" stroke-width=".4"/>`;
+  put(121.60,25.02,printImage('ui','taipei',19,28,-9.5,-28)+'<text y="6" class="lm">台北101</text>');
+  put(120.33,22.64,printImage('ui','kaohsiung',17,24,-8.5,-24)+'<text y="6" class="lm">85大樓</text>');
+  const boat = printImage('ui','sail',27,31,-13.5,-21);
   [[119.95,24.55],[119.75,22.75],[121.95,23.15],[120.05,21.95]].forEach(([a,b])=>{ const p=proj(a,b); lm.push(`<g transform="translate(${f1(p[0])},${f1(p[1])})">${boat}</g>`); });
-  const cloud = `<path d="M-14 0Q-14 -6 -8 -6Q-6 -11 0 -10Q6 -12 8 -6Q14 -6 14 0Z" fill="#fff" opacity=".85"/>`;
+  const cloud = printImage('ui','cloud',31,28,-15.5,-14);
   [[119.6,22.3],[121.95,24.25],[120.1,25.15],[121.8,22.4],[119.7,24.95]].forEach(([a,b])=>{ const p=proj(a,b); lm.push(`<g transform="translate(${f1(p[0])},${f1(p[1])})">${cloud}</g>`); });
   s += `<g class="lmk">${lm.join('')}</g>`;
   // labels
@@ -306,14 +310,14 @@ function fgSVG(nPlayers, closedList){
     if(b.type==='inn'){
       const tag = tr(i===0?'起點':i===LAST?'終點':''), tgw = Math.max(20, tw(tag,6)+6);
       nodes += `<g class="node inn ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:#f0cd7a" transform="translate(${f1(x)},${f1(y)})">
-        <circle class="hit" r="20"/><ellipse class="base" cy="5" rx="15.5" ry="6.2"/><ellipse class="shd" cy="4.2" rx="13.4" ry="5.6"/><circle class="halo" r="18"/><circle class="ring" r="13"/><circle class="inner" r="10.4"/><g transform="scale(1.05)">${ICON.inn}</g><path class="gloss" d="M-9.6 -4.6A10.6 10.6 0 0 1 4.2 -9.8"/>
+        <circle class="hit" r="20"/><ellipse class="base" cy="5" rx="15.5" ry="6.2"/><ellipse class="shd" cy="4.2" rx="13.4" ry="5.6"/><circle class="halo" r="18"/><circle class="ring" r="13"/><circle class="inner" r="10.4"/><g class="ico">${printImage('ui','inn',17,17,-8.5,-8.5)}</g>
         ${tag?`<g transform="translate(${i===0?'25,3':'0,-21'})"><rect x="${f1(-tgw/2)}" y="-6" width="${f1(tgw)}" height="9" rx="2" fill="#b9493f"/><text class="tag" y="1.2">${tag}</text></g>`:''}
         <text class="lbl big" x="${f1(lx-x)}" y="${f1(L.y-y+8)}" text-anchor="${L.a}">${tr(b.name)}</text><text class="lbl sub" x="${f1(lx-x)}" y="${f1(L.y-y+15)}" text-anchor="${L.a}">${tr(innSub(b))}</text></g>`;
     } else {
       const dbl = nPlayers>=4 && DOUBLE_TYPES.has(b.type), so = slot2Offset(i);
       nodes += `<g class="node ${closed.has(i)?'closed':''}" data-i="${i}" style="--c:${T.color};color:${T.color}" transform="translate(${f1(x)},${f1(y)})">
         <circle class="hit" r="15"/><circle class="halo" r="13"/>${dbl?`<circle class="slot2" cx="${so[0]}" cy="${so[1]}" r="5.6"/>`:''}
-        <ellipse class="base" cy="3.6" rx="11" ry="4.8"/><ellipse class="shd" cy="3" rx="9.4" ry="4.2"/><circle class="ring" r="9"/><circle class="tint" r="7.1"/><g class="ico" transform="scale(.78)">${ICON[b.type]}</g><path class="gloss" d="M-6.4 -3.2A7.2 7.2 0 0 1 2.6 -6.8"/>
+        <ellipse class="base" cy="3.6" rx="11" ry="4.8"/><ellipse class="shd" cy="3" rx="9.4" ry="4.2"/><circle class="ring" r="9"/><g class="ico">${printImage('ui',b.type,13.5,13.5,-6.75,-6.75)}</g>
         <text class="lbl" x="${f1(lx-x)}" y="${f1(L.y-y+6.2)}" text-anchor="${L.a}">${tr(b.name)}</text></g>`;
     }
   });
@@ -346,14 +350,21 @@ const cam = {x:0, y:0, s:1, follow:true, anim:0, wcT:0};
 const vpEl = () => document.getElementById('mapVP');
 const worldEl = () => document.getElementById('world');
 function vpSize(){ const r=vpEl().getBoundingClientRect(); return {w:r.width||360, h:r.height||500, left:r.left, top:r.top}; }
-function sFit(){ const {w,h}=vpSize(); return Math.min(w/MAP.W, h/MAP.H)*.96; }
+// 頂端回合提示和下方分數列會依語系、旅人數換行。縮放時以中間的可見範圍取景。
+function mapFrame(){
+  const {w,h}=vpSize();
+  const top=Math.min(h*.42,document.querySelector('.hudtop').offsetHeight+14);
+  const bottom=Math.min(h*.23,document.getElementById('chips').offsetHeight+14);
+  return {w,h,top,bottom,space:h-top-bottom,cy:(h+top-bottom)/2};
+}
+function sFit(){ const {w,space}=mapFrame(); return Math.min(w/MAP.W,space/MAP.H)*.98; }
 function sDefault(){ const {w,h}=vpSize(); return w<640 ? Math.max(1.5, Math.min(2.4, w/180)) : Math.max(1.2, Math.min(2.0, h/480)); }
 const S_MAX = 4.5;
 function clampS(s){ return Math.max(sFit(), Math.min(S_MAX, s)); }
 function clampXY(x,y,s){
-  const {w,h}=vpSize(), W=MAP.W*s, H=MAP.H*s, m=60;
+  const {w,h,top,bottom,space,cy}=mapFrame(), W=MAP.W*s, H=MAP.H*s, m=60;
   x = W<=w ? (w-W)/2 : Math.min(m, Math.max(w-W-m, x));
-  y = H<=h ? (h-H)/2 : Math.min(m+50, Math.max(h-H-m, y));
+  y = H<=space ? cy-H/2 : Math.min(top+m, Math.max(h-bottom-H-m, y));
   return [x,y];
 }
 function willChange(on){
@@ -382,18 +393,16 @@ function animateCam(tx,ty,ts,dur=600){
   });
 }
 function camCenter(wx,wy,s,dur){
-  const {w,h}=vpSize(); s = clampS(s||cam.s);
-  const topPad = Math.min(90, h*.14);
-  return animateCam(w/2 - wx*s, (h+topPad)/2 - wy*s, s, dur);
+  const {w,cy}=mapFrame(); s = clampS(s||cam.s);
+  return animateCam(w/2 - wx*s, cy - wy*s, s, dur);
 }
 function camFit(pts, pad, sLo, sHi, dur){
-  const {w,h}=vpSize();
+  const {w,space,cy}=mapFrame();
   const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
   const x1=Math.min(...xs), x2=Math.max(...xs), y1=Math.min(...ys), y2=Math.max(...ys);
-  const topPad = Math.min(96, h*.16);
-  let s = Math.min((w-2*pad)/Math.max(1,x2-x1), (h-2*pad-topPad)/Math.max(1,y2-y1));
+  let s = Math.min((w-2*pad)/Math.max(1,x2-x1), (space-2*pad)/Math.max(1,y2-y1));
   s = Math.max(sLo, Math.min(sHi, s));
-  return animateCam(w/2-(x1+x2)/2*s, (h+topPad)/2-(y1+y2)/2*s, s, dur);
+  return animateCam(w/2-(x1+x2)/2*s, cy-(y1+y2)/2*s, s, dur);
 }
 function zoomAt(px,py,ns){
   ns = clampS(ns);
@@ -401,7 +410,7 @@ function zoomAt(px,py,ns){
   const [x,y] = clampXY(px-wx*ns, py-wy*ns, ns);
   setCam(x,y,ns);
 }
-function setFollow(on){ cam.follow=on; const b=document.getElementById('zMe'); if(b) b.classList.toggle('on',on); }
+function setFollow(on){ cam.follow=on; const b=document.getElementById('zMe'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); } }
 
 function initCamera(onTap){
   const vp = vpEl();
@@ -459,6 +468,6 @@ function initCamera(onTap){
   const zoomBtn = f => { const {w,h}=vpSize(); const ns=clampS(cam.s*f), wx=(w/2-cam.x)/cam.s, wy=(h/2-cam.y)/cam.s; animateCam(w/2-wx*ns, h/2-wy*ns, ns, 260); };
   document.getElementById('zIn').onclick = ()=>zoomBtn(1.35);
   document.getElementById('zOut').onclick = ()=>zoomBtn(1/1.35);
-  document.getElementById('zFit').onclick = ()=>{ setFollow(false); const s=sFit(); const {w,h}=vpSize(); animateCam((w-MAP.W*s)/2,(h-MAP.H*s)/2,s,500); };
+  document.getElementById('zFit').onclick = ()=>{ setFollow(false); const s=sFit(), {w,cy}=mapFrame(); animateCam((w-MAP.W*s)/2,cy-MAP.H*s/2,s,500); };
   window.addEventListener('resize', ()=>{ const [x,y]=clampXY(cam.x,cam.y,clampS(cam.s)); setCam(x,y,clampS(cam.s)); });
 }
