@@ -268,12 +268,3 @@ function evArtSVG(id, owner, good){
     return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
   });
 }
-evCardHTML = function(id, o={}){
-  const E=EV_BY_ID[id]; if(!E) return '';
-  const owner = o.ch || E.ch || E.a, pts = evPts(id, owner), good = pts>0;
-  const other = E.pair ? (E.a===owner ? E.b : E.a) : null;
-  return `<div class="tcard ev ${good?'good':'bad'} ${o.cls||''}" style="--c:${good?'#4f8a5c':'#9a4a44'}">
-    <div class="tc-band"><span>${good?'專屬分數卡':'扣分卡'}</span><span class="coin pts">${good?'+':''}${pts}</span></div>
-    <div class="tc-art">${evArtSVG(id,owner,good)}${other?`<span class="ev-with">${avatarHTML(other,null,28)}</span>`:''}</div>
-    <div class="tc-name${E.title.length>=5?' small':''}">${E.title}</div><div class="tc-text">${E.text}</div></div>`;
-};

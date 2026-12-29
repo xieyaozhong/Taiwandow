@@ -472,7 +472,7 @@ async function handleFx(m){
     case 'reveal': {
       const pp = m.pid!=null ? P(m.pid) : null, p = pp || {ai:false, color:'#b9493f'};
       const mine = !!pp && isMine(pp);
-      revealLocal(p, (m.specs||[]).map(specHTML).join(''), safeHTML(m.caption||''), safeHTML(m.sub||''), m.strip && PANO_KEYS.includes(m.strip.t) ? panoStripSVG(m.strip.t, +m.strip.have||0) : null, m.ms || (mine?4200:1500));
+      revealLocal(p, revealCards(m.specs||[]), safeHTML(m.caption||''), safeHTML(m.sub||''), m.strip && PANO_KEYS.includes(m.strip.t) ? panoStripSVG(m.strip.t, +m.strip.have||0) : null, m.ms || (mine?4200:1500));
       break;
     }
     case 'toast': toast(safeHTML(m.html||''), /^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:null); break;

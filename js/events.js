@@ -54,13 +54,28 @@ const PAIR_EVENTS = [
 const EV_BY_ID = Object.fromEntries([...CHAR_EVENTS, ...PAIR_EVENTS.map(e=>({...e, pair:true}))].map(e=>[e.id,e]));
 const evPts = (id, ch) => { const E=EV_BY_ID[id]; return E.pair ? E.pts[ch] : E.pts; };
 
+// 雙人共用一幅情節畫，文字與分數仍由當前語系和事件資料決定。
+function sceneCardHTML(key, label, icon, color, title, cast, story, kind){
+  return `<div class="tcard scene ${kind}" style="--c:${color}">
+    <div class="tc-band"><span>${label}</span>${uiArt(icon)}</div>
+    <div class="tc-art"><svg class="print" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${printImage('scene',key,100,100)}</svg></div>
+    <div class="tc-name">${title}</div><div class="scene-cast">${cast}</div>
+    <div class="tc-text">${story}</div></div>`;
+}
+function pairCardHTML(E){
+  const cast=[E.a,E.b].map(ch=>{
+    const n=E.pts[ch];
+    return `<span>${CHAR[ch].name} <b class="${n<0?'loss':'gain'}">${n>0?'+':''}${n}</b></span>`;
+  }).join('');
+  return sceneCardHTML(E.id,'雙人事件',E.icon,'#387769',E.title,cast,E.text,'ev');
+}
 function evCardHTML(id, o={}){
   const E=EV_BY_ID[id]; if(!E) return '';
-  const owner = o.ch || E.ch || E.a, pts = evPts(id, owner), good = pts>0;
-  const other = E.pair ? (E.a===owner ? E.b : E.a) : null;
+  if(E.pair) return pairCardHTML(E);
+  const owner=o.ch || E.ch, pts=E.pts, good=pts>0;
   return `<div class="tcard ev ${good?'good':'bad'} ${o.cls||''}" style="--c:${good?'#4f8a5c':'#9a4a44'}">
     <div class="tc-band"><span>${good?'專屬分數卡':'扣分卡'}</span><span class="coin pts">${good?'+':''}${pts}</span></div>
-    <div class="tc-art">${portraitSVG(owner)}<span class="ev-ico">${uiArt(E.icon)}</span>${other?`<span class="ev-with">${avatarHTML(other,null,28)}</span>`:''}</div>
+    <div class="tc-art">${evArtSVG(id,owner,good)}</div>
     <div class="tc-name${E.title.length>=5?' small':''}">${E.title}</div><div class="tc-text">${E.text}</div></div>`;
 }
 
@@ -417,15 +432,33 @@ const REL_BY_ID = Object.fromEntries(RELS.map(r=>[r.id,r]));
 const relsOf = ch => RELS.filter(r=>r.a===ch);
 
 function relCardHTML(id, a, b){
-  const R=REL_BY_ID[id]; if(!R || !PEOPLE[a] || !PEOPLE[b]) return '';
-  const col = R.like ? '#d0607a' : '#6f5f9a';
-  return `<div class="tcard rel ${R.like?'like':'hate'}" style="--c:${col}">
-    <div class="tc-band"><span>${R.like?'喜歡':'討厭'}</span><span class="rel-ico">${uiArt(R.like?'heart':'bolt')}</span></div>
-    <div class="tc-art"><svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG(col,3)}
-      ${sceneFigure(PEOPLE[a],1,39,54,.68)}${sceneFigure(PEOPLE[b],41,79,53,.62)}
-      ${R.like ? `<path d="M40 22l3.4 -3.4a4.6 4.6 0 0 1 6.6 6.6l-10 10l-10 -10a4.6 4.6 0 0 1 6.6 -6.6z" fill="#e0607a" stroke="#fff" stroke-width="1.2" transform="translate(0,-8)"/>`
-               : `<path d="M44 4L35 21h6l-4 14l12 -18h-6l4 -13z" fill="#f2c14e" stroke="#7a5a1e" stroke-width=".8"/>`}</svg></div>
-    <div class="tc-name">${R.title}</div><div class="tc-text">${CHAR[a].name} ${uiArt(R.like?'heart':'bolt')} ${CHAR[b].name}</div></div>`;
+  const R=REL_BY_ID[id];
+  if(!R || R.a!==a || !Array.isArray(R.to) || !R.to.includes(b)) return '';
+  const key=R.to.length>1 ? R.id+'-'+b : R.id;
+  const cast=`<span>${CHAR[a].name}</span><i aria-hidden="true">→</i><span>${CHAR[b].name}</span>`;
+  const story=Lk(R.say.replace('{b}','{0}'),CHAR[b].name);
+  return sceneCardHTML(key,R.like?'喜歡':'討厭',R.like?'heart':'bolt',R.like?'#ae4d46':'#695482',R.title,cast,story,'rel');
+}
+// 只讓行囊、圖鑑和動態中的縮圖可放大，翻牌時保留點擊關閉的操作。
+function bindScenes(sheet){
+  const cards=[...sheet.querySelectorAll('.cardrow .scene')];
+  cards.forEach(card=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='scene-zoom';
+    btn.setAttribute('aria-label',card.querySelector('.tc-name').textContent+' '+card.querySelector('.scene-cast').textContent);
+    btn.onclick=()=>openCardDetail(sheet,cards,card,el=>el.querySelector('.tc-name').textContent,(page,el)=>{
+      const copy=el.cloneNode(true);
+      copy.querySelector('.scene-zoom').remove();
+      page.replaceChildren(copy);
+    });
+    card.append(btn);
+  });
+}
+function sceneAlbumHTML(){
+  const pairs=PAIR_EVENTS.map(pairCardHTML);
+  const rels=RELS.flatMap(r=>r.to.map(b=>relCardHTML(r.id,r.a,b)));
+  return `<div class="cardrow sm scene-grid">${pairs.join('')}${rels.join('')}</div>`;
 }
 function relSummary(ch){
   const rs=relsOf(ch); if(!rs.length) return '';
@@ -445,6 +478,11 @@ async function applyRel(R, A, B){
   const say = Lk(R.say.replace('{b}','{0}'), esc(B.name));
   const eff = [partsA.length?`${esc(A.name)} ${partsA.join(' ')}`:'', partsB.length?`${esc(B.name)} ${partsB.join(' ')}`:''].filter(Boolean).join('　') || '沒有影響';
   A.rels=(A.rels||0)+1;
+  // 只收藏真正觸發的情節，同一對角色再度遇見時仍照常結算。
+  for(const p of [A,B]){
+    p.relCards=p.relCards||[];
+    if(!p.relCards.some(c=>c.id===R.id && c.b===B.char)) p.relCards.push({id:R.id,b:B.char});
+  }
   if(partsA.length) floatText(A, partsA.join(' '), R.like?'#d0607a':'#6f5f9a');
   if(partsB.length) floatText(B, partsB.join(' '), R.like?'#d0607a':'#6f5f9a');
   addLog(A, `${R.like?'♥':'⚡'} ${say}（${eff}）`);

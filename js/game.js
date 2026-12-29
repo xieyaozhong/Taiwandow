@@ -857,12 +857,14 @@ function openCollection(p, o={}){
     ${(p.affs||[]).length?`<h3 class="sec">動物親和 <small>${p.affs.length} 次・+${p.bd.aff||0} 分</small></h3><div class="cardrow sm">${p.affs.map(id=>affCardHTML(id)).join('')}</div>`:''}
     ${(p.clashes||[]).length?`<h3 class="sec">動物爭執 <small>${p.clashes.length} 次・${p.bd.clash>0?'+':''}${p.bd.clash||0} 分</small></h3><div class="cardrow sm">${p.clashes.map(id=>clashCardHTML(id,{w:(p.clashRes||{})[id]})).join('')}</div>`:''}
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
+    ${(p.relCards||[]).length?`<h3 class="sec">${uiArt('heart')} 人情 <small>${p.relCards.length} 張</small></h3><div class="cardrow sm scene-grid">${p.relCards.map(c=>relCardHTML(c.id,REL_BY_ID[c.id]?.a,c.b)).join('')}</div>`:''}
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
     <h3 class="sec">${uiArt('spring')} 溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
     <div class="foot">${o.back?'<button class="btn ghost" id="cBack">‹ 回到結算</button>':''}<button class="btn red" id="cOk">關閉</button></div>`, true);
   sh.querySelectorAll('[data-animal]').forEach(btn=>{
     btn.onclick=()=>openAnimalDetail(sh,p.animals,btn.dataset.animal);
   });
+  bindScenes(sh);
   sh.querySelector('#cOk').onclick=closeModal;
   if(o.back) sh.querySelector('#cBack').onclick=()=>{ closeModal(); showResults(); };
 }
@@ -877,10 +879,16 @@ function revealDur(specs, caption, sub, ms){
   const d = Math.min(7000, Math.max(traitOnly?3200:4200, 2800 + 900*n + 30*txt.length));
   return Math.max(d, ms||0);
 }
+// 保留兩份得分資料和原本的連線格式，翻牌與動態只展示一次共用的雙人畫面。
+function revealCards(specs){
+  const [a,b]=specs;
+  if(specs.length===2 && a?.t==='ev' && b?.t==='ev' && a.id===b.id && EV_BY_ID[a.id]?.pair) return specHTML(a);
+  return specs.map(specHTML).join('');
+}
 function reveal(p, specs, caption, sub, strip, ms){
   const dur = revealDur(specs, caption, sub, ms);
   fx({fx:'reveal', pid:p.id, specs, caption, sub, strip, ms:dur});
-  return revealLocal(p, specs.map(specHTML).join(''), caption, sub, strip?panoStripSVG(strip.t, strip.have):null, dur);
+  return revealLocal(p, revealCards(specs), caption, sub, strip?panoStripSVG(strip.t, strip.have):null, dur);
 }
 function revealLocal(p, cardsHTML, caption, sub, strip, dur){
   p = p || {ai:false, color:"#b9493f"};
@@ -915,6 +923,7 @@ function showFeed(){
     <ol class="fd-log" data-p="log" hidden>${log}</ol>
     <div class="foot"><button class="btn red" id="fdOk">關閉</button></div>`, true);
   sh.querySelectorAll('.fd-tabs button').forEach(b=>b.onclick=()=>{ sh.querySelectorAll('.fd-tabs button').forEach(x=>x.classList.toggle('on',x===b)); sh.querySelectorAll('[data-p]').forEach(x=>x.hidden=x.dataset.p!==b.dataset.t); });
+  bindScenes(sh);
   sh.querySelector('#fdOk').onclick=closeModal;
 }
 function renderLastAct(){
@@ -1156,9 +1165,12 @@ async function resumeGame(){
   gameLoop();
 }
 function showRules(){
+  const albumTitle={zh:'角色互動圖鑑',en:'Traveler Stories',ja:'旅人の交流図鑑',th:'เรื่องราวของนักเดินทาง'}[LANG];
+  const sceneCount=PAIR_EVENTS.length+RELS.reduce((n,r)=>n+r.to.length,0);
   const I=t=>`<span class="ri">${uiArt(t)}</span>`;
   const sh=openModal(`<div class="rules"><h2>${uiArt('journal')} 台灣道・遊戲規則</h2>
   <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，走西部（新竹、台中、台南夜市）或東部（羅東、花蓮、台東夜市），最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>
+  <details class="scene-index"><summary>${uiArt('journal')} ${albumTitle} <small>${sceneCount} 張</small></summary></details>
   <h3>誰先走？</h3><p>永遠由<b>落後最多</b>的旅人行動；同一格有兩人時，較晚抵達的先走。走得慢可以多玩幾次，走得快可以搶先佔位。</p>
   <h3>怎麼走？</h3><ul><li>往前走任意格數，停在沒人的地點。</li><li><b>每局開放的路線</b>：從基隆出發後，地圖上有「西部縱貫線」（新竹、台中、台南夜市）和「東部花東線」（羅東、花蓮、台東夜市）。每局開局隨機只開放其中一條（也可以在開始畫面指定），而且每個岔路——山線／海線、山線・阿里山／平原線、山路／海路、花東縱谷／東海岸——也只隨機開放一邊。灰色、有路障的就是沒開放的路。</li><li><b>單車環島客</b>可以騎進沒開放的路線，但在那裡每次至少要前進 2 格。</li><li><b>逃逸移工</b>每段路可以連續行動一次：停下來之後，不等別人、馬上再走一步。</li><li><b>泰雅族嚮導</b>停在山景或山區岔路（山線、山線・阿里山、山路、花東縱谷）時，有一半機會得到部落幫忙；從夜市出發前要看鳥占，凶兆就等其他人都先走。</li><li>不能越過下一座夜市——所有人都要在夜市集合，到齊後最晚抵達的人先出發。</li><li>4 人以上時，老街／打工／偶遇／溫泉可容納兩人（地圖上的虛線小圈）。</li><li>已收齊的風景，不能再停在那種風景格。</li><li>地圖可以拖曳、雙指或滾輪縮放；右下角按鈕可看全圖或跟隨目前旅人。</li></ul>
   <h3>地點</h3><ul>
@@ -1192,6 +1204,12 @@ function showRules(){
       el.innerHTML=esc(el.textContent).replace(/💚|🐾|🍜|🎁|💬|♨️/gu, key=>uiArt(marks[key],key));
     }
   }
+  const album=sh.querySelector('.scene-index');
+  album.ontoggle=()=>{
+    if(!album.open || album.querySelector('.scene-grid')) return;
+    album.insertAdjacentHTML('beforeend',sceneAlbumHTML());
+    bindScenes(sh);
+  };
   sh.querySelector('#rOk').onclick=closeModal;
 }
 

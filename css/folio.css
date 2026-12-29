@@ -291,3 +291,99 @@
 .charbtn:hover { border-color: #ad7950 }
 .charbtn small { color: #72624f }
 .random-avatar { flex: none; width: 40px; height: 44px; object-fit: cover; object-position: 50% 66% }
+
+/* 雙人事件與喜惡互動 */
+.tcard.scene {
+  background: var(--folio-paper);
+  width: min(306px, 100%);
+  text-align: center;
+}
+.tcard.scene .tc-band { padding: 3px 10px; font-size: 12px; min-height: 32px }
+.tcard.scene .tc-band .ink-icon { width: 24px; height: 24px }
+.tcard.scene .tc-art { margin: 0 6px; border-radius: 2px; overflow: hidden }
+.tcard.scene .tc-art > svg.print { aspect-ratio: 1; filter: none; mix-blend-mode: normal }
+.tcard.scene .tc-name { padding: 9px 5px 4px; font-size: 20px }
+.tcard.scene .tc-text { padding: 0 14px 12px; font: 500 14px/1.6 var(--serif); text-wrap: balance }
+.scene-cast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  padding: 0 5px 10px;
+  font: 700 14px/1.4 var(--serif);
+  color: var(--accent);
+}
+.scene-cast span { min-width: 0 }
+.scene-cast i { font-style: normal }
+.scene-cast span + span { border-left: 1px solid var(--folio-rule); padding-left: .6em }
+.scene-cast b { display: inline-block; font: 700 .93em/1.15 var(--sans) }
+.scene-cast .gain { color: #226c52 }
+.scene-cast .loss { color: var(--folio-seal) }
+.rv-cards .tcard.scene:only-child { width: min(334px,74vw,46vh); width: min(334px,74vw,46dvh) }
+.rv-cards .scene .tc-name { display: none }
+.rv-cards .scene .scene-cast { padding-block: 8px }
+.rv-cards .scene.rel .tc-text, .cardrow.sm .tcard.scene .tc-text { display: none }
+.rv-cards .tcard.scene:not(:only-child) { width: min(224px,43vw) }
+.rv-cards:has(.scene:not(:only-child)) .abil { width: min(132px,30vw) }
+.cardrow.sm .tcard.scene { width: min(174px,calc(50% - 4px)) }
+.cardrow.sm.scene-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,145px),1fr)); gap: 12px }
+.cardrow.sm.scene-grid .tcard.scene { width: 100% }
+.cardrow.sm .tcard.scene .tc-band { min-height: 24px; padding: 2px 6px; letter-spacing: .025em }
+.cardrow.sm .tcard.scene .tc-band .ink-icon { width: 19px; height: 19px }
+.cardrow.sm .tcard.scene .tc-name { font-size: 15px; padding-block: 6px 3px; letter-spacing: .04em }
+.cardrow.sm .tcard.scene .tc-art { margin-inline: 4px }
+.cardrow.sm .scene-cast { font-size: 11.5px; gap: .35em; padding-bottom: 8px }
+.cardrow.sm .scene-cast span + span { padding-left: .35em }
+.scene-index { margin: 14px 0 16px; border-block: 1px solid var(--folio-rule) }
+.scene-index summary {
+  cursor: pointer;
+  padding: 12px 4px;
+  color: var(--folio-ink);
+  font: 700 17px/1.45 var(--serif);
+  letter-spacing: .06em;
+}
+.scene-index summary::marker, .scene-index small { color: var(--folio-seal) }
+.scene-index small { margin-inline-start: 5px; font-size: 13px; letter-spacing: normal }
+.scene-index .scene-grid { padding-bottom: 15px }
+.scene-zoom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
+}
+.scene-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px }
+.scene:has(.scene-zoom:hover) { border-color: var(--accent) }
+.ani-detail:has(.scene) { width: min(492px,94vw,68vh); background: var(--folio-paper) }
+.ani-page .tcard.scene { width: 100%; box-shadow: none }
+.ani-detail:has(.scene) .ani-nav { background: var(--folio-paper) }
+@media (max-width: 420px) {
+  .cardrow.sm.scene-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .cardrow.sm .tcard.scene .tc-name { font-size: 14px }
+  .cardrow.sm .scene-cast { font-size: 11px }
+}
+@media (max-height: 740px) {
+  .rv-cards .tcard.scene:only-child { width: min(74vw,35vh,264px) }
+  .rv-cards .tcard.scene:only-child .tc-text { font-size: 12px; padding-bottom: 8px }
+  .rv-box:has(.scene) .rv-sub { font-size: 14px; margin-top: 6px }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  .ani-detail[open]:has(.scene) { width: min(690px,94vw); display: block; padding: 0 }
+  .ani-detail:has(.scene) .ani-page { display: block }
+  :is(.ani-page,.rv-cards) .tcard.scene:only-child {
+    display: grid;
+    width: 100%;
+    grid-template-columns: min(48%,54vh) 1fr;
+    grid-template-rows: 1fr auto auto 1fr;
+    align-items: center;
+  }
+  :is(.ani-page,.rv-cards) .scene:only-child .tc-art { grid-area: 1/1/5; margin: 4px }
+  :is(.ani-page,.rv-cards) .scene:only-child .tc-band { align-self: end; justify-content: center }
+  .rv-box:has(.scene) { width: min(546px,92vw) }
+  .rv-cards .tcard.scene:only-child { grid-template-columns: min(45%,39vh) 1fr }
+  .rv-box:has(.scene) .rv-cap { padding-bottom: 3px; margin-bottom: 4px; font-size: 15px }
+  .rv-box:has(.scene) .rv-bar { margin-top: 5px }
+  .rv-box:has(.scene) .rv-who { margin-bottom: 4px }
+}

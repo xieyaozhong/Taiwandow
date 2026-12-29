@@ -69,6 +69,14 @@ function aniCardHTML(id, o={}){
 
 // 放大只開在行囊內，左右鍵僅切換已收集的卡，不影響主視窗與選擇中的導遊卡。
 function openAnimalDetail(sheet,ids,id){
+  openCardDetail(sheet,ids,id,key=>locText(ANIMALS[key].name),(page,key)=>{
+    const parks=Object.keys(ECO_POOL).filter(name=>ECO_POOL[name].includes(key));
+    page.innerHTML=aniCardHTML(key)+`<div class="ani-parks"><b>保育區</b><span>${parks.join('、')}</span></div>`;
+  });
+}
+
+// 動物與旅人互動共用翻頁、焦點和鍵盤操作。
+function openCardDetail(sheet,ids,id,title,render){
   let index=ids.indexOf(id);
   if(index<0) return;
   const dialog=document.createElement('dialog');
@@ -82,12 +90,10 @@ function openAnimalDetail(sheet,ids,id){
   const page=dialog.querySelector('.ani-page');
   function show(step){
     index=(index+step+ids.length)%ids.length;
-    const key=ids[index];
-    const parks=Object.keys(ECO_POOL).filter(name=>ECO_POOL[name].includes(key));
-    page.innerHTML=aniCardHTML(key)+`<div class="ani-parks"><b>保育區</b><span>${parks.join('、')}</span></div>`;
-    dialog.setAttribute('aria-label',locText(ANIMALS[key].name));
+    render(page,ids[index]);
+    dialog.setAttribute('aria-label',title(ids[index]));
     if(ids.length>1){
-      const label=delta=>locText(ANIMALS[ids[(index+delta+ids.length)%ids.length]].name);
+      const label=delta=>title(ids[(index+delta+ids.length)%ids.length]);
       dialog.querySelector('.ani-prev').setAttribute('aria-label',label(-1));
       dialog.querySelector('.ani-next').setAttribute('aria-label',label(1));
     }
