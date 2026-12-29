@@ -482,3 +482,75 @@
   .rv-cards:has(.story):has(> :nth-child(3)) .story .scene-cast { display: none }
   .rv-cards .story:not(:only-child) .tc-text { font-size: 11px; padding-bottom: 6px }
 }
+
+/* 旅人與沿途相遇的人物 */
+.story-tabs {
+  display: flex; justify-content: center; gap: clamp(4px,2vw,26px);
+  border-bottom: 1px solid var(--folio-rule); margin-bottom: 16px;
+}
+.story-tabs button {
+  padding: 8px clamp(6px,2vw,16px); min-height: 42px; cursor: pointer;
+  font: 700 16px/1.4 var(--serif); letter-spacing: .06em;
+  color: var(--folio-ink); background: none; border: 0;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.story-tabs button[aria-pressed="true"], .story-tabs button:hover {
+  color: var(--folio-seal); border-bottom-color: currentColor;
+}
+.story-grid .meeting .scene-cast, .encq .meeting .tc-text { display: none }
+.cardrow.sm.story-grid .meeting .tc-name { padding: 8px 5px; font-size: 17px }
+.ani-detail:has(.meeting) { width: min(366px,94vw,68vh) }
+.encq:has(.meeting) { align-items: center; gap: clamp(12px,3vw,24px) }
+.encq > .tcard.meeting { width: min(44%,248px); flex: none }
+.encq .meeting .tc-name { font-size: 18px }
+.cardrow.big > .tcard.meeting { width: min(248px,calc(50% - 6px)) }
+.cardrow:not(.sm) > .meeting:only-child { width: min(264px,34dvh,85%) }
+.meeting.pick:focus-visible { outline: 2px solid var(--folio-seal); outline-offset: 2px }
+.rv-cards .meeting:not(:only-child) .tc-text { display: none }
+.rv-cards:has(.meeting:not(:only-child)) { align-items: center }
+@media (max-width: 650px) {
+  .story-tabs { margin-bottom: 10px }
+  .story-tabs button { font-size: 14px; letter-spacing: .025em }
+  .cardrow.sm.story-grid .meeting .tc-name { font-size: 14px }
+  .cardrow.big .meeting .tc-name { font-size: 15px }
+  .cardrow.big .meeting .tc-text { font-size: 12px; padding-inline: 6px }
+}
+@media (max-width: 530px) and (orientation: portrait) {
+  .encq:has(.meeting) { flex-direction: column; gap: 10px }
+  .encq > .tcard.meeting { width: min(72vw,31dvh,236px); padding: 4px }
+  .encq .meeting > :not(.tc-art) { display: none }
+  .encq .meeting .tc-art { margin: 0 }
+  .encq:has(.meeting) .encq-r { width: 100% }
+  .encq:has(.meeting) .encq-say { text-align: center; text-wrap: balance }
+}
+@media (max-width: 520px) {
+  .rv-cards:has(.meeting:not(:only-child)) > .tcard { max-width: calc(50% - 4px) }
+  .rv-cards:has(.meeting) .meeting:not(:only-child) { width: 48% }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  .encq > .tcard.meeting { width: min(40%,53dvh) }
+  .encq .meeting > :is(.tc-name,.scene-cast) { display: none }
+  .encq .meeting .tc-art { margin-bottom: 5px }
+  .rv-cards:has(.meeting:not(:only-child)) > .tcard { max-width: min(39dvh,30vw) }
+  .rv-cards:has(.meeting:not(:only-child)) .scene-cast { display: none }
+  .rv-cards:has(.meeting:not(:only-child)) .meeting .tc-art { margin-bottom: 4px }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .rv-cards:has(.meeting):has(> :nth-child(3)) > .tcard.story.abil {
+    width: min(262px,100%); max-width: 100%; display: grid;
+    grid-template-columns: min(34%,14dvh) 1fr; align-items: center;
+  }
+  .rv-cards:has(.meeting):has(> :nth-child(3)) .story.abil .tc-art { grid-area: 1/1/4; width: auto; margin: 4px }
+  .rv-cards:has(.meeting):has(> :nth-child(3)) .story.abil .tc-name { padding: 3px 4px 6px }
+  .rv-cards:has(.meeting):has(> :nth-child(3)) .story.abil .scene-cast { display: none }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .rv-cards .meeting .scene-cast { display: none }
+  .rv-cards .meeting .tc-art { margin-bottom: 7px }
+}
+@media (max-height: 425px) and (orientation: landscape) {
+  .rv-box:has(.meeting:not(:only-child)) { padding-block: 6px }
+  .rv-cards:has(.meeting) .tcard.souv .tc-art { align-self: center; width: min(84px,19dvh) }
+  .rv-cards:has(.meeting) .tcard.souv .tc-name { font-size: 13px; padding-block: 5px }
+  .rv-cards .tcard.meeting:not(:only-child) { max-width: 34dvh }
+}

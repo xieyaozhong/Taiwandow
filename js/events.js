@@ -55,8 +55,8 @@ const EV_BY_ID = Object.fromEntries([...CHAR_EVENTS, ...PAIR_EVENTS.map(e=>({...
 const evPts = (id, ch) => { const E=EV_BY_ID[id]; return E.pair ? E.pts[ch] : E.pts; };
 
 // 同一個卡框用在翻牌、圖鑑和收藏。畫中不嵌字，遊戲負責語言和結算資料。
-function sceneCardHTML({key, kind, color, label, badge, title, cast, story, group='scene', marker=''}){
-  return `<div class="tcard scene ${group==='story'?'story ':''}${kind}" style="--c:${color}">
+function sceneCardHTML({key, kind, color, label, badge, title, cast, story, group='scene', marker='', index}){
+  return `<div class="tcard scene ${group==='story'?'story ':''}${kind}"${Number.isInteger(index)?` data-i="${index}"`:''} style="--c:${color}">
     <div class="tc-band"><span>${label}</span>${badge}</div>
     <div class="tc-art"><svg class="print" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${printImage(group,key,100,100)}</svg>${marker}</div>
     <div class="tc-name">${title}</div><div class="scene-cast">${cast}</div>
@@ -337,21 +337,33 @@ function askEncChoice(p, k, ids, sp){
   return new Promise(res=>{
     const C=ENC_CHOICES[k], W=WEIRD[k], opts=ids.map(id=>optOf(k,id)).filter(Boolean), q=typeof C.q==='function'?C.q(p):C.q;
     const sh=openModal(`<h2>${uiArt('meet')} ${esc(sp.full)}・${W?'怪人出沒':'偶遇'}</h2>
-      <div class="encq">${W?weirdCardHTML(k):encCardHTML(k)}<div class="encq-r"><p class="encq-say"><b>${choiceName(k)}</b>：「${q}」</p>
+      <div class="encq">${meetingCardHTML(k,{ch:p.char})}<div class="encq-r"><p class="encq-say"><b>${choiceName(k)}</b>：「${q}」</p>
       <div class="encopts">${opts.map(o=>{ const dis=optCost(p,o)>p.coins;
         return `<button class="encopt ${o.only?'only':''}" data-id="${o.id}" ${dis?'disabled':''}>${o.only?L`<span class="tag">${CHAR[p.char].title}專屬</span>`:''}<b>${esc(o.label)}</b><small>${dis?'錢不夠':optHint(p,o)}</small></button>`; }).join('')}</div></div></div>`);
     sh.querySelectorAll('.encopt').forEach(b=>b.onclick=()=>{ if(b.disabled) return; closeModal(); res(b.dataset.id); });
   });
 }
 
-/* 偶遇卡面：顯示對方說的話 */
-encCardHTML = function(k, o={}){
-  const E = ENC[k], C = ENC_CHOICES[k];
-  return `<div class="tcard enc ${o.cls||''}" ${o.i!=null?`data-i="${o.i}"`:''} style="--c:${TYPES.meet.color}">
-    <div class="tc-band"><span>偶遇</span></div>
-    <div class="tc-art">${portraitSVG(k)}</div><div class="tc-name">${E.name}</div>
-    <div class="tc-text">「${C?C.q:E.text}」</div></div>`;
-};
+/* 偶遇與怪人依旅人選畫。問題與揭曉使用同一幅，選擇結果由原本的規則結算。 */
+function meetingCardHTML(k, o={}){
+  if(typeof k!=='string' || !Object.hasOwn(ENC_CHOICES,k)) return '';
+  const isWeird=Object.hasOwn(WEIRD,k), npc=isWeird?WEIRD[k]:ENC[k];
+  const actor=CHARS.find(c=>c.id===o.ch);
+  const label=isWeird?'怪人出沒':'偶遇', color=isWeird?'#805e84':TYPES.meet.color;
+  const kind=(isWeird?'weird':'enc')+' '+(o.cls||'');
+  const q=ENC_CHOICES[k].q;
+  const story=typeof q==='function' && !actor ? npc.blurb : `「${typeof q==='function'?q({char:actor.id}):q}」`;
+  // 舊版連線與單獨檢視人物時，沒有旅人資料才用原本的單人立繪。
+  if(!actor) return `<div class="tcard ${kind}" style="--c:${color}">
+    <div class="tc-band"><span>${label}</span></div>
+    <div class="tc-art">${portraitSVG(k)}</div><div class="tc-name">${npc.name}</div>
+    <div class="tc-text">${story}</div></div>`;
+  return sceneCardHTML({
+    group:'encounter',key:k+'-'+actor.id,kind:'meeting '+kind,color,label,index:o.i,
+    badge:avatarHTML(actor.id,PEOPLE[actor.id].color,20),title:npc.name,cast:actor.name,story
+  });
+}
+encCardHTML = meetingCardHTML;
 
 /* =================== 角色特性卡（觸發能力時翻出，不計分） =================== */
 const coinFig = (x,y,r=4.2,t='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f2c14e" stroke="#c99a1e" stroke-width=".7"/><circle cx="${x}" cy="${y}" r="${r*.68}" fill="none" stroke="#e0ab2a" stroke-width=".5"/>${t?`<text x="${x}" y="${y+r*.42}" text-anchor="middle" font-size="${r*1.15}" font-weight="900" fill="#9a6a10">${t}</text>`:''}`;
@@ -604,13 +616,7 @@ Object.assign(PEOPLE, {
       front:`${angry(52,10)}<path d="M33.4 20.6l3.6 1.4M46.6 20.6l-3.6 1.4" stroke="#3b2a1a" stroke-width="1.1" stroke-linecap="round"/>`})}</g><g transform="translate(30,10) scale(.8)">${person({skin:SK.m, shirt:'#5b86c0', hc:'#2b2420', style:'short', browc:'#2b2420',
       front:`${drop(54,16)}${drop(58,22)}`})}</g>`},
 });
-function weirdCardHTML(k, o={}){
-  const W=WEIRD[k]; if(!W) return '';
-  return `<div class="tcard weird ${o.cls||''}" style="--c:#7a5aa8">
-    <div class="tc-band"><span>怪人出沒</span><span class="w-ico">⁉</span></div>
-    <div class="tc-art">${portraitSVG(k)}</div><div class="tc-name">${W.name}</div>
-    <div class="tc-text">${W.blurb}</div></div>`;
-}
+const weirdCardHTML=meetingCardHTML;
 const WEIRD_SPOTS = ['shop','temple','meet'];
 async function checkWeird(p, sp){
   if(!state || state.over || !sp) return;
@@ -633,6 +639,7 @@ async function weirdMeet(p, sp, k){
   ttMark({k, opt:oid});
   const res = await applyEncChoice(p, k, oid, sp);
   addLog(p, L`${pn(p)} 應付${WEIRD[k].name}：${res.text}`);
-  const shown = (isMine(p) ? [] : [{t:'weird', k}]).concat(res.cards);
-  await reveal(p, shown.length ? shown : [{t:'weird', k}], L`${pn(p)} 遇到怪人・${WEIRD[k].name}`, res.text);
+  p.weirds=p.weirds||[];
+  p.weirds.push(k);
+  await reveal(p, [{t:'weird', k, ch:p.char}, ...res.cards], L`${pn(p)} 遇到怪人・${WEIRD[k].name}`, res.text);
 }

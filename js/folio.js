@@ -78,7 +78,9 @@ function randomAvatar(){
 function storyAlbumTitle(){
   return {zh:'角色故事圖鑑',en:'Traveler Tales',ja:'旅人の物語図鑑',th:'บันทึกนักเดินทาง'}[LANG];
 }
-function openStoryAlbum(ch,fromRules=false){
+function openStoryAlbum(ch,fromRules=false,chapter='story'){
+  const titles={zh:'個人故事',en:'Stories',ja:'物語',th:'เรื่องราว'};
+  if(chapter!=='enc' && chapter!=='weird') chapter='story';
   const sh=openModal(`<div class="folio-head story-head">
     <h2>${storyAlbumTitle()}</h2><span class="folio-brand">TAIWANDŌ</span>
     <button type="button" class="folio-close" aria-label="關閉">×</button>
@@ -88,16 +90,24 @@ function openStoryAlbum(ch,fromRules=false){
     <select aria-label="角色">${CHARS.map(c=>`<option value="${c.id}">${c.name} ・ ${c.title}</option>`).join('')}</select>
     <button type="button" class="story-next">›</button>
   </div>
+  <div class="story-tabs">
+    <button type="button" data-chapter="story">${titles[LANG]}</button>
+    <button type="button" data-chapter="enc">偶遇</button>
+    <button type="button" data-chapter="weird">怪人出沒</button>
+  </div>
   <div class="cardrow sm scene-grid story-grid" aria-live="polite"></div>`,true);
   const select=sh.querySelector('select'), grid=sh.querySelector('.story-grid');
   const prev=sh.querySelector('.story-prev'), next=sh.querySelector('.story-next');
+  const tabs=sh.querySelectorAll('[data-chapter]');
   const neighbor=step=>CHARS[(select.selectedIndex+step+CHARS.length)%CHARS.length];
   function show(id){
     const c=CHAR[id];
     select.value=id;
     prev.setAttribute('aria-label',tr(neighbor(-1).name));
     next.setAttribute('aria-label',tr(neighbor(1).name));
-    const cards=[
+    tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.chapter===chapter)));
+    const guests=chapter==='enc'?ENC:chapter==='weird'?WEIRD:null;
+    const cards=guests ? Object.keys(guests).map(k=>meetingCardHTML(k,{ch:id})) : [
       ...CHAR_EVENTS.filter(e=>e.ch===id).map(e=>evCardHTML(e.id)),
       ...clashesOf(id).map(e=>clashCardHTML(e.id)),
       ...Object.keys(ABIL).filter(k=>ABIL[k].ch===id).map(k=>abilCardHTML(k)),
@@ -107,6 +117,7 @@ function openStoryAlbum(ch,fromRules=false){
     bindScenes(sh);
     sh.scrollTop=0;
   }
+  tabs.forEach(tab=>tab.onclick=()=>{ chapter=tab.dataset.chapter; show(select.value); });
   select.onchange=()=>show(select.value);
   prev.onclick=()=>show(neighbor(-1).id);
   next.onclick=()=>show(neighbor(1).id);

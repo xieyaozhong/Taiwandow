@@ -98,7 +98,7 @@ function newGame(cfg, routePref){
       const ch = CHAR[c.char];
       return {id:i, name:c.name, ai:c.ai, color:COLORS[i], char:ch.id, coins:ch.coins, score:0,
         pos:0, tick: order.indexOf(i)-10, sets:[], souvN:0, pano:{mt:0,sea:0,field:0},
-        springs:0, springList:[], temple:0, meets:0, encs:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, kick:1, dodge:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
+        springs:0, springList:[], temple:0, meets:0, encs:[], weirds:[], meals:[], mealSpent:0, ach:[], bless:[], farms:0, temples:0, visited:[], squeeze:1, dash:1, kick:1, dodge:1, refused:0, omenAt:-1, helped:0, evs:[], abil:{}, animals:[],
         bd:{souv:0,pano:0,spring:0,temple:0,meet:0,meal:0,ach:0,bonus:0,bless:0,event:0,rel:0,weird:0,eco:0,clash:0,aff:0}, clashes:[], affs:[]};
     }),
   };
@@ -452,7 +452,7 @@ async function drawBlessing(p, cap, n){
 async function doMeet(p, sp, presetK){
   if(!presetK && await refusedFor(p,sp,'meet')) return;
   const cards = presetK ? [{k:presetK}] : draw('meet', p.char==='chief'?2:1);
-  if(!presetK && cards.length && await kfKick(p, cards.map(c=>({t:'enc', k:c.k})), '偶遇卡', ()=>aiKickMeet(p,cards))){
+  if(!presetK && cards.length && await kfKick(p, cards.map(c=>({t:'enc', k:c.k, ch:p.char})), '偶遇卡', ()=>aiKickMeet(p,cards))){
     cards.forEach(c=>discard('meet',c)); cards.splice(0, cards.length, ...draw('meet', 1));
   }
   if(!cards.length) return;
@@ -470,9 +470,7 @@ async function doMeet(p, sp, presetK){
   const res = await applyEncChoice(p, card.k, oid, sp);
   if(p.char==='busker'){ p.coins++; addPts(p,'meet',1); res.text+='（藝人 +1 元 +1 分）'; res.cards.push(abilMark(p,'busker_tip')); }
   addLog(p, L`${pn(p)} 偶遇${ENC[card.k].icon}<b>${ENC[card.k].name}</b>：${res.text}`);
-  const shown = (isMine(p) ? [] : [{t:'enc', k:card.k}]).concat(res.cards);
-  if(shown.length) await reveal(p, shown, L`${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
-  else gtoast(L`${pn(p)} 偶遇${ENC[card.k].name}：${res.text}`, p.color);
+  await reveal(p, [{t:'enc', k:card.k, ch:p.char}, ...res.cards], L`${pn(p)} 偶遇${ENC[card.k].name}`, res.text, res.strip);
   if(res.bless) await drawBlessing(p, L`${pn(p)} 得到${ENC[card.k].name}的祝福`, res.bless);
 }
 async function doInn(p, sp){
@@ -773,9 +771,14 @@ function askEncounter(p,cards,sp){
   return new Promise(res=>{
     const two=cards.length>1;
     const sh=openModal(`<h2>${uiArt(sp.type)} ${esc(sp.full)}・偶遇</h2><p class="sub">${two?'里長伯人面廣：兩位都認識，選一位聊聊。':'旅途中遇見了……'}</p>
-      <div class="cardrow big">${cards.map((c,i)=>encCardHTML(c.k,{i, cls:two?'pick':''})).join('')}</div>
+      <div class="cardrow big">${cards.map((c,i)=>encCardHTML(c.k,{i,ch:p.char, cls:two?'pick':''})).join('')}</div>
       <div class="foot">${two?'':'<button class="btn red" id="ok">太好了</button>'}</div>`);
-    if(two) sh.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{closeModal();res(+el.dataset.i);});
+    if(two) sh.querySelectorAll('.tcard').forEach(el=>{
+      el.tabIndex=0;
+      el.setAttribute('role','button');
+      el.onclick=()=>{closeModal();res(+el.dataset.i);};
+      el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();} };
+    });
     else sh.querySelector('#ok').onclick=()=>{closeModal();res(0);};
   });
 }
@@ -859,7 +862,8 @@ function openCollection(p, o={}){
     <h3 class="sec">事件卡 <small>${(p.evs||[]).length} 張・${p.bd.event>0?'+':''}${p.bd.event||0} 分</small></h3><div class="cardrow sm">${(p.evs||[]).length?p.evs.map(id=>evCardHTML(id,{ch:p.char})).join(''):'<span class="empty">還沒觸發角色事件</span>'}</div>
     ${(p.relCards||[]).length?`<h3 class="sec">${uiArt('heart')} 人情 <small>${p.relCards.length} 張</small></h3><div class="cardrow sm scene-grid">${p.relCards.map(c=>relCardHTML(c.id,REL_BY_ID[c.id]?.a,c.b)).join('')}</div>`:''}
     <h3 class="sec">角色特性卡 <small>觸發能力時翻出・不計分</small></h3><div class="cardrow sm">${Object.keys(p.abil||{}).length?Object.entries(p.abil).map(([k,n])=>abilCardHTML(k,{n})).join(''):'<span class="empty">還沒觸發角色特性</span>'}</div>
-    <h3 class="sec">${uiArt('spring')} 溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k)).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
+    <h3 class="sec">${uiArt('spring')} 溫泉與偶遇</h3><div class="cardrow sm">${p.springList.map(s=>springCardHTML(s,s.v)).join('')}${p.encs.map(k=>encCardHTML(k,{ch:p.char})).join('')}${!p.springList.length&&!p.encs.length?'<span class="empty">還沒有</span>':''}</div>
+    ${p.weirds?.length?`<h3 class="sec">${uiArt('meet')} 怪人出沒 <small>${p.weirds.length} 張</small></h3><div class="cardrow sm scene-grid">${p.weirds.map(k=>weirdCardHTML(k,{ch:p.char})).join('')}</div>`:''}
     <div class="foot">${o.back?'<button class="btn ghost" id="cBack">‹ 回到結算</button>':''}<button class="btn red" id="cOk">關閉</button></div>`, true);
   sh.querySelectorAll('[data-animal]').forEach(btn=>{
     btn.onclick=()=>openAnimalDetail(sh,p.animals,btn.dataset.animal);
@@ -880,15 +884,15 @@ function revealDur(specs, caption, sub, ms){
   return Math.max(d, ms||0);
 }
 // 保留兩份得分資料和原本的連線格式，翻牌與動態只展示一次共用的雙人畫面。
-function revealCards(specs){
+function revealCards(specs, ch){
   const [a,b]=specs;
   if(specs.length===2 && a?.t==='ev' && b?.t==='ev' && a.id===b.id && EV_BY_ID[a.id]?.pair) return specHTML(a);
-  return specs.map(specHTML).join('');
+  return specs.map(s=>specHTML(s,ch)).join('');
 }
 function reveal(p, specs, caption, sub, strip, ms){
   const dur = revealDur(specs, caption, sub, ms);
   fx({fx:'reveal', pid:p.id, specs, caption, sub, strip, ms:dur});
-  return revealLocal(p, revealCards(specs), caption, sub, strip?panoStripSVG(strip.t, strip.have):null, dur);
+  return revealLocal(p, revealCards(specs,p.char), caption, sub, strip?panoStripSVG(strip.t, strip.have):null, dur);
 }
 function revealLocal(p, cardsHTML, caption, sub, strip, dur){
   p = p || {ai:false, color:"#b9493f"};
@@ -1167,7 +1171,7 @@ async function resumeGame(){
 function showRules(){
   const albumTitle={zh:'角色互動圖鑑',en:'Traveler Stories',ja:'旅人の交流図鑑',th:'เรื่องราวของนักเดินทาง'}[LANG];
   const sceneCount=PAIR_EVENTS.length+RELS.reduce((n,r)=>n+r.to.length,0);
-  const storyCount=CHAR_EVENTS.length+Object.keys(ABIL).length+AFF.length+CLASH.length;
+  const storyCount=CHAR_EVENTS.length+Object.keys(ABIL).length+AFF.length+CLASH.length+CHARS.length*Object.keys(ENC_CHOICES).length;
   const I=t=>`<span class="ri">${uiArt(t)}</span>`;
   const sh=openModal(`<div class="rules"><h2>${uiArt('journal')} 台灣道・遊戲規則</h2>
   <p class="sub">2–5 位旅人從<b>基隆廟口夜市</b>出發，走西部（新竹、台中、台南夜市）或東部（羅東、花蓮、台東夜市），最後抵達<b>墾丁大街</b>。旅途結束時分數最高者獲勝（同分比成就數）。</p>

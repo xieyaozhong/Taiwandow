@@ -54,7 +54,7 @@ function askKick(p, specs, what){
   return new Promise(res=>{
     const sh=openModal(`<h2>${uiArt('soccer')} 浪子踢球？<small class="h2sub">這段旅程還能踢 1 次</small></h2>
       <p class="sub">${L`翻到的${esc(what)}不滿意的話，可以一腳踢飛、重翻一次（踢掉的就拿不回來了）。`}</p>
-      <div class="cardrow">${(specs||[]).map(specHTML).join('')}</div>
+      <div class="cardrow">${(specs||[]).map(s=>specHTML(s,p.char)).join('')}</div>
       <div class="foot"><button class="btn ghost" id="kNo">不用，就這些</button><button class="btn red" id="kGo">${tr('⚽ 一腳踢飛重翻').replace('⚽ ','')}</button></div>`);
     sh.querySelector('#kGo').onclick=()=>{ closeModal(); res(true); };
     sh.querySelector('#kNo').onclick=()=>{ closeModal(); res(false); };

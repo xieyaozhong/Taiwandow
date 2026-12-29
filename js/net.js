@@ -472,7 +472,7 @@ async function handleFx(m){
     case 'reveal': {
       const pp = m.pid!=null ? P(m.pid) : null, p = pp || {ai:false, color:'#b9493f'};
       const mine = !!pp && isMine(pp);
-      revealLocal(p, revealCards(m.specs||[]), safeHTML(m.caption||''), safeHTML(m.sub||''), m.strip && PANO_KEYS.includes(m.strip.t) ? panoStripSVG(m.strip.t, +m.strip.have||0) : null, m.ms || (mine?4200:1500));
+      revealLocal(p, revealCards(m.specs||[],p.char), safeHTML(m.caption||''), safeHTML(m.sub||''), m.strip && PANO_KEYS.includes(m.strip.t) ? panoStripSVG(m.strip.t, +m.strip.have||0) : null, m.ms || (mine?4200:1500));
       break;
     }
     case 'toast': toast(safeHTML(m.html||''), /^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:null); break;
@@ -501,20 +501,20 @@ function safeHTML(html){
   };
   return walk(tpl.content);
 }
-function specHTML(s){
+function specHTML(s,ch){
   if(!s || typeof s!=='object') return '';
   switch(s.t){
     case 'souv': { const r=SOUV_BY_NAME[s.name]; return r?souvCardHTML(r):''; }
     case 'pano': return PANO_KEYS.includes(s.pt) && s.i>=0 && s.i<PANOS[s.pt].n ? panoCardHTML(s.pt, s.i|0) : '';
     case 'spring': { const ok=BOARD.some(b=>b.type==='spring'&&springName(b.name)===s.name); return ok?springCardHTML({name:s.name}, Math.max(1,Math.min(9,+s.v||2))):''; }
     case 'meal': { const r=MEAL_BY_NAME[s.name]; return r?mealCardHTML(r,{price:s.price!=null?Math.max(0,Math.min(9,+s.price||0)):r.cost}):''; }
-    case 'enc': return ENC[s.k] ? encCardHTML(s.k) : '';
+    case 'enc': return ENC[s.k] ? encCardHTML(s.k,{ch:s.ch||ch}) : '';
     case 'ev': return EV_BY_ID[s.id] && CHAR[s.ch] ? evCardHTML(s.id, {ch:s.ch}) : '';
     case 'abil': return ABIL[s.k] ? abilCardHTML(s.k) : '';
     case 'ani': return ANIMALS[s.id] ? aniCardHTML(s.id) : '';
     case 'clash': return CLASH_BY_ID[s.id] ? clashCardHTML(s.id, {w:s.w}) : '';
     case 'aff': return AFF_BY_ID[s.id] ? affCardHTML(s.id) : '';
-    case 'weird': return WEIRD[s.k] ? weirdCardHTML(s.k) : '';
+    case 'weird': return WEIRD[s.k] ? weirdCardHTML(s.k,{ch:s.ch||ch}) : '';
     case 'rel': return REL_BY_ID[s.id] && CHAR[s.a] && CHAR[s.b] ? relCardHTML(s.id, s.a, s.b) : '';
     case 'bless': return BLESS[s.id] ? blessCardHTML(s.id, {p: s.pid!=null && state ? P(s.pid) : null}) : '';
     case 'char': return CHAR[s.id] ? charCardHTML(s.id, {color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:null, player: s.player?esc(String(s.player).slice(0,10)):''}) : '';
