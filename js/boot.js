@@ -74,4 +74,6 @@ function setBusy(b, on, label){ b.disabled=on; if(on){ b.dataset.label=b.textCon
     $('#onlineForm').prepend(bar);
     $('#btnRejoin').onclick=()=>{ $('#onCode').value=ses.room; joinNow(ses.b, $('#btnRejoin')); };
   } else if(ses) store.del('taiwandow-session');
+  const traveler=q.get('stories');
+  if(!q.get('room') && CHARS.some(c=>c.id===traveler)) openStoryAlbum(traveler);
 })();

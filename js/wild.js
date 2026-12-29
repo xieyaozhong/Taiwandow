@@ -217,11 +217,11 @@ Object.assign(PEOPLE, {
 
 /* =================== 特性卡、事件、喜歡／討厭 =================== */
 Object.assign(ABIL, {
-  ranger_spot:   {ch:'ranger',  title:'專業巡守', text:'認得每一種腳印和叫聲，一定找得到。', prop:`<g transform="translate(62,28)"><circle r="12" fill="#fbfaf6" stroke="#4f7a4a" stroke-width="1.4"/><ellipse cx="0" cy="3" rx="4" ry="3.4" fill="#4f7a4a"/>${[[-4.6,-3],[-1.6,-5.4],[1.6,-5.4],[4.6,-3]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.1" fill="#4f7a4a"/>`).join('')}</g>${sparkle(74,12,1)}`},
-  ranger_guide:  {ch:'ranger',  title:'自己人帶路', text:'保育員同事帶路，不用付導遊費。', prop:`<path d="M48 50l14 -30l14 30z" fill="#5f9472"/><path d="M58 30l4 -10l4 10" fill="#cfe3b4"/><path d="M50 44h24" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>${coinFig(70,16,4.4)}<path d="M66 12l8 8" stroke="#c8453a" stroke-width="1.6"/>`},
-  volcano_genius:{ch:'volcano', title:'智商很高',   text:'算過每一種可能，選到最好的結果。', prop:`<g transform="translate(62,26)"><rect x="-13" y="-12" width="26" height="22" rx="2" fill="#2f3a4a"/><path d="M-9 -6h6M-9 -1h10M-9 4h4M2 -7q4 0 4 4t-4 4M6 -3h4" stroke="#fbfaf6" stroke-width="1" fill="none"/><text x="4" y="8" font-size="6" fill="#f2c14e" font-weight="900">∑</text></g>${sparkle(74,8,1)}`},
-  volcano_rogue: {ch:'volcano', title:'不受控制',   text:'想到什麼就做什麼，自己跑走了。', prop:`<path d="M48 48q8 -18 18 -12q8 6 0 14" stroke="#c8502a" stroke-width="2" fill="none" stroke-dasharray="3 2"/><path d="M64 50l4 4l-6 0z" fill="#c8502a"/><text x="60" y="26" font-size="14" font-weight="900" fill="#c8502a" font-family="serif">?!</text>`},
-  volcano_panic: {ch:'volcano', title:'大屯火山要爆發了', text:'「快跑！大屯火山隨時會爆發！」', prop:`<path d="M44 52L56 30h10L78 52z" fill="#7a5a4a"/><path d="M56 30q5 -6 10 0" fill="#e8601a"/><path d="M58 28q-4 -8 2 -14q-2 6 4 8M64 26q4 -8 -2 -14" stroke="#a8a8a8" stroke-width="2" fill="none" stroke-linecap="round"/>${[[54,20],[70,18],[62,10]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#e8601a"/>`).join('')}<path d="M48 40q-3 -1 -5 1M50 44q-4 0 -6 2" stroke="#c8453a" stroke-width="1.2" fill="none"/>`},
+  ranger_spot: {ch:'ranger', title:'專業巡守', text:'認得每一種腳印和叫聲，一定找得到。'},
+  ranger_guide: {ch:'ranger', title:'自己人帶路', text:'保育員同事帶路，不用付導遊費。'},
+  volcano_genius: {ch:'volcano', title:'智商很高', text:'算過每一種可能，選到最好的結果。'},
+  volcano_rogue: {ch:'volcano', title:'不受控制', text:'想到什麼就做什麼，自己跑走了。'},
+  volcano_panic: {ch:'volcano', title:'大屯火山要爆發了', text:'「快跑！大屯火山隨時會爆發！」'},
 });
 CHAR_EVENTS.push(
   {id:'ranger_g',  ch:'ranger',  pts:4,  icon:'scope', title:'發現新族群', text:'在保育區記錄到一個從沒被發現的族群。', when:'收集到第 3 種動物', cond:p=>(p.animals||[]).length>=3},

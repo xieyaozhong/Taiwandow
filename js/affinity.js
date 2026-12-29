@@ -38,19 +38,12 @@ function affGain(p, k){
   return {specs:[{t:'aff', id:A.id}], log:L`，💚 親和「${A.title}」<b>+${A.pts} 分</b>`, sub:L`・💚 親和 +${A.pts}`};
 }
 
-function affArtSVG(id){
-  const A=AFF_BY_ID[id], P=PEOPLE[A.ch];
-  return memo('aff:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG('#4f8a5c',5)}
-    ${sceneFigure(P,1,37,52,.62)}<g transform="translate(34,14) scale(.58)">${ANI_ART[A.ani]||''}</g>
-    <g transform="translate(40,13)"><circle r="7.4" fill="#fbf6ea" stroke="#4f8a5c" stroke-width="1.2"/><path d="M0 4.6C-6 0 -5.6 -4.6 -2.6 -4.6C-1.2 -4.6 -.4 -3.6 0 -2.6C.4 -3.6 1.2 -4.6 2.6 -4.6C5.6 -4.6 6 0 0 4.6Z" fill="#6cbf7e" stroke="#2f6a3e" stroke-width=".5"/></g>
-    </svg>`);
-}
 function affCardHTML(id, o={}){
-  const A=AFF_BY_ID[id]; if(!A || !PEOPLE[A.ch] || !ANIMALS[A.ani]) return '';
-  return `<div class="tcard aff ${o.cls||''}" style="--c:#4f8a5c">
-    <div class="tc-band"><span>動物親和</span><span class="coin pts">+${A.pts}</span></div>
-    <div class="tc-art">${affArtSVG(id)}</div>
-    <div class="tc-name">${A.title}</div><div class="tc-text">${A.text}</div></div>`;
+  const A=AFF_BY_ID[id]; if(!A || !CHAR[A.ch] || !ANIMALS[A.ani]) return '';
+  return storyCardHTML(A.id,A,{
+    kind:`aff ${o.cls||''}`,color:'#4f8a5c',label:'動物親和',animalIcon:'greenheart',
+    badge:`<span class="coin pts">+${A.pts}</span>`
+  });
 }
 
 // 角色卡上標出親和的動物

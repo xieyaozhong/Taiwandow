@@ -21,9 +21,7 @@ PEOPLE.consort = {color:'#9a4a8a', art:person({skin:SK.l, shirt:'#a3589a', hc:'#
     <path d="M29.2 27.6v2.6M50.8 27.6v2.6" stroke="#f2c14e" stroke-width=".5"/><circle cx="29.2" cy="31" r="1" fill="#5fb08a"/><circle cx="50.8" cy="31" r="1" fill="#5fb08a"/>
     <g transform="translate(58,47)"><path d="M-4.4 -7h8.8M-4.4 7h8.8" stroke="#c99a4a" stroke-width="1.6" stroke-linecap="round"/><path d="M-3.6 -6.2Q-3.6 -1.4 0 0Q3.6 -1.4 3.6 -6.2ZM-3.6 6.2Q-3.6 1.4 0 0Q3.6 1.4 3.6 6.2Z" fill="#fbf2dc" stroke="#c99a4a" stroke-width=".6"/><path d="M-2.4 -5.2Q0 -3 2.4 -5.2Z M-3 5.8Q0 2.8 3 5.8Z" fill="#e0a84a"/><path d="M0 -1.4v2" stroke="#e0a84a" stroke-width=".6"/></g>${hand(53.4,50.4)}`})};
 
-ABIL.consort_rewind = {ch:'consort', title:'時光倒流', text:'穿越回剛才的某個時刻，重新做一次決定。',
-  prop:`<g transform="translate(62,29)"><circle r="12.6" fill="#fbf6ea" stroke="#9a4a8a" stroke-width="1.4"/>${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<path d="M0 -10.4v1.6" stroke="#9a4a8a" stroke-width=".8" transform="rotate(${a})"/>`).join('')}<path d="M0 0V-7M0 0l4.6 2.6" stroke="#3b2a1a" stroke-width="1.2" stroke-linecap="round"/><circle r="1" fill="#c8453a"/></g>
-    <path d="M47 18A17 17 0 0 1 76 18" stroke="#c8453a" stroke-width="1.6" fill="none"/><path d="M44.6 14.6l2.6 4.4l3.6 -3z" fill="#c8453a"/>${sparkle(76,46,1)}${sparkle(48,46,.8)}`};
+ABIL.consort_rewind = {ch:'consort', title:'時光倒流', text:'穿越回剛才的某個時刻，重新做一次決定。'};
 
 /* =================== 事件、喜歡／討厭 =================== */
 CHAR_EVENTS.push(

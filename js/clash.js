@@ -39,20 +39,14 @@ const CLASH_BY_ID = Object.fromEntries(CLASH.map(c=>[c.id,c]));
 // 山景也常碰到這些動物
 const CLASH_COMMON = {mt:['macaque','magpie','muntjac','swinhoe']};
 
-function clashArtSVG(id){
-  const C=CLASH_BY_ID[id], P=PEOPLE[C.ch];
-  return memo('clash:'+id, ()=>`<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${portraitBG('#c8602a',5)}
-    ${sceneFigure(P,1,37,52,.62)}<g transform="translate(34,14) scale(.58)">${ANI_ART[C.ani]||''}</g>
-    <g transform="translate(40,13)"><circle r="7.4" fill="#fbf6ea" stroke="#c8602a" stroke-width="1.2"/><path d="M1.6 -6L-3 1h3l-2 6l5 -8h-3l2 -5z" fill="#f2b33d" stroke="#8a4a1e" stroke-width=".5"/></g>
-    </svg>`);
-}
 function clashCardHTML(id, o={}){
-  const C=CLASH_BY_ID[id]; if(!C || !PEOPLE[C.ch] || !ANIMALS[C.ani]) return '';
-  const w = o.w===1||o.w===0 ? o.w : null;
-  return `<div class="tcard clash ${w===1?'win':w===0?'lose':''} ${o.cls||''}" style="--c:#c8602a">
-    <div class="tc-band"><span>動物爭執</span><span class="rel-ico">${uiArt('bolt')}</span></div>
-    <div class="tc-art">${clashArtSVG(id)}${w!=null?`<span class="cl-res">${w?'好結果':'壞結果'}</span>`:''}</div>
-    <div class="tc-name">${C.title}</div><div class="tc-text">${CHAR[C.ch].name} ${uiArt('bolt')} ${ANIMALS[C.ani].name}</div></div>`;
+  const C=CLASH_BY_ID[id]; if(!C || !CHAR[C.ch] || !ANIMALS[C.ani]) return '';
+  const w=o.w===1||o.w===0 ? o.w : null;
+  return storyCardHTML(C.id,C,{
+    kind:`clash ${w===1?'win':w===0?'lose':''} ${o.cls||''}`,color:'#c8602a',label:'動物爭執',
+    animalIcon:'bolt',badge:uiArt('bolt'),
+    marker:w!=null?`<span class="cl-res">${w?'好結果':'壞結果'}</span>`:''
+  });
 }
 const clashesOf = ch => CLASH.filter(c=>c.ch===ch);
 

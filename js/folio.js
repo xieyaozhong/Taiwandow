@@ -59,12 +59,11 @@ function printSVG(group, id, portrait=false){
     p.bust = printImage('people',id,w,h);
     p.pcrop = [x,y,size,size];
     p.crop = p.pcrop.join(' ');
-    // 雙人、親和、特性和事件卡沿用 80 × 60 座標，讓原有道具留在人物旁。
+    // 其餘人物構圖仍使用 80 × 60 座標。
     const width = 60*w/h;
     p.extent = [40-width/2,40+width/2];
     p.art = printImage('people',id,width,60,p.extent[0]);
   }
-  ABIL.cat_squeeze.fig = sceneFigure(PEOPLE.cat,21,59,55,.85);
   for(const id of ANI_KEYS) ANI_ART[id] = printImage('animal',id,80,60);
   for(const t of PANO_KEYS){
     // 一幅畫供單張裁切及完整長卷共用，避免拼接時重複取景。
@@ -73,4 +72,46 @@ function printSVG(group, id, portrait=false){
 }
 function randomAvatar(){
   return '<img class="random-avatar" src="art/people/random.webp" alt="">';
+}
+
+// 依角色翻閱。切換旅人時只載入該角色的故事，不會改變這局的收藏。
+function storyAlbumTitle(){
+  return {zh:'角色故事圖鑑',en:'Traveler Tales',ja:'旅人の物語図鑑',th:'บันทึกนักเดินทาง'}[LANG];
+}
+function openStoryAlbum(ch,fromRules=false){
+  const sh=openModal(`<div class="folio-head story-head">
+    <h2>${storyAlbumTitle()}</h2><span class="folio-brand">TAIWANDŌ</span>
+    <button type="button" class="folio-close" aria-label="關閉">×</button>
+  </div>
+  <div class="story-nav">
+    <button type="button" class="story-prev">‹</button>
+    <select aria-label="角色">${CHARS.map(c=>`<option value="${c.id}">${c.name} ・ ${c.title}</option>`).join('')}</select>
+    <button type="button" class="story-next">›</button>
+  </div>
+  <div class="cardrow sm scene-grid story-grid" aria-live="polite"></div>`,true);
+  const select=sh.querySelector('select'), grid=sh.querySelector('.story-grid');
+  const prev=sh.querySelector('.story-prev'), next=sh.querySelector('.story-next');
+  const neighbor=step=>CHARS[(select.selectedIndex+step+CHARS.length)%CHARS.length];
+  function show(id){
+    const c=CHAR[id];
+    select.value=id;
+    prev.setAttribute('aria-label',tr(neighbor(-1).name));
+    next.setAttribute('aria-label',tr(neighbor(1).name));
+    const cards=[
+      ...CHAR_EVENTS.filter(e=>e.ch===id).map(e=>evCardHTML(e.id)),
+      ...clashesOf(id).map(e=>clashCardHTML(e.id)),
+      ...Object.keys(ABIL).filter(k=>ABIL[k].ch===id).map(k=>abilCardHTML(k)),
+      ...affsOfChar(id).map(e=>affCardHTML(e.id))
+    ];
+    grid.innerHTML=`<div class="story-traveler">${portraitSVG(id)}<strong>${c.name}</strong><span>${c.title}</span></div>${cards.join('')}`;
+    bindScenes(sh);
+    sh.scrollTop=0;
+  }
+  select.onchange=()=>show(select.value);
+  prev.onclick=()=>show(neighbor(-1).id);
+  next.onclick=()=>show(neighbor(1).id);
+  const close=sh.querySelector('.folio-close');
+  close.onclick=fromRules?showRules:closeModal;
+  show(ch);
+  if(fromRules) close.focus({preventScroll:true});
 }

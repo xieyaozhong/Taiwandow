@@ -292,7 +292,7 @@
 .charbtn small { color: #72624f }
 .random-avatar { flex: none; width: 40px; height: 44px; object-fit: cover; object-position: 50% 66% }
 
-/* 雙人事件與喜惡互動 */
+/* 水彩情節卡與圖鑑 */
 .tcard.scene {
   background: var(--folio-paper);
   width: min(306px, 100%);
@@ -386,4 +386,99 @@
   .rv-box:has(.scene) .rv-cap { padding-bottom: 3px; margin-bottom: 4px; font-size: 15px }
   .rv-box:has(.scene) .rv-bar { margin-top: 5px }
   .rv-box:has(.scene) .rv-who { margin-bottom: 4px }
+}
+
+/* 旅人個人事件、特性與動物故事 */
+.tcard.scene.story .tc-band > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.tcard.story .scene-cast .ink-icon { width: 1.1em; height: 1.1em; flex: none; margin: 0 }
+.tcard.scene.story .tc-art > svg.print { filter: none }
+.tcard.story .ab-n, .tcard.story .cl-res { font-size: 12px; padding: 3px 7px; border-radius: 3px }
+.tcard.story .ab-n { color: var(--accent) }
+.rv-cards .scene.story:is(.aff,.abil) .tc-name { display: block }
+.rv-cards .scene.story:is(.clash,.abil) .tc-text { display: none }
+.rv-cards .scene.story .scene-cast { padding: 5px 5px 8px }
+.rv-cards .scene.story:not(:only-child) .tc-name { font-size: 15px }
+.rv-cards .scene.story:not(:only-child) .tc-text { font-size: 12px; padding-inline: 7px }
+.rv-cards .scene.story:not(:only-child) .scene-cast { font-size: 12px; gap: .25em }
+.rv-cards:has(.story) { align-items: center; gap: 8px }
+.rv-cards:has(.story) > .tcard { max-width: calc(50% - 4px) }
+.rv-cards:has(.story) > .tcard:only-child { max-width: 100% }
+.rv-cards:has(.story):has(> :nth-child(3)) > .tcard { max-width: calc((100% - 16px) / 3) }
+.rv-cards:has(.story):has(> :nth-child(3)) .story .tc-text { display: none }
+.story-link {
+  width: 100%; display: flex; gap: 8px; align-items: center;
+  padding: 0 6px 12px 21px; cursor: pointer;
+  background: none; border: 0; border-bottom: 1px solid var(--folio-rule);
+  color: var(--folio-ink); font: 700 17px/1.45 var(--serif); letter-spacing: .06em;
+}
+.story-link small { color: var(--folio-seal); font-size: 13px; letter-spacing: normal }
+.story-link > span { margin-left: auto; color: var(--folio-seal); font-size: 22px; line-height: 1 }
+.story-link:hover { color: var(--folio-seal) }
+.sheet:has(.story-grid) { width: min(892px,96%) }
+.story-head .folio-close { margin-left: auto }
+.story-head .folio-brand { margin-left: 0 }
+.story-nav {
+  display: flex; justify-content: center; align-items: center;
+  gap: 16px; padding: 14px 0 8px; color: var(--folio-ink);
+}
+.story-nav button {
+  border: 1px solid var(--folio-rule); background: var(--folio-paper);
+  border-radius: 50%; flex: none; width: 40px; height: 40px;
+  font: 24px/1 var(--serif); cursor: pointer;
+}
+.story-nav button:hover { color: var(--folio-seal); border-color: currentColor }
+.story-nav select {
+  max-width: calc(100% - 108px); padding: 7px 10px; cursor: pointer;
+  border: 0; border-bottom: 1px solid var(--folio-rule); border-radius: 0;
+  font: 700 17px/1.5 var(--serif); text-align: center; color: inherit; background-color: transparent;
+}
+.cardrow.sm.story-grid { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch; gap: 16px }
+.story-traveler {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; min-width: 0;
+  line-height: 1.5; letter-spacing: .12em; font-family: var(--serif);
+}
+.story-traveler svg { width: 100%; height: clamp(200px,27vw,284px); mix-blend-mode: multiply; filter: brightness(1.05) contrast(1.045) }
+.story-traveler strong { font-size: 21px; margin: 4px auto 1px }
+.story-traveler strong::before { content: '◆'; color: var(--folio-seal); font-size: .57em; vertical-align: .2em; margin-right: .55em }
+.story-traveler span { color: var(--folio-seal); font-size: 14px }
+.story-grid .story .scene-cast:not(:has(span)) { display: none }
+.cardrow.sm.story-grid .story .tc-name { font-size: 18px; padding: 8px 5px }
+.cardrow.sm.story-grid .story .tc-band { font-size: 12px; padding: 4px 8px }
+@media (max-width: 650px) {
+  .sheet:has(.story-grid) { width: 100% }
+  .story-nav { gap: 10px; padding: 10px 0 4px }
+  .story-nav select { font-size: 15px; padding-inline: 4px }
+  .cardrow.sm.story-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  .story-traveler svg { height: clamp(142px,45vw,260px) }
+  .story-traveler strong { font-size: 17px }
+  .story-traveler span { font-size: 12px }
+  .cardrow.sm.story-grid .story .tc-name { font-size: 15px }
+  .cardrow.sm.story-grid .story .tc-band { font-size: 11px; padding: 3px 5px }
+  .story-head .folio-brand { display: none }
+}
+@media (max-width: 520px) {
+  .rv-cards:has(.story):has(> :nth-child(3)) > .tcard { max-width: calc(50% - 4px) }
+  .rv-cards:has(.story):has(> :nth-child(3)) .story.abil .tc-art { width: min(100px,28vw); align-self: center }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  .rv-box:has(.story:not(:only-child)) { width: min(724px,95vw); padding-inline: 10px }
+  .rv-cards:has(.story) .tcard.ani { width: min(23vw,34dvh,152px) }
+  .rv-cards:has(.story) .ani .tc-text { display: none }
+  .rv-cards .tcard.story:not(:only-child) {
+    width: min(58vw,396px); max-width: 65%; display: grid;
+    grid-template-columns: min(45%,39dvh) 1fr;
+    grid-template-rows: 1fr auto auto 1fr;
+    align-items: center;
+  }
+  .rv-cards .story:not(:only-child) .tc-art { grid-area: 1/1/5; margin: 4px }
+  .rv-cards .story:not(:only-child) .tc-band { padding: 2px 6px; min-height: 25px; align-self: end }
+  .rv-cards .story:not(:only-child) .tc-name { padding: 3px }
+  .rv-cards:has(.story):has(> :nth-child(3)) > .tcard.story { max-width: 36% }
+  .rv-cards:has(.story):has(> :nth-child(3)) .story .scene-cast { display: none }
+  .rv-cards .story:not(:only-child) .tc-text { font-size: 11px; padding-bottom: 6px }
 }

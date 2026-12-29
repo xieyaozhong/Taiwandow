@@ -16,19 +16,9 @@ PEOPLE.kungfu = {color:'#3a3a46', art:person({skin:SK.m, shirt:'#26262e', hc:'#3
 
 /* =================== 特性卡 =================== */
 Object.assign(ABIL, {
-  kf_dodge: {ch:'kungfu', title:'閃身步', text:'壞事迎面而來，一個閃身就躲開了。',
-    prop:`${pawnFig(57,42,'#3a3a46',1.05).replace('<g','<g opacity=".22"')}${pawnFig(63.5,42,'#3a3a46',1.05).replace('<g','<g opacity=".45"')}${pawnFig(71,42,'#3a3a46',1.1)}
-      <g transform="translate(66,15) rotate(-14)"><rect x="-6" y="-8" width="12" height="16" rx="2" fill="#fbf6ea" stroke="#b9493f" stroke-width="1"/><text x="0" y="3" text-anchor="middle" font-size="7" font-weight="900" fill="#b9493f" font-family="sans-serif">-2</text></g>
-      <path d="M52 36h-4M53 40h-5M52 44h-4" stroke="#3a3a46" stroke-width="1" stroke-linecap="round" opacity=".6"/><path d="M59 24q4 4 2 9" stroke="#b9493f" stroke-width=".9" fill="none" stroke-dasharray="1.4 1.4"/>${sparkle(77,26,.7)}`},
-  kf_kick:  {ch:'kungfu', title:'浪子踢球', text:'不滿意的卡，一腳踢飛，重翻一次。',
-    prop:`<path d="M50 46Q58 18 74 12" stroke="#b8a46a" stroke-width="1" fill="none" stroke-dasharray="2 2"/>
-      <g transform="translate(74,12) rotate(30)"><path d="M0 2L-4 -6M0 2L-1.4 -7.4M0 2L1.4 -7.4M0 2L4 -6" stroke-width="2" stroke-linecap="round" stroke="#d65a4e"/><path d="M0 2L1.4 -7.4" stroke-width="2" stroke-linecap="round" stroke="#f2c14e"/><ellipse cx="0" cy="2.6" rx="2.8" ry="1.3" fill="#b8a46a"/></g>
-      <g transform="translate(60,40) rotate(-24)"><rect x="-5" y="-7" width="10" height="14" rx="1.6" fill="#fbf6ea" stroke="#8a7a5a" stroke-width=".8"/></g><g transform="translate(70,46) rotate(32)"><rect x="-5" y="-7" width="10" height="14" rx="1.6" fill="#fbf6ea" stroke="#8a7a5a" stroke-width=".8"/></g>
-      <path d="M52 50l-4 2M54 53l-4 3" stroke="#c8453a" stroke-width="1.2" stroke-linecap="round"/>${sparkle(64,24,.8)}`},
-  kf_shake: {ch:'kungfu', title:'狗熊哆嗦毛', text:'泡完溫泉、玩水上岸，學狗熊抖毛，水花四濺 +1 分。',
-    prop:`<g transform="translate(64,30)"><circle r="9" fill="#2b2a2e"/><circle cx="-7" cy="-7" r="3.4" fill="#2b2a2e"/><circle cx="7" cy="-7" r="3.4" fill="#2b2a2e"/><ellipse cx="0" cy="3" rx="4.2" ry="3.2" fill="#c9a77a"/><circle cx="0" cy="1.6" r="1.2" fill="#2b2a2e"/><circle cx="-3.4" cy="-2" r=".9" fill="#fff"/><circle cx="3.4" cy="-2" r=".9" fill="#fff"/><path d="M-4 7.6l4 3l4 -3" stroke="#f2efe6" stroke-width="1.2" fill="none"/></g>
-      ${[[48,16],[78,16],[46,40],[79,42],[56,50],[72,52],[52,26],[76,30]].map(([x,y],i)=>`<path d="M${x} ${y-2.4}q1.8 2.6 0 4.2q-1.8 -1.6 0 -4.2z" fill="#7fb8d6" transform="rotate(${(x-64)*2} ${x} ${y})"/>`).join('')}
-      <path d="M50 30q-2 2 0 4M78 34q2 2 0 4" stroke="#7fb8d6" stroke-width="1" fill="none"/>`},
+  kf_dodge: {ch:'kungfu', title:'閃身步', text:'壞事迎面而來，一個閃身就躲開了。'},
+  kf_kick: {ch:'kungfu', title:'浪子踢球', text:'不滿意的卡，一腳踢飛，重翻一次。'},
+  kf_shake: {ch:'kungfu', title:'狗熊哆嗦毛', text:'泡完溫泉、玩水上岸，學狗熊抖毛，水花四濺 +1 分。'},
 });
 
 /* =================== 事件、喜歡／討厭、動物 =================== */
