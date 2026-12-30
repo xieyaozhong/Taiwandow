@@ -204,6 +204,7 @@ async function gameLoop(){
     state.current=p.id;
     store.set(SAVE_KEY,state);
     updateAll();
+    preloadTurn(p);
     let dest=await chooseDest(p,my); if(my!==RUN) return;
     await moveTo(p,dest,my);
     if(my!==RUN) return;
@@ -228,8 +229,9 @@ async function chooseDest(p, my){
   const rogue = await volcanoRogue(p); if(my!==RUN) return null; if(rogue!=null) return rogue;
   if(p.ai){
     if(cam.follow) camCenter(...NODE[p.pos], Math.max(cam.s, sDefault()*.9), 520);
+    const dest=aiChooseMove(p); preloadStop(p, dest);   // 先想好去哪，停頓的時間拿來載圖
     await sleep(760); if(my!==RUN) return null;
-    return aiChooseMove(p);
+    return dest;
   }
   let dest=await decide(p, 'move', {legal:legalMoves(p)}, ()=>aiChooseMove(p));
   if(my===RUN && !legalMoves(p).includes(dest)) dest=aiChooseMove(p);
@@ -297,6 +299,7 @@ async function moveTo(p, dest, my){
   const el=document.getElementById('pawn'+p.id);
   if(el){ el.classList.add('walking'); el.parentNode.appendChild(el); }
   fx({fx:'walk', pid:p.id, route});
+  preloadStop(p, dest);
   if(cam.follow) camCenter(...NODE[dest], Math.max(cam.s, sDefault()*.85), 260+steps*190);
   for(const i of route.slice(1,-1)){
     setPawnAt(p, NODE[i][0], NODE[i][1], 190);
@@ -710,7 +713,7 @@ function aiMeal(p,display,top){
 }
 
 /* =================== dialogs =================== */
-function openModal(html, dismiss=false){ const sh=$('#sheet'); sh.innerHTML=html; sh.dataset.dismiss=dismiss?'1':''; $('#modal').classList.add('open'); sh.scrollTop=0; return sh; }
+function openModal(html, dismiss=false){ const sh=$('#sheet'); sh.innerHTML=lazyArt(html); sh.dataset.dismiss=dismiss?'1':''; $('#modal').classList.add('open'); sh.scrollTop=0; watchArt(sh); return sh; }
 function closeModal(){
   $('#sheet .ani-detail')?.close();
   $('#modal').classList.remove('open');
@@ -898,6 +901,7 @@ function revealLocal(p, cardsHTML, caption, sub, strip, dur){
   p = p || {ai:false, color:"#b9493f"};
   RV.hist.unshift({gid:state&&state.gid, pid:p.id, color:p.color, name:p.name, char:p.char, caption, sub, cards:cardsHTML, at:Date.now()});
   if(RV.hist.length>40) RV.hist.length=40;
+  preloadHTML(cardsHTML, true);
   return new Promise(res=>{ RV.queue.push({p, cardsHTML, caption, sub, strip, dur, res}); if(!RV.busy) rvNext(); });
 }
 function rvNext(){
@@ -1214,8 +1218,9 @@ function showRules(){
   const album=sh.querySelector('.scene-index');
   album.ontoggle=()=>{
     if(!album.open || album.querySelector('.scene-grid')) return;
-    album.insertAdjacentHTML('beforeend',sceneAlbumHTML());
+    album.insertAdjacentHTML('beforeend',lazyArt(sceneAlbumHTML()));
     bindScenes(sh);
+    watchArt(sh);
   };
   sh.querySelector('#rOk').onclick=closeModal;
 }

@@ -184,6 +184,9 @@ button, input { -webkit-tap-highlight-color: transparent }
 .segc button.on { background: var(--jade); border-color: var(--jade); color: #fffaf1 }
 .segc [data-v].on { color: var(--ink); background: #e2ece2; border-color: var(--jade); box-shadow: inset 0 0 0 .4px var(--jade) }
 #slots { margin-top: 15px; border-block: 1px solid var(--line2) }
+/* 封面寫在 HTML 裡先顯示，選項等程式載好才填入。先留好高度，出發鈕才不會跳動 */
+.row .segc:empty { min-height: 34px }
+#slots:empty { min-height: 291px }
 .slot {
   --art-size: 74px;
   display: grid;

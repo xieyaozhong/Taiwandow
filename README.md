@@ -106,3 +106,17 @@ GitHub Pages 只能放靜態網頁，所以連線透過公開的 MQTT 中繼伺�
 - `blessing/` 包含 14 位神明。人物、動物、神明的檔名採用各自的遊戲 ID。
 - `gift/`、`meal/`、`spring/` 使用中文原名作為檔名。溫泉圖涵蓋牌庫及實際路線上的地點，檔名去掉結尾的「溫泉」。
 - `view/` 的玉山群峰、藍色海岸、金色稻浪分別切成 4、5、3 格。風景卡和行囊長卷使用同一幅畫，依收集進度顯示。
+
+## 圖片載入
+
+- **卡圖**是 WebP，品質 72～80。換圖或加圖時維持這個範圍；長寬要和原圖一樣，人物取景座標靠它對位。
+- **封面**有兩個尺寸：`ui/coast.webp`（1400 像素，高解析桌機）和 `ui/coast-700.webp`（手機）。換封面時兩張都要換。
+- **先載圖**的程式在 `js/folio.js`。封面出來後先抓旅人立繪；對局時輪到誰，就先抓他接下來會翻到的卡。圖鑑和行囊只載看得到的那一頁，往下捲才載後面的。
+- **地圖底圖** `ui/map-base.webp` 是 `js/map.js` 的 `bgSVG()` 預先畫好的結果，因為現場畫要好幾秒。改了海岸線、山脈或底圖顏色之後，指紋 `MAP_ART_KEY` 會對不上，網頁會自動改回現場畫，不會顯示舊地圖。要恢復速度，用 Chrome 開網站，在主控台執行下面這段，拿下載的檔案取代 `ui/map-base.webp`，再把印出的指紋填回 `MAP_ART_KEY`：
+
+  ```js
+  const c=document.createElement('canvas'); c.width=2088; c.height=2904;
+  c.getContext('2d').drawImage(await loadImage(svgURL(bgSVG(false))),0,0,2088,2904);
+  c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='map-base.webp'; a.click(); },'image/webp',.92);
+  console.log(fingerprint(bgSVG()));
+  ```

@@ -462,6 +462,7 @@ function bindScenes(sheet){
     btn.onclick=()=>openCardDetail(sheet,cards,card,el=>el.querySelector('.tc-name').textContent,(page,el)=>{
       const copy=el.cloneNode(true);
       copy.querySelector('.scene-zoom').remove();
+      showArt(copy);
       page.replaceChildren(copy);
     });
     card.append(btn);

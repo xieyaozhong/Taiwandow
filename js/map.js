@@ -56,7 +56,8 @@ function layoutNodes(){
   return p;
 }
 // 節點排版很花時間：依地圖內容算一個指紋，結果存在瀏覽器裡，下次直接用
-const LAYOUT_KEY = (()=>{ const str=BOARD.map(b=>b.name+b.type+b.lat+b.lon+b.next.join('.')).join('|')+'|'+COAST.length; let h=5381; for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))|0; return 'taiwandow-layout-'+(h>>>0).toString(36); })();
+const fingerprint = str => { let h=5381; for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))|0; return (h>>>0).toString(36); };
+const LAYOUT_KEY = 'taiwandow-layout-'+fingerprint(BOARD.map(b=>b.name+b.type+b.lat+b.lon+b.next.join('.')).join('|')+'|'+COAST.length);
 const NODE = (()=>{
   try{ const c=JSON.parse(localStorage.getItem(LAYOUT_KEY)||'null'); if(Array.isArray(c) && c.length===BOARD.length) return c; }catch(e){}
   if(typeof NODE_PRE!=='undefined' && NODE_PRE.k===LAYOUT_KEY && NODE_PRE.p.length===BOARD.length) return NODE_PRE.p;
@@ -124,14 +125,14 @@ const slot2Offset = i => SLOT2[i];
 // 換語言：標籤寬度變了，重新排版、重畫地圖
 window.addEventListener('langchange', ()=>{
   LABELS = computeLabels(); SLOT2 = computeSlot2();
-  renderMapBackground();
   const st = typeof state!=='undefined' && state;
   renderMapForeground(st ? st.players.length : 3, st ? st.closed : undefined);
   if(st && typeof buildPawns==='function') buildPawns();
 });
 
 /* ---------- map art ---------- */
-function bgSVG(){
+const PAPER_GRAIN = '<feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .32  0 0 0 .08 0"/>';
+function bgSVG(grain=true){
   const coast = smoothPath(COAST_J, true);
   const isl = ISL.map(s=>smoothPath(s.pts,true)).join(' ');
   const chains = MOUNTAIN_CHAINS.map(c=>c.map(([a,b])=>proj(a,b)));
@@ -156,7 +157,7 @@ function bgSVG(){
     <filter id="b14" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
     <filter id="b26" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter>
     <filter id="tex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .5  0 0 0 0 .32  0 0 0 .22 -.02"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .32  0 0 0 .08 0"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">${PAPER_GRAIN}</filter>
     <clipPath id="landclip"><path d="${coast}"/></clipPath>
   </defs>
   <rect width="${MAP.W}" height="${MAP.H}" fill="url(#sea)"/>
@@ -175,7 +176,7 @@ function bgSVG(){
     <ellipse cx="${proj(121.55,23.6)[0]}" cy="${proj(121.55,23.6)[1]}" rx="46" ry="330" fill="#9db8a4" opacity=".28" filter="url(#b26)"/>
   </g>
   <path d="${coast} ${isl}" fill="#000" filter="url(#tex)"/>
-  <rect width="${MAP.W}" height="${MAP.H}" filter="url(#grain)"/>
+  ${grain?`<rect width="${MAP.W}" height="${MAP.H}" filter="url(#grain)"/>`:''}
 </svg>`;
 }
 
@@ -327,14 +328,39 @@ function fgSVG(nPlayers, closedList){
 
 /* ---------- render ---------- */
 let mapBuiltFor = -1;
-function renderMapBackground(){
+// 底圖的暈染現場算要好幾秒，所以先畫好存成 art/ui/map-base.webp，載入後只補上最上層的紙紋。
+// 改過海岸線、山脈或 bgSVG 時指紋會對不上，自動改回現場畫，不會看到舊地圖；重新輸出的方法在 README。
+const MAP_ART_KEY = '1n30uvr';
+const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+const loadImage = src => new Promise((ok,fail)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=fail; i.src=src; });
+async function renderMapBackground(){
   const cv = document.getElementById('mapBg');
   cv.style.width = MAP.W+'px'; cv.style.height = MAP.H+'px';
   const R = Math.min(2.4, Math.max(1.25, (window.devicePixelRatio||1)*1.2));
-  const img = new Image();
-  img.onload = ()=>{ cv.width=Math.round(MAP.W*R); cv.height=Math.round(MAP.H*R); const g=cv.getContext('2d'); g.drawImage(img,0,0,cv.width,cv.height); cv.classList.add('ready'); };
-  img.onerror = ()=>{ const holder=document.createElement('div'); holder.className='bgsvg'; holder.innerHTML=bgSVG(); cv.replaceWith(holder); };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bgSVG());
+  const svg = bgSVG();
+  const paint = (img, grain) => {
+    cv.width=Math.round(MAP.W*R); cv.height=Math.round(MAP.H*R);
+    const g=cv.getContext('2d'); g.imageSmoothingQuality='high';
+    g.drawImage(img,0,0,cv.width,cv.height);
+    if(grain){ g.fillStyle=g.createPattern(grain,'repeat'); g.fillRect(0,0,cv.width,cv.height); }
+    cv.classList.add('ready');
+  };
+  if(fingerprint(svg)===MAP_ART_KEY){
+    try{
+      const art=new Image(); art.fetchPriority='low'; art.src='art/ui/map-base.webp';
+      const [grain] = await Promise.all([paperGrain(R), art.decode()]);
+      paint(art, grain); return;
+    }catch(e){}   // 圖沒抓到就照舊現場畫
+  }
+  try{ paint(await loadImage(svgURL(svg))); }
+  catch(e){ const holder=document.createElement('div'); holder.className='bgsvg'; holder.innerHTML=svg; cv.replaceWith(holder); }
+}
+// 紙紋是細小的雜點，算一小塊接起來鋪滿就好
+async function paperGrain(R){
+  const T=120, c=document.createElement('canvas'); c.width=c.height=Math.round(T*R);
+  const tile=await loadImage(svgURL(`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.width}" viewBox="0 0 ${T} ${T}"><filter id="g" x="0" y="0" width="100%" height="100%">${PAPER_GRAIN.replace('seed','stitchTiles="stitch" seed')}</filter><rect width="${T}" height="${T}" filter="url(#g)"/></svg>`));
+  c.getContext('2d').drawImage(tile,0,0,c.width,c.width);
+  return c;
 }
 const mapKey = (n, closed) => n + '|' + (closed||[]).join(',');
 function renderMapForeground(nPlayers, closed){

@@ -417,6 +417,7 @@ function applyRemoteState(s, pending){
   const first = isNew || !state.players || state.players.length!==s.players.length || mapBuiltFor!==mapKey(s.players.length, s.closed);
   const prevCur = state ? state.current : null;
   state = s;
+  if(state.current!==prevCur && P(state.current)) preloadTurn(P(state.current));
   if(document.getElementById('setup').classList.contains('open')) { document.getElementById('setup').classList.remove('open'); closeModal(); }
   if(first){ renderMapForeground(state.players.length, state.closed); buildPawns(); setFollow(true); if(state.current!=null) camCenter(...NODE[P(state.current).pos], sDefault(), 700); }
   updateAll(); setNetStatus(NET.status||'online');
@@ -464,6 +465,7 @@ async function handleFx(m){
       const el=document.getElementById('pawn'+p.id); if(!el) return;
       el.classList.add('walking'); el.parentNode.appendChild(el);
       const dest=m.route[m.route.length-1];
+      if(BOARD[dest]) preloadStop(p,dest);
       if(cam.follow && NODE[dest]) camCenter(...NODE[dest], Math.max(cam.s, sDefault()*.85), 260+m.route.length*190);
       for(const i of m.route.slice(1,-1)){ if(!NODE[i]) break; setPawnAt(p, NODE[i][0], NODE[i][1], 190); await sleep(190); }
       el.classList.remove('walking'); updateBoard();
